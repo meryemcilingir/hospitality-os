@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -52,7 +53,7 @@ public static class JwtAuthenticationSetup
             });
 
         services.AddHttpContextAccessor();
-        services.AddScoped<BuildingBlocks.Security.ICurrentUser, HttpCurrentUser>();
+        services.TryAddScoped<BuildingBlocks.Security.ICurrentUser, HttpCurrentUser>();
 
         return services;
     }

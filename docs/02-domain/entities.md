@@ -116,7 +116,7 @@ Stay 1—1 Folio (v1); Folio 1—N FolioEntry.
 - **SimulationRun** (TenantId, ScenarioKey, Seed, Speed, Status, VirtualNow, StepIndex)
 
 ## Cross-cutting tables
-`outbox_messages`, `inbox_messages` (per module schema) · `idempotency_records` · `audit.audit_logs` (partitioned).
+`outbox_messages`, `inbox_messages` (per module schema) · `idempotency.idempotency_records` · `audit.audit_logs` (partitioned by month).
 
 ## Key relationships (summary)
 

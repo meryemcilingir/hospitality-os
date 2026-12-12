@@ -6,6 +6,7 @@ using HospitalityOS.Api.Observability;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
+using HospitalityOS.BuildingBlocks.Infrastructure.Idempotency;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Infrastructure.Security;
 using HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
@@ -55,6 +56,8 @@ try
     // Tenant from the tid/pid claims; missing → empty context → refused by the fallback policy below.
     app.UseTenantContext();
     app.UseAuthorization();
+    // Idempotency-Key header → scoped key for IIdempotentCommand (rule E5); malformed → 400.
+    app.UseIdempotencyKey();
 
     app.MapHealthProbes();
     app.MapPlatformEndpoints();

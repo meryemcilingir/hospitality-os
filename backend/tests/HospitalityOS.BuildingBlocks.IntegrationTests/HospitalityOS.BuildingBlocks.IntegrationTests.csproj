@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Building-block behaviour against a real PostgreSQL (Testcontainers) and the real API pipeline: the idempotency
+       behaviour (rule E5) and the audit interceptor (task 0.9), with probe commands and an audited probe entity in a
+       test-only schema. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HospitalityOS.IntegrationTests.Shared\HospitalityOS.IntegrationTests.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

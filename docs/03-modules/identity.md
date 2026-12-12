@@ -64,4 +64,4 @@ Tokens: access token HS256 from `Auth:Jwt` (`Issuer`, `Audience`, `SigningKey` b
 - Permission cache per user + property (security-and-authorization.md §1) is not implemented yet: one read-only unit of work per permission-protected request. Add together with the tenant-prefixed cache wrapper (T5).
 - User creation (invitations, v0.2) and seed users (task 1.1 / demo) do not exist yet; tests seed users with SQL.
 - Rate limiting of login and refresh (security-and-authorization.md §6) is not in place yet; the lockout is the only brute-force protection.
-- The audit log entry for logins (security-and-authorization.md §7) follows with the audit interceptor (task 0.9) — today logins are only logged.
+- The audit log entry for logins (security-and-authorization.md §7) needs an explicit audit call; the interceptor of task 0.9 only covers `[Audited]` entities in tenant units of work, and a login has no tenant yet (open: where tenant-less security events are recorded). Today logins are only logged.

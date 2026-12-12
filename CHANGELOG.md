@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Idempotency (task 0.9, rule E5): `IIdempotentCommand`, `Idempotency-Key` middleware, idempotency behaviour inside the command's transaction (advisory lock → 409 for in-flight duplicates, 422 for a different payload, replay of the stored result with `Idempotent-Replayed: true`, 24 h retention), table `idempotency.idempotency_records` with forced RLS.
+- Audit log (task 0.9): `[Audited]`/`[NotAudited]`, `SaveChanges` interceptor on every module DbContext writing before/after of changed properties in the command's transaction; `audit.audit_logs` partitioned by month with a default partition, forced RLS on parent and partitions, append-only for the application role.
+- Scoped `ICorrelationContext` (correlation id for audit entries and, later, events).
+- Test project `HospitalityOS.BuildingBlocks.IntegrationTests` (probe schema, idempotency and audit tests).
+
+### Changed
+- Dispatcher pipeline order: logging → validation → transaction → idempotency → handler.
+
+### Added
 - Identity (task 0.7, ADR-0013): login (`POST /api/sessions`), refresh-token rotation with reuse detection (`POST /api/sessions/current/refresh`), logout (`DELETE /api/sessions/current`) and property selection (`POST /api/sessions/current/select-property`); JWT access tokens (HS256, 15 min, `sub`/`sid`/`tid`/`pid`/`platform`), refresh token in an httpOnly Secure SameSite=Strict cookie, stored hashed, single use; ASP.NET Core Identity password hasher and default lockout.
 - `identity` schema: global `users`, `sessions`, `refresh_tokens`; tenant-scoped `memberships` and `role_assignments` with forced RLS plus the read-only `own_rows_read` policy on `app.user_id` (migration helper `EnableOwnRowsRead`).
 - `ITenantlessRequest` dispatcher marker and tenant-less unit of work (`DbSession.BeginTenantlessAsync`, `ActAsUserAsync`), rule T7; architecture test limiting it to the four sign-in requests.

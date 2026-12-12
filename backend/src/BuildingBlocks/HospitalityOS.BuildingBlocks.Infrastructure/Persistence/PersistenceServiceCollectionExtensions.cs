@@ -1,4 +1,10 @@
 using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Idempotency;
+using HospitalityOS.BuildingBlocks.Infrastructure.Auditing;
+using HospitalityOS.BuildingBlocks.Infrastructure.Idempotency;
+using HospitalityOS.BuildingBlocks.Infrastructure.Security;
+using HospitalityOS.BuildingBlocks.Observability;
+using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -12,7 +18,8 @@ public static class PersistenceServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the application-role data source, the scoped unit of work (<see cref="DbSession"/>), the tenant
-    /// context, the EF Core interceptors and the transaction behaviours. Call after <c>AddDispatcher()</c>: the
+    /// context, the EF Core interceptors (tenant transaction, transaction guard, audit), the transaction and idempotency
+    /// behaviours, and the infrastructure DbContexts (schemas <c>audit</c>, <c>idempotency</c>). Call after <c>AddDispatcher()</c>: the
     /// transaction behaviours must be the innermost steps of the pipeline.
     /// </summary>
     /// <exception cref="InvalidOperationException">
@@ -39,10 +46,23 @@ public static class PersistenceServiceCollectionExtensions
         services.AddTenantContext();
         services.TryAddScoped<DbSession>();
         services.TryAddScoped<TenantTransactionInterceptor>();
+        services.TryAddScoped<AuditSaveChangesInterceptor>();
+        services.TryAddScoped<IdempotencyKey>();
+        services.TryAddScoped<IdempotencyStore>();
+        services.TryAddScoped<CorrelationContext>();
+        services.TryAddScoped<ICorrelationContext>(provider => provider.GetRequiredService<CorrelationContext>());
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
 
-        // logging → validation → (idempotency, task 0.9) → transaction → handler.
+        // logging → validation → transaction → idempotency → handler. Idempotency runs inside the transaction so the
+        // stored result commits together with the command's state change (task 0.9).
         services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(CommandTransactionBehavior<,>)));
         services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(QueryTransactionBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>)));
+
+        // Infrastructure schemas, migrated before every module (registration order): audit log and idempotency records.
+        services.AddModuleDbContext<AuditDbContext>(AuditDbContext.Schema);
+        services.AddModuleDbContext<IdempotencyDbContext>(IdempotencyDbContext.Schema);
 
         return services;
     }
@@ -60,7 +80,10 @@ public static class PersistenceServiceCollectionExtensions
         services.AddDbContext<TContext>((provider, options) =>
         {
             ModuleDbContextOptions.Configure(options, provider.GetRequiredService<DbSession>().Connection, schema);
-            options.AddInterceptors(provider.GetRequiredService<TenantTransactionInterceptor>(), TransactionRequiredInterceptor.Instance);
+            options.AddInterceptors(
+                provider.GetRequiredService<TenantTransactionInterceptor>(),
+                TransactionRequiredInterceptor.Instance,
+                provider.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 
         // Replace the plain registration: every instance is tracked by the scope's DbSession, so it joins the unit of

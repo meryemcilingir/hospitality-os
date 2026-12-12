@@ -22,6 +22,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HospitalityOS.ArchitectureTests/HospitalityOS.ArchitectureTests.csproj" />
+    <Project Path="tests/HospitalityOS.BuildingBlocks.IntegrationTests/HospitalityOS.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/HospitalityOS.BuildingBlocks.Tests/HospitalityOS.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/HospitalityOS.IntegrationTests.Shared/HospitalityOS.IntegrationTests.Shared.csproj" />
     <Project Path="tests/HospitalityOS.TenantIsolationTests/HospitalityOS.TenantIsolationTests.csproj" />

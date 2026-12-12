@@ -84,6 +84,23 @@ The consumer's work and the inbox insert happen in **one transaction**; a duplic
 | Automation actions | Key = `automation:{executionId}:{actionIndex}` |
 | Simulation | Deterministic ids from seed + step number |
 
+**Current state (task 0.9, rule E5):**
+- A command opts in with `IIdempotentCommand` (BuildingBlocks). The key comes from the scoped `IdempotencyKey`: the
+  `Idempotency-Key` header for HTTP (middleware after authorization; 1–128 visible ASCII characters, else 400
+  `idempotency.key_invalid`), or set by an orchestrator for its steps. A marked command without key → 400
+  `idempotency.key_required`. Unmarked commands ignore the header.
+- `IdempotencyBehavior` runs **inside** the command's transaction: `pg_try_advisory_xact_lock` on (tenant, key) —
+  not obtained → 409 `idempotency.request_in_progress` (no waiting); expired records of the key are deleted; an existing
+  record with another request type or SHA-256 of the request JSON → 422 `idempotency.key_reused`; the same request → the
+  stored result is returned without calling the handler (`Idempotent-Replayed: true`). Otherwise the handler runs and
+  a successful result is inserted in the same transaction (expires after 24 h, from `IClock`). A failure rolls back and
+  stores nothing, so the key may be retried.
+- Table `idempotency.idempotency_records (id, tenant_id, key, request_type, request_hash, response jsonb, created_at,
+  expires_at)`, unique `(tenant_id, key)`, forced RLS. There is no `status` column: a record exists only for a
+  committed command, and "in flight" is the advisory lock. Deleting expired rows in bulk is left to the scheduled-job
+  infrastructure (Q9); until then they are removed lazily when their key is reused.
+- The result value must round-trip through System.Text.Json (it is stored as JSON and deserialised on replay).
+
 ## 7. Failure scenarios (designed and tested)
 
 | Scenario | Expected behaviour | Test |

@@ -31,13 +31,15 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.6 | ☑ Tenant context + RLS | Tenant resolved from claims; dispatcher transaction behaviour for commands (moved from 0.4b) and read-only transaction for queries, both running the interceptor below; `SET LOCAL app.tenant_id` interceptor; migration helper enabling/forcing RLS; tests: query without context returns 0 rows (T1, T2); migration test asserts every `tenant_id` table has forced RLS |
 | 0.7 | ☑ Identity | Login, refresh rotation with reuse detection, logout; system role templates; scoped role assignments; permission policy; startup check that every endpoint has a permission |
 | 0.8 | Outbox/inbox | Outbox write in same transaction; processor with backoff, `Failed` state, replay endpoint (`platform.outbox.manage`); inbox dedup; tests for crash-before-publish, duplicate delivery, poison message, parallel processors (E1–E3) |
-| 0.9 | Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests (dispatcher idempotency behaviour, moved from 0.4b); audit interceptor writes before/after for `[Audited]` entities |
+| 0.9 | ☑ Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests (dispatcher idempotency behaviour, moved from 0.4b); audit interceptor writes before/after for `[Audited]` entities |
 | 0.10 | Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
 | 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
 **Follow-up to 0.6 (owner, 2026-12-12):** a missing tenant context is refused at the HTTP edge — 401 without credentials, 403 `tenant.context_missing` when authenticated without a valid `tid`/`pid`; tenant-less database access inside the code stays a 500.
+
+**Note for 0.9 (2026-12-12):** the idempotency behaviour runs *inside* the transaction (pipeline: logging → validation → transaction → idempotency → handler) so the stored result commits with the change; an advisory lock answers concurrent duplicates with 409. New infrastructure schemas `idempotency` and `audit` (monthly partitions + default, append-only). Open: scheduled partition creation and expired-record cleanup (with Q9), explicit audit calls for login/impersonation/export.
 
 **Note for 0.7 — tenant-less sign-in (owner-approved design, 2026-12-12, ADR-0013, rule T7):** only `Login`, `RefreshSession`, `Logout` and `SelectProperty` implement `ITenantlessRequest` (architecture test); `identity.users`/`sessions`/`refresh_tokens` are global without RLS; `memberships` and `role_assignments` add a read-only `own_rows_read` policy on `app.user_id`, set by `DbSession.ActAsUserAsync` only after the user is verified. The test-only authentication handler of 0.6 is replaced by real JWT bearer validation. Open follow-ups: permission cache, login rate limiting, login audit entries (0.9).
 

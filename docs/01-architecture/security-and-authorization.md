@@ -161,3 +161,14 @@ Separate from domain events (events describe business facts for consumers; the a
 
 Fields: `Id, TenantId, PropertyId, UserId, ImpersonatorId?, Action, EntityType, EntityId, Before (jsonb), After (jsonb), Ip, UserAgent, CorrelationId, OccurredAt`.
 Append-only, monthly partitions, retention configurable per tenant. Written by a `SaveChanges` interceptor for entities marked `[Audited]` plus explicit audit calls for non-entity actions (login, impersonation, export).
+
+**Current state (task 0.9):** `[Audited]` (class) and `[NotAudited]` (property, e.g. secrets) in
+`BuildingBlocks.Auditing`. `AuditSaveChangesInterceptor` is added to every module DbContext: it captures inserts
+(`Created`, all values in `after`), updates (`Updated`, only the changed audited properties in `before`/`after`; an update
+of unaudited properties only writes nothing) and deletes (`Deleted`, all values in `before`) before `SaveChanges`, and
+inserts the entries after the save succeeded on the same connection and transaction — a rolled-back command leaves no
+entry. Values are stored in their database form (ids as uuid, enums as text), property names camelCase; `entity_type`
+is the schema-qualified table. `user_id` from the token, `tenant_id`/`property_id` from the tenant context,
+`correlation_id` from `X-Correlation-Id`, `ip` and `user_agent` from the request. Audited entities can only be saved inside
+a tenant unit of work (otherwise the save throws). Explicit audit calls (login, impersonation, export) and the
+`audit.view` screen are not built yet; no entity is marked `[Audited]` yet — features mark theirs when they are built.

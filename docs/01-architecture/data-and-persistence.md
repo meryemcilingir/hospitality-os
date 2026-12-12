@@ -2,12 +2,19 @@
 
 ## 1. Database layout
 
-- One PostgreSQL database; **one schema per module** (`reservations`, `frontdesk`, …) plus `platform`, `identity`, `audit`.
+- One PostgreSQL database; **one schema per module** (`reservations`, `frontdesk`, …) plus `platform`, `identity`, `audit`, `idempotency` (the last two owned by BuildingBlocks.Infrastructure: `AuditDbContext`, `IdempotencyDbContext`, migrated before the modules).
 - One EF Core `DbContext` per module, mapped to its schema; migrations per module (`dotnet ef migrations add … --context ReservationsDbContext`).
 - A module never maps another module's tables. Cross-module reads go through contracts.
 - Migrations run at startup in development and via a dedicated migration step (container/job) in other environments.
 - **Roles (ADR-0012):** migrations run as `hos_migrator` (owner of schemas and tables, `ConnectionStrings:Migrations`); the application runs as `hos_app` (no superuser, no `BYPASSRLS`, owns nothing, DML only through default privileges, `ConnectionStrings:Database`).
 - **Current state (task 0.6):** `Database:MigrateOnStartup` (true in `appsettings.Development.json`) migrates every module DbContext registered with `AddModuleDbContext<T>(schema)`, in registration order (module dependency order). Each module keeps its history in `<schema>.__ef_migrations_history`. `dotnet-ef` is pinned as a local tool (`backend/.config/dotnet-tools.json`, `dotnet tool restore`); each module project has a design-time factory, so `dotnet ef migrations add` needs no database (command in the module doc). Generated migrations are made `internal` and marked as generated code (`backend/.editorconfig`). A tenant-scoped table's migration calls `EnableTenantRowLevelSecurity` (multi-tenancy.md §4). The production migration step is still open (needed before the first non-development deployment; tracked as a note under roadmap task 2.15).
+
+- **Audit log (task 0.9):** `audit.audit_logs` is `PARTITION BY RANGE (occurred_at)` with primary key `(id, occurred_at)`,
+  a default partition and monthly partitions `audit_logs_YYYY_MM` (2026-12 … 2027-12 created by the migration).
+  `audit.create_monthly_partition(date)` (migration role only) adds a month and secures it; a maintenance step must run
+  it ahead of time once scheduled jobs exist — rows of months without a partition land in the default partition, which
+  cannot be split later without moving them. Forced RLS on the parent and every partition (direct partition access uses
+  the partition's own policies); `hos_app` has no `UPDATE`/`DELETE` on any of them (append-only, tested).
 
 ## 2. Conventions
 

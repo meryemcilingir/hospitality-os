@@ -27,7 +27,7 @@ public sealed class PersistenceRegistrationTests
     }
 
     [Fact]
-    public void Transaction_behaviours_are_the_innermost_pipeline_steps()
+    public void Pipeline_is_logging_validation_transaction_idempotency()
     {
         var services = new ServiceCollection().AddDispatcher().AddPersistence(Configuration("Host=localhost"));
 
@@ -37,7 +37,8 @@ public sealed class PersistenceRegistrationTests
             .ToList();
 
         Assert.Equal(
-            ["LoggingBehavior`2", "ValidationBehavior`2", "CommandTransactionBehavior`2", "QueryTransactionBehavior`2"],
+            // Idempotency inside the transaction: its stored result commits with the command (task 0.9).
+            ["LoggingBehavior`2", "ValidationBehavior`2", "CommandTransactionBehavior`2", "QueryTransactionBehavior`2", "IdempotencyBehavior`2"],
             behaviours);
     }
 }
