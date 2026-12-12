@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Unit tests for BuildingBlocks primitives (task 0.4a). xUnit v3 runs on Microsoft.Testing.Platform (global.json), so the test project is an executable. -->
+  <!-- Unit tests for BuildingBlocks: primitives (task 0.4a), dispatcher pipeline and HTTP mapping (task 0.4b). xUnit v3 runs on Microsoft.Testing.Platform (global.json), so the test project is an executable. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

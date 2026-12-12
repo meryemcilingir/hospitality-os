@@ -18,7 +18,7 @@ Status legend: ☐ todo · ◐ in progress · ☑ done. Update this file as work
 
 ## Phase 0 — Foundations (weeks 1–4)
 
-Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questions.md`). Q5 (API client generator) is decided by a short spike during task 0.12. Task 0.4 was split into 0.4a and 0.4b by the owner on 2026-12-12.
+Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questions.md`). Q5 (API client generator) is decided by a short spike during task 0.12. Task 0.4 was split into 0.4a and 0.4b by the owner on 2026-12-12; the transaction and idempotency pipeline behaviours moved from 0.4b to 0.6 and 0.9 (owner, 2026-12-12), because they are meaningless without a database.
 
 | # | Task | Acceptance criteria |
 |---|---|---|
@@ -26,12 +26,12 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.2 | ☑ Docker Compose | `docker compose up` starts PostgreSQL, API, observability UI; API health `/health/ready` is green. Secrets only from `.env` (`.env.example` committed). Staff app container moved to 0.12 (owner, 2026-12-12) |
 | 0.3 | ☑ CI pipeline | GitHub Actions runs backend build+tests, frontend lint+test+build on every push; status badge in README |
 | 0.4a | ☑ BuildingBlocks primitives | `Result`/`Error` (typed errors with `<area>.<snake_case>` codes); `Money` (B4 scale/range, currency mismatch throws); `IClock` + `SystemClock`; first backend test project with unit tests, run in CI |
-| 0.4b | BuildingBlocks pipeline | Dispatcher with pipeline (logging, validation, transaction, idempotency); `Result` → ProblemDetails mapping (`code`, `errors`, `traceId`); Serilog |
+| 0.4b | ☑ BuildingBlocks pipeline | Dispatcher with pipeline (logging, validation); `Result` → ProblemDetails mapping (`code`, `errors`, `traceId`); Serilog. Transaction behaviour moved to 0.6, idempotency behaviour to 0.9 (owner, 2026-12-12) |
 | 0.5 | Module skeleton + architecture tests | Platform, Identity, PropertySetup modules registered; NetArchTest suite fails when a module references another module's internals (verified by a deliberate failing sample in a test) |
-| 0.6 | Tenant context + RLS | Tenant resolved from claims; `SET LOCAL app.tenant_id` interceptor; migration helper enabling/forcing RLS; tests: query without context returns 0 rows (T1, T2); migration test asserts every `tenant_id` table has forced RLS |
+| 0.6 | Tenant context + RLS | Tenant resolved from claims; dispatcher transaction behaviour for commands (moved from 0.4b) and read-only transaction for queries, both running the interceptor below; `SET LOCAL app.tenant_id` interceptor; migration helper enabling/forcing RLS; tests: query without context returns 0 rows (T1, T2); migration test asserts every `tenant_id` table has forced RLS |
 | 0.7 | Identity | Login, refresh rotation with reuse detection, logout; system role templates; scoped role assignments; permission policy; startup check that every endpoint has a permission |
 | 0.8 | Outbox/inbox | Outbox write in same transaction; processor with backoff, `Failed` state, replay endpoint (`platform.outbox.manage`); inbox dedup; tests for crash-before-publish, duplicate delivery, poison message, parallel processors (E1–E3) |
-| 0.9 | Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests; audit interceptor writes before/after for `[Audited]` entities |
+| 0.9 | Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests (dispatcher idempotency behaviour, moved from 0.4b); audit interceptor writes before/after for `[Audited]` entities |
 | 0.10 | Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
 | 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |

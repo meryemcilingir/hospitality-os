@@ -4,6 +4,7 @@
 - Serilog, structured JSON, enriched with `TenantId`, `PropertyId`, `UserId` (hashed for guests), `CorrelationId`, `Module`.
 - No PII in logs: request bodies are not logged; destructuring policies mask known sensitive properties.
 - Levels: `Information` for business milestones (check-in done), `Warning` for expected failures worth attention (concurrency retries exhausted), `Error` for bugs/infrastructure.
+- **Current state (task 0.4b):** Serilog writes compact JSON (`RenderedCompactJsonFormatter`) to stdout and forwards every event to the OpenTelemetry logger provider (`writeToProviders`), so OTLP log export is unchanged. Levels come from the `Serilog` section of appsettings (`HospitalityOS` at `Debug` in Development). One summary event per HTTP request (`UseSerilogRequestLogging`; `/health/*` at `Verbose`, 5xx at `Error`). `CorrelationId` is in the log scope from the first middleware; the dispatcher adds `Module` and `RequestName`. Business failures are logged at `Information` with `ErrorCode`; exceptions are logged once by the host, not by the dispatcher. `TenantId`, `PropertyId`, `UserId` join the scope with tasks 0.6/0.7.
 
 ## 2. Tracing and metrics
 - OpenTelemetry for ASP.NET Core, HttpClient, Npgsql, plus custom spans for dispatcher, outbox processing and AI calls.

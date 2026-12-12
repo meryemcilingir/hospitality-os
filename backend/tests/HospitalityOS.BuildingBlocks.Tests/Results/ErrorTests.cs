@@ -60,4 +60,23 @@ public sealed class ErrorTests
         Assert.Equal(Error.NotFound("rooms.not_found", "Room not found."), Error.NotFound("rooms.not_found", "Room not found."));
         Assert.NotEqual(Error.NotFound("rooms.not_found", "Room not found."), Error.Conflict("rooms.not_found", "Room not found."));
     }
+
+    [Fact]
+    public void Validation_error_carries_a_copy_of_field_errors()
+    {
+        var source = new Dictionary<string, IEnumerable<string>> { ["nights"] = ["Must be at least 1."] };
+
+        var error = Error.Validation("request.validation_failed", "One or more fields are invalid.", source);
+        source["nights"] = ["changed"];
+        source["arrival"] = ["added"];
+
+        Assert.Equal(ErrorType.Validation, error.Type);
+        var field = Assert.Single(error.FieldErrors);
+        Assert.Equal("nights", field.Key);
+        Assert.Equal(["Must be at least 1."], field.Value);
+    }
+
+    [Fact]
+    public void Errors_without_field_errors_have_an_empty_map() =>
+        Assert.Empty(Error.Conflict("reservations.stale_version", "Reload and try again.").FieldErrors);
 }

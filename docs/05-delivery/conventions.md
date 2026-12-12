@@ -25,7 +25,17 @@
 
 ## 3. API
 - JSON camelCase; ISO 8601 dates; `date` for business dates; money as `{ "amount": "120.0000", "currency": "EUR" }` (amount as string to avoid float issues in JS).
-- Errors: RFC 9457 ProblemDetails with `code`, `errors` (validation), `traceId`.
+- Errors: RFC 9457 ProblemDetails with `code`, `errors` (validation), `traceId` (W3C trace id, searchable in the observability UI). Endpoints map results with `ToHttpResult()` (`BuildingBlocks.Infrastructure/Http`); handlers never return HTTP types.
+
+  | `ErrorType` | HTTP | Example code |
+  |---|---|---|
+  | `Validation` | 400 | `request.validation_failed` (with `errors`: camelCase field path → messages) |
+  | `Forbidden` | 403 | `billing.reversal_above_limit` |
+  | `NotFound` | 404 | `reservations.not_found` |
+  | `Conflict` | 409 | `reservations.stale_version` |
+  | `BusinessRule` | 422 | `reservations.no_availability` |
+  | unhandled exception | 500 | `server.unexpected_error` (no exception details in the response) |
+- Every response carries `X-Correlation-Id` (taken from the request when it is a safe value of ≤ 64 characters, otherwise generated).
 - Pagination: cursor-based for feeds (timeline), page/size for admin lists.
 - Versioning: URL prefix `/api/v1` reserved; breaking changes avoided in v0.x by additive design.
 - `Idempotency-Key` required on: create reservation, walk-in, check-in, check-out, post charge, record payment, reverse entry, place order, confirm tool invocation.
