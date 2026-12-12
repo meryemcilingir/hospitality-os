@@ -4,11 +4,22 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+  <ItemGroup Label="Platform abstractions">
+    <!-- Lowest 10.x on purpose: libraries only need the API; the host's shared framework (10.0.x) supplies the runtime version. -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup Label="Validation">
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+  </ItemGroup>
   <ItemGroup Label="Persistence">
     <!-- 10.x line on purpose: matches EF Core 10 / Npgsql.EntityFrameworkCore.PostgreSQL 10 (net10.0, LTS). 11.x targets net11.0. -->
     <PackageVersion Include="Npgsql" Version="10.0.4" />
   </ItemGroup>
   <ItemGroup Label="Observability">
+    <!-- 10.x line matches ASP.NET Core 10; 11.x targets net11.0. Brings Serilog.Settings.Configuration, Sinks.Console, Formatting.Compact. -->
+    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />

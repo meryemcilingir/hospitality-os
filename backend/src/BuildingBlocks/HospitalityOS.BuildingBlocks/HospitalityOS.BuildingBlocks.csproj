@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Abstractions shared by all modules: Result, Money, IClock (task 0.4a); dispatcher (task 0.4b), events. -->
+  <!-- Abstractions shared by all modules: Result, Money, IClock (task 0.4a); dispatcher and pipeline behaviours (task 0.4b); events. -->
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
 
 </Project>

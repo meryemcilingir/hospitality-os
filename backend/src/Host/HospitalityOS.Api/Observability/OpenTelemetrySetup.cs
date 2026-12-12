@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Dispatching;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -8,6 +9,7 @@ namespace HospitalityOS.Api.Observability;
 /// <summary>
 /// Traces, metrics and logs exported via OTLP. The exporter is enabled only when
 /// OTEL_EXPORTER_OTLP_ENDPOINT is set (Docker Compose points it at the Aspire Dashboard).
+/// Logs reach the OpenTelemetry provider through Serilog (<see cref="SerilogSetup"/>, <c>writeToProviders</c>).
 /// </summary>
 internal static class OpenTelemetrySetup
 {
@@ -28,6 +30,7 @@ internal static class OpenTelemetrySetup
                     // Probes are polled every few seconds; tracing them would drown real requests.
                     options.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase))
                 .AddHttpClientInstrumentation()
+                .AddSource(DispatcherDiagnostics.ActivitySourceName)
                 .AddSource("Npgsql"))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()

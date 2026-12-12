@@ -5,10 +5,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- Transaction and idempotency pipeline behaviours moved from task 0.4b to 0.6 and 0.9 (they need the database).
+- Test methods are exempt from the Async suffix naming rule.
 - Naming rules now fail the build (IDE1006 enforced); constants are PascalCase.
 - Aspire Dashboard image pinned to 13.6.5 instead of `latest`.
 
 ### Added
+- Dispatcher with pipeline behaviours (task 0.4b, ADR-0008): `ICommand`/`IQuery` with exactly one handler each, `IDispatcher`, assembly scanning for handlers and FluentValidation validators; logging behaviour (scope `Module`/`RequestName`, no request content) and validation behaviour (`request.validation_failed` with camelCase field errors); one OpenTelemetry span per request.
+- `Result` → RFC 9457 ProblemDetails mapping with `code`, `errors` and `traceId`; `ErrorType` → 400/403/404/409/422; unhandled exceptions → 500 `server.unexpected_error`.
+- Serilog structured JSON logging (OTLP export kept), request summary logging and `X-Correlation-Id` middleware.
 - BuildingBlocks primitives (task 0.4a): `Result`/`Result<T>` and typed `Error` (`Validation`, `Forbidden`, `NotFound`, `Conflict`, `BusinessRule`; codes `<area>.<snake_case>`), `Money` value object (B4 scale and range, currency mismatch throws, half-away-from-zero `Multiply`), `IClock` with `SystemClock`.
 - First backend test project `HospitalityOS.BuildingBlocks.Tests` (xUnit v3 on Microsoft.Testing.Platform); runs in CI.
 - GitHub Actions CI (task 0.3): backend build + test and frontend lint + test + build on every push and pull request, with NuGet/npm caching and cancellation of superseded runs; CI badge in README. Formatting is checked in CI (`dotnet format --verify-no-changes`, `nx format:check`).

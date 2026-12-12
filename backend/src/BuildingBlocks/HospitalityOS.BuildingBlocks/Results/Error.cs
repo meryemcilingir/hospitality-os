@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
@@ -10,6 +11,8 @@ namespace HospitalityOS.BuildingBlocks.Results;
 /// <remarks>
 /// Codes follow <c>&lt;area&gt;.&lt;snake_case&gt;</c>, e.g. <c>reservations.no_availability</c>.
 /// Clients and tests rely on codes, never on messages. Messages must not contain personal data.
+/// Validation errors may carry <see cref="FieldErrors"/> (field path → messages), returned to clients as
+/// ProblemDetails <c>errors</c>.
 /// </remarks>
 [SuppressMessage(
     "Naming",
@@ -17,7 +20,10 @@ namespace HospitalityOS.BuildingBlocks.Results;
     Justification = "C#-only codebase; `Error` is the name fixed by docs/05-delivery/conventions.md.")]
 public sealed partial record Error
 {
-    private Error(string code, string message, ErrorType type)
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _noFieldErrors =
+        FrozenDictionary<string, IReadOnlyList<string>>.Empty;
+
+    private Error(string code, string message, ErrorType type, IReadOnlyDictionary<string, IReadOnlyList<string>>? fieldErrors = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         if (!CodePattern().IsMatch(code ?? string.Empty))
@@ -30,6 +36,7 @@ public sealed partial record Error
         Code = code!;
         Message = message;
         Type = type;
+        FieldErrors = fieldErrors ?? _noFieldErrors;
     }
 
     public string Code { get; }
@@ -38,7 +45,24 @@ public sealed partial record Error
 
     public ErrorType Type { get; }
 
+    /// <summary>
+    /// Messages per field path (camelCase, e.g. <c>guest.firstName</c>, <c>lines[0].amount</c>). Empty unless the
+    /// error was created by <see cref="Validation(string, string, IEnumerable{KeyValuePair{string, IEnumerable{string}}})"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> FieldErrors { get; }
+
     public static Error Validation(string code, string message) => new(code, message, ErrorType.Validation);
+
+    /// <summary>A validation error with messages per field. The input is copied, so later changes do not leak in.</summary>
+    public static Error Validation(string code, string message, IEnumerable<KeyValuePair<string, IEnumerable<string>>> fieldErrors)
+    {
+        ArgumentNullException.ThrowIfNull(fieldErrors);
+        var copy = fieldErrors.ToFrozenDictionary(
+            pair => pair.Key ?? throw new ArgumentException("Field path must not be null.", nameof(fieldErrors)),
+            pair => (IReadOnlyList<string>)[.. pair.Value],
+            StringComparer.Ordinal);
+        return new(code, message, ErrorType.Validation, copy);
+    }
 
     public static Error Forbidden(string code, string message) => new(code, message, ErrorType.Forbidden);
 

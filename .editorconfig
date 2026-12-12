@@ -124,7 +124,7 @@ dotnet_naming_rule.async_methods_end_with_async.severity = suggestion
 
 # All naming rules above report as IDE1006. The per-rule ":warning" severity only affects the IDE;
 # this line makes the build (EnforceCodeStyleInBuild + warnings as errors) fail on naming violations.
-# Rules marked "suggestion" (Async suffix) stay suggestions and do not break the build.
+# This includes the Async suffix rule; test methods are exempt (see the backend tests section).
 dotnet_diagnostic.IDE1006.severity = warning
 
 # Analyzer tuning
@@ -140,3 +140,5 @@ dotnet_diagnostic.CA1515.severity = none
 # CA1707 (no underscores in identifiers): test names follow `RuleId_condition_expected`
 # (docs/05-delivery/conventions.md §2), e.g. `B4_amount_with_more_than_four_decimals_is_rejected_not_rounded`.
 dotnet_diagnostic.CA1707.severity = none
+# Async suffix: test methods are named after the behaviour they verify, not their signature.
+dotnet_naming_rule.async_methods_end_with_async.severity = none
