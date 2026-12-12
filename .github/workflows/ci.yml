@@ -1,6 +1,6 @@
 # Continuous integration (task 0.3).
-# Backend: restore → build (warnings as errors) → test.
-# Frontend: npm ci → nx lint + test + build for every project.
+# Backend: restore → format check → build (warnings as errors) → test.
+# Frontend: npm ci → format check → nx lint + test + build for every project.
 # E2E, nightly and security scans are added by later tasks (see docs/01-architecture/observability-and-testing.md §4).
 name: CI
 
@@ -51,6 +51,10 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      # Whitespace, code style and analyzer fixes per .editorconfig; fails if any file would change.
+      - name: Check formatting
+        run: dotnet format HospitalityOS.slnx --verify-no-changes --no-restore
+
       - name: Build (warnings as errors)
         run: dotnet build --configuration Release --no-restore
 
@@ -76,6 +80,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Prettier over the whole workspace (--all: no base commit needed in a shallow checkout).
+      - name: Check formatting
+        run: npx nx format:check --all
 
       - name: Lint, test and build all projects
         run: npx nx run-many -t lint test build --output-style=static

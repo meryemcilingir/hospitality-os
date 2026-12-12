@@ -45,7 +45,7 @@ jobs:
 ```
 Badges in README: build, tests, tenant isolation (endpoint count), coverage (informational, no gate).
 
-**Current state (task 0.3):** `.github/workflows/ci.yml` runs on every push and pull request with two jobs — `backend` (restore → build `Release`, warnings as errors → `dotnet test`) and `frontend` (`npm ci` → `nx run-many -t lint test build`). NuGet and npm caches are used; a newer run on the same branch/PR cancels the older one (`concurrency`). The README shows the CI badge. Still to come: integration tests with Testcontainers (from 0.5/0.6), `nx affected` instead of `run-many` once the workspace grows, the `e2e` job, the dependency vulnerability scan, formatting checks (§5), and the remaining badges.
+**Current state (task 0.3):** `.github/workflows/ci.yml` runs on every push and pull request with two jobs — `backend` (restore → `dotnet format --verify-no-changes` → build `Release`, warnings as errors → `dotnet test`) and `frontend` (`npm ci` → `nx format:check --all` → `nx run-many -t lint test build`). Fix formatting locally with `dotnet format` (in `backend/`) and `npx nx format:write` (in `frontend/`). NuGet and npm caches are used; a newer run on the same branch/PR cancels the older one (`concurrency`). The README shows the CI badge. Still to come: integration tests with Testcontainers (from 0.5/0.6), `nx affected` instead of `run-many` once the workspace grows, the `e2e` job, the dependency vulnerability scan, and the remaining badges.
 
 ## 5. Quality gates
 - Build warnings are errors (nullable enabled).
