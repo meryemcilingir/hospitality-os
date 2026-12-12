@@ -148,6 +148,9 @@ Tenant isolation answers "which organisation"; property scope answers "which hot
 - **RLS test**: raw SQL as the app role without `app.tenant_id` returns zero rows for every tenant-scoped table.
 - **Migration test**: every table with `tenant_id` has RLS enabled and forced.
 - **Role test**: the app role is no superuser, has no `BYPASSRLS`, owns nothing, cannot disable/drop policies or `SET ROLE`.
+- **Definer function test** (ADR-0014): every `SECURITY DEFINER` function in the database — including future ones — has
+  a fixed `search_path` without `$user`/`public` and with `pg_temp` last, and no `EXECUTE` for `PUBLIC`
+  (`SecurityDefinerFunctionTests`, with a companion test proving the check fails).
 - **Pool test**: a pooled connection carries no tenant into the next request.
 
 **Current state (task 0.6):** `backend/tests/HospitalityOS.TenantIsolationTests` (Testcontainers PostgreSQL created with
