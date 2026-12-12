@@ -25,7 +25,21 @@ Small and boutique hotels coordinate departments through WhatsApp, paper and a l
 Modular monolith, vertical slices, transactional outbox/inbox, shared-schema multi-tenancy with row-level security. Start with [`docs/01-architecture/architecture-overview.md`](docs/01-architecture/architecture-overview.md) and the [ADRs](docs/adr/README.md).
 
 ## Run locally
-Available after Phase 0: `docker compose up`.
+Full stack via `docker compose up` is available after Phase 0 (task 0.2). Until then:
+
+Prerequisites: .NET SDK 10.0.1xx (pinned in `backend/global.json`), Node.js 24+.
+
+```bash
+# Backend
+cd backend
+dotnet build
+
+# Frontend (Nx workspace: staff, guest, landing + Playwright e2e)
+cd frontend
+npm ci
+npx nx run-many -t build
+npx nx run-many -t lint
+```
 
 ## Roadmap
 See [`docs/05-delivery/release-scope.md`](docs/05-delivery/release-scope.md).

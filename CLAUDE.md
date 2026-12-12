@@ -140,11 +140,17 @@ Full list: `docs/05-delivery/conventions.md`.
 
 ## 8. Commands
 
-To be filled in during Phase 0 once the solution exists:
-- `docker compose up` — full stack with seed data
-- `dotnet test` — backend tests
-- `npx nx run-many -t test lint build` — frontend
-- `npx nx e2e staff-e2e` — Playwright
+Backend (run in `backend/`):
+- `dotnet build` — build the solution (`HospitalityOS.slnx`); warnings are errors
+- `dotnet test` — backend tests (test projects arrive with task 0.5)
+
+Frontend (run in `frontend/`):
+- `npm ci` — install
+- `npx nx run-many -t lint build` — lint and build all apps (`test` once a unit test runner is chosen, see Q15)
+- `npx nx e2e staff-e2e` — Playwright (needs `npx playwright install chromium` once)
+
+Planned:
+- `docker compose up` — full stack with seed data (task 0.2)
 
 ## 9. When unsure
 

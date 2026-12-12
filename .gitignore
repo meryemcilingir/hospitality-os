@@ -50,8 +50,8 @@ dist/
 tmp/
 out-tsc/
 .angular/
-.nx/cache/
-.nx/workspace-data/
+**/.nx/cache/
+**/.nx/workspace-data/
 .sass-cache/
 .eslintcache
 npm-debug.log*

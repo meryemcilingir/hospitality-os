@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/HospitalityOS.BuildingBlocks.Infrastructure/HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/HospitalityOS.BuildingBlocks/HospitalityOS.BuildingBlocks.csproj" />
+  </Folder>
+  <Folder Name="/src/Host/">
+    <Project Path="src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj" />
+  </Folder>
+</Solution>

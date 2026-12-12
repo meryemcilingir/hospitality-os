@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Abstractions shared by all modules: Result, Money, IClock, dispatcher, events (task 0.4). -->
+
+</Project>

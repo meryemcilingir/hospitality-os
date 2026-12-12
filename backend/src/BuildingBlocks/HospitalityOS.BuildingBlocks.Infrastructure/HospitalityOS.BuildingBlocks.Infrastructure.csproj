@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- EF base, RLS interceptor, outbox/inbox, idempotency, audit, file storage. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+</Project>
