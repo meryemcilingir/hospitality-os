@@ -49,6 +49,22 @@ public static class EndpointAccess
     }
 
     /// <summary>
+    /// An authenticated caller with a tenant context and no single permission: only for realtime hubs, whose group
+    /// membership is derived per connection from the caller's permissions (realtime.md §3).
+    /// </summary>
+    public static TBuilder RequireTenantWithoutPermission<TBuilder>(this TBuilder builder, string reason)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        builder.WithMetadata(new PermissionExemptionMetadata(reason));
+        return builder.RequireAuthorization(new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .AddRequirements(TenantContextRequirement.Instance)
+            .Build());
+    }
+
+    /// <summary>
     /// Any authenticated caller, with or without a tenant, and no permission: only for the sign-in flow (property
     /// selection), whose handler checks memberships and role assignments itself.
     /// </summary>

@@ -29,7 +29,7 @@ public sealed class EndpointIsolationTests(PostgresFixture database, EndpointIso
         await PublishAsync(report);
 
         Assert.NotEmpty(report.Cases);
-        Assert.Equal(endpoints.Sum(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Count ?? 1), report.Cases.Count);
+        Assert.Equal(endpoints.Sum(endpoint => EndpointIsolationSuite.MethodsOf(endpoint).Count), report.Cases.Count);
         Assert.Empty(report.Violations);
     }
 

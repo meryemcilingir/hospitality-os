@@ -50,6 +50,9 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
   the templates of every assignment that covers the active tenant/property; nothing when the membership is not active
   or the `pid` is not an active property of the tenant (`Platform.Contracts.IPropertyRegistry`). Resolved once per
   request in its own read-only unit of work; not cached across requests yet.
+- Realtime hubs (task 0.11) use `RequireTenantWithoutPermission(reason)` (authenticated + tenant, pinned exemption):
+  the hub derives groups from the caller's permissions per connection. The access token may come as `access_token` in
+  the query string, on `/hubs/*` only (browsers cannot set headers on WebSocket upgrades).
 - Answers: no/invalid token → 401 `auth.unauthenticated`; no tenant → 403 `tenant.context_missing`; missing permission →
   403 `auth.permission_denied` (all ProblemDetails with `traceId`).
 

@@ -82,7 +82,7 @@ internal static class EndpointIsolationSuite
 
         foreach (var endpoint in endpoints)
         {
-            foreach (var method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [HttpMethods.Get])
+            foreach (var method in MethodsOf(endpoint))
             {
                 cases.Add(await CheckAsync(client, database, seed, endpoint, method, cancellationToken));
             }
@@ -160,6 +160,10 @@ internal static class EndpointIsolationSuite
 
         return new EndpointCase(method, route, access, foreign, status, violations);
     }
+
+    /// <summary>The endpoint's HTTP methods; an endpoint open to every method (health, SignalR) is tried with GET and POST.</summary>
+    internal static IReadOnlyList<string> MethodsOf(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods is { Count: > 0 } methods ? [.. methods] : [HttpMethods.Get, HttpMethods.Post];
 
     private static string Access(RouteEndpoint endpoint) =>
         endpoint.Metadata.GetMetadata<PermissionMetadata>()?.Permission

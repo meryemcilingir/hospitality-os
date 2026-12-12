@@ -5,12 +5,33 @@ using Microsoft.AspNetCore.Http;
 namespace HospitalityOS.BuildingBlocks.Infrastructure.Security;
 
 /// <summary>
-/// <see cref="ICurrentUser"/> from the authenticated principal of the HTTP request. Malformed claims count as absent
-/// (fail closed); a scope without an HTTP request is anonymous.
+/// The principal of a scope that is not an HTTP request of its own — a realtime hub invocation runs in a fresh scope
+/// and sets the connection's principal here. HTTP requests leave it empty.
 /// </summary>
-internal sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
+public sealed class ScopePrincipal
 {
-    private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User is { Identity.IsAuthenticated: true } user ? user : null;
+    public ClaimsPrincipal? Principal { get; private set; }
+
+    public void Set(ClaimsPrincipal principal)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        if (Principal is not null && !ReferenceEquals(Principal, principal))
+        {
+            throw new InvalidOperationException("The scope principal is already set.");
+        }
+
+        Principal = principal;
+    }
+}
+
+/// <summary>
+/// <see cref="ICurrentUser"/> from the scope's principal (<see cref="ScopePrincipal"/>) or else the authenticated
+/// principal of the HTTP request. Malformed claims count as absent (fail closed); a scope with neither is anonymous.
+/// </summary>
+internal sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor, ScopePrincipal scopePrincipal) : ICurrentUser
+{
+    private ClaimsPrincipal? User =>
+        (scopePrincipal.Principal ?? httpContextAccessor.HttpContext?.User) is { Identity.IsAuthenticated: true } user ? user : null;
 
     public UserId? UserId => ReadId(AuthClaimTypes.Subject) is { } id ? new UserId(id) : null;
 

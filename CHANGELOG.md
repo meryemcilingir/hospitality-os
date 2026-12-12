@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Realtime skeleton (task 0.11, rule T3): SignalR `OperationsHub` at `/hubs/ops` (server → client only) with groups derived from token claims and resolved permissions (user, property/timeline, board); `IRealtimeNotifier` addressing only the sender's own tenant and property; access token via `access_token` on `/hubs/*`.
+- `TenantClaims` shared by the tenant middleware and the hub; `ScopePrincipal` for scopes without their own HTTP request.
+- Realtime isolation tests with real `HubConnection`s (`Microsoft.AspNetCore.SignalR.Client`, test only).
+
+### Changed
+- The endpoint isolation suite tries endpoints without method restriction with GET and POST.
+
+### Added
 - Outbox/inbox messaging (task 0.8, ADR-0003, rules E1–E4, T4): `IIntegrationEvent`, `IIntegrationEventPublisher` (outbox row in the command's transaction + `NOTIFY` on commit), `IIntegrationEventHandler<T>`; `OutboxProcessor` claiming with `FOR UPDATE SKIP LOCKED` and a lease as `hos_platform`, handling each message per consumer in its own `hos_app` unit of work with the message's tenant, correlation and causation, inbox deduplication, exponential backoff with jitter, `Failed` after max attempts; background service with `LISTEN/NOTIFY` and polling fallback; migration helpers `CreateOutbox`/`CreateInbox`.
 - Failed events administration: `GET /api/outbox-messages`, `POST /api/outbox-messages/{id}/replay` (`platform.outbox.manage`).
 - Outbox readiness check (Degraded on lag or failed messages).
