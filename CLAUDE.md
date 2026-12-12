@@ -151,9 +151,9 @@ Frontend (run in `frontend/`):
 - `npx nx e2e staff-e2e` — Playwright (needs `npx playwright install chromium` once)
 
 Stack (run in repo root; needs `.env`, copied from `.env.example`):
-- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`); staff/guest apps join in task 0.12, seed data later. DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.6, run `docker compose down -v` first
+- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`); staff/guest apps join in task 0.12, seed data later. DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.8 (role `hos_platform`), run `docker compose down -v` first
 - `docker compose down` — stop (`-v` also deletes the database volume)
-- `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (role `hos_app`), `Auth__Jwt__SigningKey` (base64, ≥ 32 bytes) and, in Development, `ConnectionStrings__Migrations` (role `hos_migrator`; migrations run at startup) — env vars or user-secrets, see `.env.example` — and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
+- `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (role `hos_app`), `ConnectionStrings__Platform` (role `hos_platform`), `Auth__Jwt__SigningKey` (base64, ≥ 32 bytes) and, in Development, `ConnectionStrings__Migrations` (role `hos_migrator`; migrations run at startup) — env vars or user-secrets, see `.env.example` — and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
 
 ## 9. When unsure
 

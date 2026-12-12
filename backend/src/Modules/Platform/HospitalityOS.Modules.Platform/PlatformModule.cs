@@ -1,6 +1,7 @@
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.Modules.Platform.Contracts;
+using HospitalityOS.Modules.Platform.Features.OutboxMessages;
 using HospitalityOS.Modules.Platform.Features.PropertyRegistry;
 using HospitalityOS.Modules.Platform.Infrastructure;
 using Microsoft.AspNetCore.Routing;
@@ -30,11 +31,12 @@ public static class PlatformModule
 
     /// <summary>
     /// Maps the module's endpoints. Routes are REST resources (<c>/api/rooms</c>), not module prefixes
-    /// (conventions.md §3); every endpoint declares a permission (task 0.7). None yet.
+    /// (conventions.md §3); every endpoint declares a permission. Today: the failed outbox messages (task 0.8).
     /// </summary>
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+        OutboxMessageEndpoints.Map(endpoints);
         return endpoints;
     }
 }

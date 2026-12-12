@@ -30,7 +30,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.5 | ☑ Module skeleton + architecture tests | Platform, Identity, PropertySetup modules registered; NetArchTest suite fails when a module references another module's internals (verified by a deliberate failing sample in a test) |
 | 0.6 | ☑ Tenant context + RLS | Tenant resolved from claims; dispatcher transaction behaviour for commands (moved from 0.4b) and read-only transaction for queries, both running the interceptor below; `SET LOCAL app.tenant_id` interceptor; migration helper enabling/forcing RLS; tests: query without context returns 0 rows (T1, T2); migration test asserts every `tenant_id` table has forced RLS |
 | 0.7 | ☑ Identity | Login, refresh rotation with reuse detection, logout; system role templates; scoped role assignments; permission policy; startup check that every endpoint has a permission |
-| 0.8 | Outbox/inbox | Outbox write in same transaction; processor with backoff, `Failed` state, replay endpoint (`platform.outbox.manage`); inbox dedup; tests for crash-before-publish, duplicate delivery, poison message, parallel processors (E1–E3) |
+| 0.8 | ☑ Outbox/inbox | Outbox write in same transaction; processor with backoff, `Failed` state, replay endpoint (`platform.outbox.manage`); inbox dedup; tests for crash-before-publish, duplicate delivery, poison message, parallel processors (E1–E3) |
 | 0.9 | ☑ Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests (dispatcher idempotency behaviour, moved from 0.4b); audit interceptor writes before/after for `[Audited]` entities |
 | 0.10 | ☑ Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
@@ -38,6 +38,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
 **Follow-up to 0.6 (owner, 2026-12-12):** a missing tenant context is refused at the HTTP edge — 401 without credentials, 403 `tenant.context_missing` when authenticated without a valid `tid`/`pid`; tenant-less database access inside the code stays a 500.
+
+**Note for 0.8 (2026-12-12):** `hos_platform` (BYPASSRLS) added to the init script per ADR-0012 — existing local volumes need `docker compose down -v` once; new secret `HOS_PLATFORM_PASSWORD`. The processor claims with `hos_platform` and handles every message as `hos_app` in the message's tenant. Per-table `sequence` instead of one per database. Open: dismiss (audited), cleanup of processed rows after 7 days (with Q9), first real event (Phase 1).
 
 **Note for 0.10 (2026-12-12):** the suite covers all 6 current endpoints (health and sign-in; no tenant-data endpoint exists yet). From phase 1 on, each new tenant resource with its own route parameter needs one line in `IsolationSeed.ForeignId` (and a seeded row of tenant B), otherwise the suite fails. The CI summary shows the report; the README badge with the endpoint count follows in 2.11.
 

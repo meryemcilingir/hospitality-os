@@ -5,4 +5,5 @@ public static class DatabaseRoles
 {
     public const string Migrator = "hos_migrator";
     public const string App = "hos_app";
+    public const string Platform = "hos_platform";
 }

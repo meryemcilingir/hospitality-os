@@ -95,4 +95,37 @@ public sealed class DatabaseRoleTests(PostgresFixture database)
 
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
     }
+
+    [Fact]
+    public async Task Platform_role_bypasses_rls_but_is_no_superuser_and_owns_nothing()
+    {
+        // ADR-0012: hos_platform reads outbox messages across tenants; it gets no other power.
+        const string Sql = """
+            SELECT rolbypassrls AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication)
+                   AND (SELECT count(*) FROM pg_class WHERE relowner = r.oid) = 0
+                   AND (SELECT count(*) FROM pg_namespace WHERE nspowner = r.oid) = 0
+            FROM pg_roles r WHERE rolname = @role
+            """;
+
+        Assert.True(await SqlHelpers.ScalarAsync<bool>(database.SuperuserConnectionString, Sql, Token, ("role", DatabaseRoles.Platform)));
+    }
+
+    [Theory]
+    [InlineData("SELECT count(*) FROM platform.properties")]
+    [InlineData("SELECT count(*) FROM platform.tenants")]
+    [InlineData("SELECT count(*) FROM identity.users")]
+    [InlineData("SELECT count(*) FROM identity.memberships")]
+    [InlineData("SELECT count(*) FROM audit.audit_logs")]
+    [InlineData("SELECT count(*) FROM idempotency.idempotency_records")]
+    [InlineData("CREATE TABLE platform.platform_role_probe (id int)")]
+    public async Task Platform_role_cannot_touch_business_tables_or_create_objects(string sql)
+    {
+        // BYPASSRLS without table rights reads nothing: the role sees only what migrations grant (outbox tables).
+        await using var connection = new NpgsqlConnection(database.PlatformConnectionString);
+        await connection.OpenAsync(Token);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() => connection.ExecuteAsync(sql, null, Token));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
 }

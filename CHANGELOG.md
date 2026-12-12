@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Outbox/inbox messaging (task 0.8, ADR-0003, rules E1–E4, T4): `IIntegrationEvent`, `IIntegrationEventPublisher` (outbox row in the command's transaction + `NOTIFY` on commit), `IIntegrationEventHandler<T>`; `OutboxProcessor` claiming with `FOR UPDATE SKIP LOCKED` and a lease as `hos_platform`, handling each message per consumer in its own `hos_app` unit of work with the message's tenant, correlation and causation, inbox deduplication, exponential backoff with jitter, `Failed` after max attempts; background service with `LISTEN/NOTIFY` and polling fallback; migration helpers `CreateOutbox`/`CreateInbox`.
+- Failed events administration: `GET /api/outbox-messages`, `POST /api/outbox-messages/{id}/replay` (`platform.outbox.manage`).
+- Outbox readiness check (Degraded on lag or failed messages).
+- Database role `hos_platform` (BYPASSRLS, rights only on outbox tables) in the init script; `ConnectionStrings:Platform`.
+
+### Changed
+- New required secret `HOS_PLATFORM_PASSWORD`; existing local databases need `docker compose down -v` once.
+
+### Added
 - Tenant isolation suite (task 0.10): every endpoint of the API is called with tenant A's real session and tenant B's ids in route and body; fails on 5xx, B data in a response, success with B's ids, any change of B's rows (superuser checksum), or a route parameter without a known foreign resource. Writes `tenant-isolation-report.md`, shown on the CI run summary.
 - `TestEndpoints` match route templates with parameters and expose the mapped endpoints.
 

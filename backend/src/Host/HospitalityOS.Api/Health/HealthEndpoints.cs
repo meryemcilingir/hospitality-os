@@ -1,4 +1,5 @@
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
+using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -18,7 +19,8 @@ internal static class HealthEndpoints
     public static IServiceCollection AddHealthProbes(this IServiceCollection services)
     {
         services.AddHealthChecks()
-            .AddCheck<PostgresHealthCheck>("postgres", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(3));
+            .AddCheck<PostgresHealthCheck>("postgres", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(3))
+            .AddOutboxHealthCheck(ReadyTag);
 
         return services;
     }
@@ -29,7 +31,7 @@ internal static class HealthEndpoints
         endpoints.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
             .AllowAnonymousWithoutPermission(InfrastructureProbe);
 
-        // Readiness: dependencies needed to serve traffic (database now; outbox lag in task 0.8).
+        // Readiness: dependencies needed to serve traffic (database) plus outbox delivery (Degraded, still 200).
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) })
             .AllowAnonymousWithoutPermission(InfrastructureProbe);
 

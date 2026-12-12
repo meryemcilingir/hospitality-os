@@ -123,6 +123,12 @@ keyed by the tenant id itself.
 
 Platform-level jobs (sandbox cleanup, outbox polling across tenants) use a separate DB role with `BYPASSRLS` (`hos_platform`, created with the outbox in task 0.8, ADR-0012), used only by Platform infrastructure code. The outbox processor reads messages with this role but **handles** each message under the message's tenant context with the normal role.
 
+**Current state (task 0.8):** `hos_platform` is created by the init script (`NOSUPERUSER BYPASSRLS`, no ownership, no
+default privileges, `CONNECT` only); `CreateOutbox(schema)` grants it `USAGE` on the schema and `SELECT, UPDATE` on that
+outbox table — nothing else (tested: no access to platform, identity, audit or idempotency tables, no DDL). Its
+connection string `ConnectionStrings:Platform` is used only by the outbox processor, the failed-events administration
+and the outbox health check.
+
 ## 5. Property-level authorization within a tenant
 
 Tenant isolation answers "which organisation"; property scope answers "which hotel inside it".

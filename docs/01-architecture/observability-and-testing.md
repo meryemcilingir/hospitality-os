@@ -33,6 +33,11 @@ Principles:
 - **No in-memory database provider** — RLS, `EXCLUDE` constraints and `SKIP LOCKED` only exist in PostgreSQL.
 - Tests named after rule IDs where applicable (`R6_overlapping_assignment_rejected_by_database`).
 - One Testcontainers PostgreSQL per test run, database per test class, Respawn-style reset (or transactions) for speed.
+- **Messaging (task 0.8):** `HospitalityOS.BuildingBlocks.IntegrationTests/Messaging` drives the processor by hand
+  (`Messaging:Outbox:Enabled=false`, fake clock, small batches) on a probe module schema `messaging_probe` with outbox,
+  inbox and flaky/chained consumers, covering every row of the failure table above plus E1, E4, T4 and the replay
+  endpoint; a second host with the background processor and a one-minute poll proves the NOTIFY wake-up. Both run in
+  one xUnit collection because they share the probe outbox.
 - **Current state (task 0.6):** `HospitalityOS.IntegrationTests.Shared` provides `PostgresFixture` (xUnit v3 assembly fixture: one `postgres:18-alpine` container per test assembly, roles from `deploy/postgres/init/01-roles.sh`, migrated once through the real startup path as `hos_migrator`), `ApiFactory` (`WebApplicationFactory<Program>`, environment `Testing`, connected as `hos_app`), real JWT validation with a random signing key per host, `TestTokens` (tokens with chosen claims signed with that key,
 also malformed ones), `TestEndpoints` (test-only endpoints matched in front of the host pipeline, so they pass
 authentication, tenant context and authorization with their own metadata), tenant/user seeds (`TenantSeed`,
