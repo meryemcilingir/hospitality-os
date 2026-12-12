@@ -52,7 +52,8 @@ hospitality-os/
 │   │       └── Simulation/
 │   └── tests/
 │       ├── HospitalityOS.BuildingBlocks.Tests/      unit tests for Result, Money, IClock
-│       ├── HospitalityOS.ArchitectureTests/
+│       ├── HospitalityOS.ArchitectureTests/         NetArchTest rules; references the host, discovers modules by name
+│       ├── HospitalityOS.Testing/                   shared test helpers without infrastructure (FakeClock, …)
 │       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, auth helpers, tenant seeding
 │       ├── HospitalityOS.TenantIsolationTests/
 │       └── Modules/
@@ -72,7 +73,7 @@ hospitality-os/
 
 ```
 HospitalityOS.Modules.Reservations/
-├── ReservationsModule.cs          AddReservationsModule(), MapReservationsEndpoints()
+├── ReservationsModule.cs          AddReservationsModule(), MapReservationsEndpoints() — the only public type
 ├── Domain/
 │   ├── Reservations/              Reservation (aggregate), ReservationLine, ReservationStatus, events
 │   ├── Inventory/                 RoomTypeInventory, InventoryCalculator

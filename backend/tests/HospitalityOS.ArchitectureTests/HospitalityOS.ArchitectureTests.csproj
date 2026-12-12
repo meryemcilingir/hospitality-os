@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Architecture rules (NetArchTest) over the whole backend: module boundaries, layering, visibility, acyclic sync
+       graph (docs/01-architecture/architecture-overview.md §5). References the host so every module assembly is in the
+       output folder; modules are discovered by name, so new modules are covered without changing this project. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Host\HospitalityOS.Api\HospitalityOS.Api.csproj" />
+  </ItemGroup>
+
+</Project>

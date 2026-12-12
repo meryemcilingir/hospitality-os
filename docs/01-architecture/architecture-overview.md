@@ -86,6 +86,8 @@ Queries skip the transaction/idempotency steps and may use `AsNoTracking` projec
 | Every endpoint has a permission | Startup check + test |
 | Every tenant-scoped entity has `TenantId` + RLS | Migration test |
 
+**Current state (task 0.5):** `backend/tests/HospitalityOS.ArchitectureTests` enforces the NetArchTest rows above plus: only `<Module>Module` is public in a module project; Contracts do not depend on any module's internals; building blocks know no module; `HospitalityOS.BuildingBlocks` (abstractions) has no EF Core/ASP.NET Core dependency. "Contracts contain no logic" is enforced as "no EF Core, ASP.NET Core, Npgsql or BuildingBlocks.Infrastructure types"; logic in Contracts is left to review. Modules are discovered from the test output by name, and a test fails when a folder under `src/Modules` is not covered. Rules match exact type names, not namespace prefixes, because NetArchTest also matches string literals. Deliberate violating samples prove the boundary rule and the cycle detection can fail. The endpoint permission check follows in 0.7, the RLS migration test in 0.6.
+
 ## 6. Cross-cutting building blocks
 
 | Block | Responsibility |

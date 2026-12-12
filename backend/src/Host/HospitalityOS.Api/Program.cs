@@ -1,10 +1,14 @@
-// Composition root. Module registration and remaining middleware (auth, tenant context, rate limiting) are added in
-// later Phase 0 tasks; the order below follows docs/01-architecture/architecture-overview.md §4.
+// Composition root. Remaining middleware (auth, tenant context, rate limiting) is added in later Phase 0 tasks; the
+// order below follows docs/01-architecture/architecture-overview.md §4. Modules are registered in dependency order
+// (docs/01-architecture/modules.md §3).
 using HospitalityOS.Api.Health;
 using HospitalityOS.Api.Observability;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Time;
+using HospitalityOS.Modules.Identity;
+using HospitalityOS.Modules.Platform;
+using HospitalityOS.Modules.PropertySetup;
 using Serilog;
 
 SerilogSetup.CreateBootstrapLogger();
@@ -20,6 +24,11 @@ try
     builder.Services.AddSingleton<IClock, SystemClock>();
     builder.Services.AddDispatcher();
 
+    builder.Services
+        .AddPlatformModule()
+        .AddIdentityModule()
+        .AddPropertySetupModule();
+
     var app = builder.Build();
 
     // Correlation is outermost so the request summary and every log below carry CorrelationId.
@@ -30,6 +39,9 @@ try
     app.UseStatusCodePages();
 
     app.MapHealthProbes();
+    app.MapPlatformEndpoints();
+    app.MapIdentityEndpoints();
+    app.MapPropertySetupEndpoints();
 
     await app.RunAsync();
 }

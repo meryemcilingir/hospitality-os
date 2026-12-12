@@ -1,4 +1,5 @@
 using HospitalityOS.BuildingBlocks.Time;
+using HospitalityOS.Testing.Time;
 
 namespace HospitalityOS.BuildingBlocks.Tests.Time;
 
