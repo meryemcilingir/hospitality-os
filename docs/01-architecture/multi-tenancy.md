@@ -41,10 +41,16 @@ Tenant ids in URLs/bodies are never trusted for authority; they are cross-checke
 `PropertyId?` (strongly typed ids, uuid v7). `TenantContextMiddleware` (BuildingBlocks.Infrastructure, right after
 `UseAuthentication()`) sets it from the `tid`/`pid` claims and adds `TenantId`/`PropertyId` to the log scope and the
 request span. The context is set once per scope; a second `Set` throws. Anonymous callers, a missing `tid`, or a
-malformed/empty/duplicated `tid` or `pid` (the latter logged as a warning) leave it **empty**, and every
-tenant-scoped database access then throws `MissingTenantContextException` (HTTP 500 `server.unexpected_error`) before a
-connection is opened. Until JWT exists (task 0.7) the integration tests authenticate with a test-only handler that
-issues the same claims.
+malformed/empty/duplicated `tid` or `pid` (the latter logged as a warning) leave it **empty**.
+
+The HTTP edge refuses such callers before any handler runs (`UseAuthorization()` right after `UseTenantContext()`): the
+fallback authorization policy requires an authenticated user **and** a tenant context (`TenantContextRequirement`).
+No or invalid credentials → **401** `auth.unauthenticated`; authenticated without a valid tenant → **403**
+`tenant.context_missing`. Both are ProblemDetails with `traceId`. Only endpoints that opt out explicitly (infrastructure
+probes with `AllowAnonymous()`; tenant-less identity endpoints from task 0.7) skip the requirement. Code that still
+reaches the database without a tenant — e.g. a job that forgot to restore the context — is a bug: `DbSession` throws
+`MissingTenantContextException` before a connection is opened, answered as **500** `server.unexpected_error`. Until JWT
+exists (task 0.7) the integration tests authenticate with a test-only handler that issues the same claims.
 
 ## 4. Isolation layers
 

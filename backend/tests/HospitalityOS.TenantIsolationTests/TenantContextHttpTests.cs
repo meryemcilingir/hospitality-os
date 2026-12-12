@@ -1,13 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using HospitalityOS.IntegrationTests;
 using HospitalityOS.TenantIsolationTests.Probes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HospitalityOS.TenantIsolationTests;
 
 /// <summary>
-/// Claims → tenant context → unit of work → RLS, through HTTP and the full middleware pipeline. The fake authentication
-/// handler stands in for JWT until task 0.7.
+/// Claims → tenant context → authorization → unit of work → RLS, through HTTP and the full middleware pipeline. A caller
+/// without credentials gets 401, one without a valid tenant 403 <c>tenant.context_missing</c>; tenant-less database
+/// access inside the code stays a 500 (it is a bug). The fake authentication handler stands in for JWT until task 0.7.
 /// </summary>
 public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFixture probe) : IClassFixture<ProbeApiFixture>
 {
@@ -44,11 +47,11 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     }
 
     [Fact]
-    public async Task T1_anonymous_request_fails_closed()
+    public async Task T1_anonymous_request_is_rejected_with_401()
     {
         using var client = probe.Api.CreateClient();
 
-        await AssertFailsClosedAsync(client);
+        await AssertRejectedAsync(client, HttpStatusCode.Unauthorized, "auth.unauthenticated");
     }
 
     [Theory]
@@ -57,7 +60,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     [InlineData("00000000-0000-0000-0000-000000000000", null)]
     [InlineData("valid", "not-a-uuid")]
     [InlineData("valid,valid", null)]
-    public async Task T1_authenticated_request_without_a_valid_tenant_claim_fails_closed(string? tenantClaim, string? propertyClaim)
+    public async Task T1_authenticated_request_without_a_valid_tenant_claim_is_rejected_with_403(string? tenantClaim, string? propertyClaim)
     {
         var tenant = await database.CreateTenantAsync(Token);
         using var client = probe.Api.CreateClient();
@@ -72,7 +75,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
             client.DefaultRequestHeaders.Add(TestAuthHandler.PropertyHeader, propertyClaim);
         }
 
-        await AssertFailsClosedAsync(client);
+        await AssertRejectedAsync(client, HttpStatusCode.Forbidden, "tenant.context_missing");
     }
 
     [Fact]
@@ -83,18 +86,52 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, "test-user");
 
         using var response = await client.GetAsync($"{ProbeApi.SessionRoute}?tid={tenant.TenantId}&tenantId={tenant.TenantId}", Token);
-
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-    }
-
-    private static async Task AssertFailsClosedAsync(HttpClient client)
-    {
-        using var response = await client.GetAsync(ProbeApi.SessionRoute, Token);
         var body = await response.Content.ReadAsStringAsync(Token);
 
-        // No data, no tenant: the unit of work refused to open (MissingTenantContextException → 500 ProblemDetails).
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains("tenant.context_missing", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task T1_tenant_less_database_access_inside_the_code_stays_a_500()
+    {
+        // The caller is fine; the code is not: it dispatches in a scope without tenant. That is a bug, not a client error.
+        var tenant = await database.CreateTenantAsync(Token);
+        using var client = probe.Api.CreateClient().AsTenant(tenant.TenantId, tenant.PropertyId);
+
+        using var response = await client.GetAsync(ProbeApi.TenantlessScopeRoute, Token);
+        var body = await response.Content.ReadAsStringAsync(Token);
+
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Contains("server.unexpected_error", body, StringComparison.Ordinal);
         Assert.DoesNotContain("visiblePropertyIds", body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task Infrastructure_probes_stay_anonymous(string route)
+    {
+        using var client = database.Api.CreateClient();
+
+        using var response = await client.GetAsync(route, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task AssertRejectedAsync(HttpClient client, HttpStatusCode expectedStatus, string expectedCode)
+    {
+        var calls = probe.Api.Services.GetRequiredService<ProbeCalls>();
+        var callsBefore = calls.Count;
+        using var response = await client.GetAsync(ProbeApi.SessionRoute, Token);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Token);
+
+        // Refused at the HTTP edge: ProblemDetails with a stable code, no data, and the handler never ran.
+        Assert.Equal(expectedStatus, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(expectedCode, problem.GetProperty("code").GetString());
+        Assert.True(problem.TryGetProperty("traceId", out _));
+        Assert.False(problem.TryGetProperty("visiblePropertyIds", out _));
+        Assert.Equal(callsBefore, calls.Count);
     }
 }

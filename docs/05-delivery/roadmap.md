@@ -37,6 +37,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
+**Follow-up to 0.6 (owner, 2026-12-12):** a missing tenant context is refused at the HTTP edge — 401 without credentials, 403 `tenant.context_missing` when authenticated without a valid `tid`/`pid`; tenant-less database access inside the code stays a 500.
+
 **Note for 0.6 — database roles (resolved, owner, 2026-12-12, ADR-0012):** the API connects as `hos_app` (`NOSUPERUSER NOBYPASSRLS`, owns nothing, DML only via default privileges); `hos_migrator` owns the schemas/tables and runs migrations (at startup in development); the bootstrap superuser only creates roles and the database through `deploy/postgres/init/01-roles.sh`, which the integration tests reuse. `hos_platform` (`BYPASSRLS`) follows in 0.8. Existing local databases need `docker compose down -v` once.
 
 **Phase exit**: a logged-in user of tenant A sees an empty dashboard; all suites green; `docker compose up` works on a clean machine.
@@ -81,6 +83,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 2.13 | Landing v1 | Prerendered landing with hero, video, features, Engineering Deep Dive, roadmap; Lighthouse ≥ 90/95 |
 | 2.14 | E2E + media | Playwright F-1…F-5, F-11 green; scripted GIF/video recording |
 | 2.15 | Release v0.1 | Tag, changelog, README complete, hosted demo or video-first fallback (Q10), article: "Multi-tenant isolation in depth: EF Core filters + PostgreSQL RLS" |
+
+**Note for 2.15 — production migration step (owner, 2026-12-12):** migrations run at startup only in development and tests (`Database:MigrateOnStartup`, role `hos_migrator`). Before the first hosted deployment, add a dedicated migration step that runs as `hos_migrator` before the API starts (e.g. a one-shot `migrate` container/job or an idempotent SQL bundle from `dotnet ef migrations bundle`), keeps the migrator credential out of the API's environment, and fails the deployment on error (`data-and-persistence.md` §1, ADR-0012).
 
 **v0.1 exit**: start applying to companies.
 

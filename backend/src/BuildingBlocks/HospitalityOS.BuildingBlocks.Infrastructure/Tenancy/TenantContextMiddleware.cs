@@ -12,8 +12,10 @@ namespace HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 /// <see cref="TenantContext"/> from the authenticated user's <c>tid</c>/<c>pid</c> claims — never from the URL or body.
 /// </summary>
 /// <remarks>
-/// Fails closed: an anonymous caller, a missing <c>tid</c>, or a malformed/duplicated claim leaves the context empty,
-/// so any tenant-scoped database access of the request throws <see cref="MissingTenantContextException"/>.
+/// Fails closed: an anonymous caller, a missing <c>tid</c>, or a malformed/duplicated claim leaves the context empty.
+/// The fallback authorization policy then refuses the request (401 or 403 <c>tenant.context_missing</c>, see
+/// <see cref="TenantContextRequirement"/>); any tenant-scoped database access that still happens throws
+/// <see cref="MissingTenantContextException"/>.
 /// </remarks>
 internal sealed partial class TenantContextMiddleware(RequestDelegate next, ILogger<TenantContextMiddleware> logger)
 {
