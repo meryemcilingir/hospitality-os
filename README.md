@@ -31,7 +31,7 @@ Prerequisites: Docker (with Compose v2), .NET SDK 10.0.1xx (pinned in `backend/g
 
 ```bash
 cp .env.example .env          # then replace every "change-me" with a random value
-docker compose up -d --wait   # PostgreSQL, API, Aspire Dashboard
+docker compose up -d --wait   # PostgreSQL, API (migrates at startup), Aspire Dashboard
 curl http://localhost:8080/health/ready
 ```
 
@@ -39,12 +39,14 @@ curl http://localhost:8080/health/ready
 |---|---|
 | API | http://localhost:8080 (`/health/live`, `/health/ready`) |
 | Aspire Dashboard (logs, traces, metrics) | http://localhost:18888 — log in with `DASHBOARD_BROWSER_TOKEN` from `.env` |
-| PostgreSQL | localhost:5432 |
+| PostgreSQL | localhost:5432 — the API connects as `hos_app` (no superuser, row-level security enforced), migrations as `hos_migrator` ([ADR-0012](docs/adr/0012-database-roles-for-rls.md)) |
+
+Database roles are created on the first start of an empty volume. If you ran the stack before task 0.6, recreate it once with `docker compose down -v` (deletes local data).
 
 The staff and guest apps join the compose stack in task 0.12. Until then, build them from source:
 
 ```bash
-cd backend && dotnet build
+cd backend && dotnet build && dotnet test   # integration tests need Docker (Testcontainers)
 cd frontend && npm ci && npx nx run-many -t lint test build
 ```
 

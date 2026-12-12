@@ -1,0 +1,175 @@
+using System.Data.Common;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+
+/// <summary>
+/// The unit of work of one DI scope (HTTP request, message, job): one <see cref="NpgsqlConnection"/> of the
+/// application role and at most one transaction on it. Every module <see cref="DbContext"/> of the scope uses this
+/// connection and is enlisted in the transaction, which is what lets the two transactional exceptions of ADR-0004
+/// share one transaction without distributed transactions.
+/// </summary>
+/// <remarks>
+/// <see cref="BeginAsync"/> fails closed: without a tenant context it throws before a connection is opened. The tenant is
+/// written with <c>SET LOCAL</c> semantics (<see cref="TenantSessionVariable"/>) right after <c>BEGIN</c>.
+/// </remarks>
+public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenantContext) : IAsyncDisposable
+{
+    private readonly List<DbContext> _contexts = [];
+    private NpgsqlConnection? _connection;
+    private NpgsqlTransaction? _transaction;
+    private bool _disposed;
+
+    /// <summary>The scope's connection; opened by <see cref="BeginAsync"/>. Module DbContexts are configured with it.</summary>
+    public NpgsqlConnection Connection
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _connection ??= dataSource.CreateConnection();
+        }
+    }
+
+    /// <summary>The active transaction, or <see langword="null"/> outside a unit of work.</summary>
+    public NpgsqlTransaction? CurrentTransaction => _transaction;
+
+    /// <summary>
+    /// Opens the connection, begins a transaction and sets <c>app.tenant_id</c>. Dispose the returned handle to end
+    /// it; only <see cref="DbSessionTransaction.CommitAsync"/> commits, everything else rolls back.
+    /// </summary>
+    /// <exception cref="MissingTenantContextException">No tenant context in this scope (fail closed, T1).</exception>
+    /// <exception cref="InvalidOperationException">A unit of work is already active (no nesting).</exception>
+    public async Task<DbSessionTransaction> BeginAsync(TransactionMode mode, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_transaction is not null)
+        {
+            throw new InvalidOperationException(
+                "A unit of work is already active in this scope. Nested dispatching is not supported: an orchestrator " +
+                "step runs in its own scope (docs/01-architecture/messaging-and-consistency.md).");
+        }
+
+        // Fail closed before touching the database.
+        var tenantId = tenantContext.RequireTenantId();
+
+        var connection = Connection;
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await TenantSessionVariable.ApplyAsync(connection, transaction, tenantId, mode, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        _transaction = transaction;
+        foreach (var context in _contexts)
+        {
+            context.Database.UseTransaction(transaction);
+        }
+
+        return new DbSessionTransaction(this);
+    }
+
+    /// <summary>Called for every module DbContext created in this scope; enlists it in the active transaction, now or later.</summary>
+    internal void Track(DbContext context)
+    {
+        _contexts.Add(context);
+        if (_transaction is not null)
+        {
+            context.Database.UseTransaction(_transaction);
+        }
+    }
+
+    internal async Task CompleteAsync(bool commit, CancellationToken cancellationToken)
+    {
+        var transaction = _transaction ?? throw new InvalidOperationException("No unit of work is active.");
+        try
+        {
+            if (commit)
+            {
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _transaction = null;
+            foreach (var context in _contexts)
+            {
+                context.Database.UseTransaction(null);
+            }
+
+            await transaction.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        if (_transaction is not null)
+        {
+            // Rollback via dispose; the connection goes back to the pool without the transaction-local tenant.
+            await _transaction.DisposeAsync().ConfigureAwait(false);
+            _transaction = null;
+        }
+
+        if (_connection is not null)
+        {
+            await _connection.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>Handle of an active unit of work. Dispose without <see cref="CommitAsync"/> rolls back.</summary>
+public sealed class DbSessionTransaction : IAsyncDisposable
+{
+    private readonly DbSession _session;
+    private bool _completed;
+
+    internal DbSessionTransaction(DbSession session) => _session = session;
+
+    public async Task CommitAsync(CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_completed, this);
+        _completed = true;
+        await _session.CompleteAsync(commit: true, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_completed)
+        {
+            return;
+        }
+
+        _completed = true;
+        try
+        {
+            // Rollback must happen even when the request was cancelled.
+            await _session.CompleteAsync(commit: false, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (DbException)
+        {
+            // The connection is broken (that is usually why we are rolling back): PostgreSQL discards the transaction
+            // with the session, and the scope disposes the connection. Swallowing keeps the original exception visible.
+        }
+    }
+}

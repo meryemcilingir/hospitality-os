@@ -1,0 +1,98 @@
+using HospitalityOS.IntegrationTests;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace HospitalityOS.TenantIsolationTests;
+
+/// <summary>Rule T2, second half: the application role is not the owner and cannot bypass RLS (ADR-0012).</summary>
+public sealed class DatabaseRoleTests(PostgresFixture database)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task T2_api_connects_as_the_application_role()
+    {
+        var dataSource = database.Api.Services.GetRequiredService<NpgsqlDataSource>();
+        await using var connection = await dataSource.OpenConnectionAsync(Token);
+
+        Assert.Equal(DatabaseRoles.App, await connection.ScalarAsync<string>("SELECT current_user", null, Token));
+    }
+
+    [Theory]
+    [InlineData(DatabaseRoles.App)]
+    [InlineData(DatabaseRoles.Migrator)]
+    public async Task T2_roles_are_not_superuser_and_cannot_bypass_rls(string role)
+    {
+        const string Sql = """
+            SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication
+            FROM pg_roles WHERE rolname = @role
+            """;
+
+        var privileged = await SqlHelpers.ScalarAsync<bool?>(database.SuperuserConnectionString, Sql, Token, ("role", role));
+
+        Assert.False(privileged ?? throw new InvalidOperationException($"Role {role} does not exist."));
+    }
+
+    [Fact]
+    public async Task T2_app_role_owns_no_schema_and_no_relation()
+    {
+        const string Sql = """
+            SELECT (SELECT count(*) FROM pg_class WHERE relowner = 'hos_app'::regrole)
+                 + (SELECT count(*) FROM pg_namespace WHERE nspowner = 'hos_app'::regrole)
+            """;
+
+        Assert.Equal(0L, await SqlHelpers.ScalarAsync<long>(database.SuperuserConnectionString, Sql, Token));
+    }
+
+    [Fact]
+    public async Task T2_migration_role_owns_the_module_tables()
+    {
+        const string Sql = "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'platform.properties'::regclass";
+
+        Assert.Equal(DatabaseRoles.Migrator, await SqlHelpers.ScalarAsync<string>(database.SuperuserConnectionString, Sql, Token));
+    }
+
+    [Fact]
+    public async Task T2_app_role_has_dml_but_no_truncate_or_ddl_rights()
+    {
+        const string Sql = """
+            SELECT has_table_privilege('platform.properties', 'SELECT, INSERT, UPDATE, DELETE')
+               AND NOT has_table_privilege('platform.properties', 'TRUNCATE')
+               AND NOT has_table_privilege('platform.properties', 'REFERENCES')
+               AND NOT has_table_privilege('platform.properties', 'TRIGGER')
+               AND NOT has_schema_privilege('platform', 'CREATE')
+               AND NOT has_database_privilege(current_database(), 'CREATE')
+            """;
+
+        Assert.True(await SqlHelpers.ScalarAsync<bool>(database.AppConnectionString, Sql, Token));
+    }
+
+    [Theory]
+    [InlineData("ALTER TABLE platform.properties DISABLE ROW LEVEL SECURITY")]
+    [InlineData("ALTER TABLE platform.properties NO FORCE ROW LEVEL SECURITY")]
+    [InlineData("DROP POLICY tenant_isolation ON platform.properties")]
+    [InlineData("SET ROLE hos_migrator")]
+    public async Task T2_app_role_cannot_switch_off_rls(string sql)
+    {
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(Token);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() => connection.ExecuteAsync(sql, null, Token));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
+
+    [Fact]
+    public async Task T2_app_role_cannot_read_past_rls_with_row_security_off()
+    {
+        // row_security = off does not disable RLS for a role without BYPASSRLS: the query fails instead.
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(Token);
+        await connection.ExecuteAsync("SET row_security = off", null, Token);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(
+            () => connection.ScalarAsync<long>("SELECT count(*) FROM platform.properties", null, Token));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
+}

@@ -1,9 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- EF base, RLS interceptor, outbox/inbox, idempotency, audit, file storage; HTTP mapping of Result (task 0.4b). -->
+  <!-- EF base, RLS interceptor, outbox/inbox, idempotency, audit, file storage; HTTP mapping of Result (task 0.4b);
+       tenant context middleware, unit of work and RLS migration helper (task 0.6). -->
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>

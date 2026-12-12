@@ -19,10 +19,13 @@ hospitality-os/
 ├── deploy/
 │   ├── api.Dockerfile
 │   ├── web.Dockerfile              builds and serves Angular apps (nginx or Caddy)
+│   ├── postgres/init/01-roles.sh   database roles hos_migrator/hos_app (ADR-0012); also used by Testcontainers
 │   └── caddy/ | nginx/             reverse proxy config
 ├── scripts/                        db reset, seed, record-demo-media, release helpers
 ├── backend/
 │   ├── HospitalityOS.slnx
+│   ├── .config/dotnet-tools.json   local tools (dotnet-ef)
+│   ├── .editorconfig               backend-only settings visible in the Docker build context (migrations = generated code)
 │   ├── Directory.Build.props       common settings (nullable, analyzers, warnings as errors)
 │   ├── Directory.Packages.props    central package management
 │   ├── src/
@@ -54,8 +57,8 @@ hospitality-os/
 │       ├── HospitalityOS.BuildingBlocks.Tests/      unit tests for Result, Money, IClock
 │       ├── HospitalityOS.ArchitectureTests/         NetArchTest rules; references the host, discovers modules by name
 │       ├── HospitalityOS.Testing/                   shared test helpers without infrastructure (FakeClock, …)
-│       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, auth helpers, tenant seeding
-│       ├── HospitalityOS.TenantIsolationTests/
+│       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, ApiFactory, test auth handler, tenant seeding (namespace HospitalityOS.IntegrationTests)
+│       ├── HospitalityOS.TenantIsolationTests/      roles, forced RLS, migration test, unit of work, pool leakage; endpoint suite from 0.10
 │       └── Modules/
 │           ├── HospitalityOS.Modules.Reservations.Tests/   unit + integration for the module
 │           └── …

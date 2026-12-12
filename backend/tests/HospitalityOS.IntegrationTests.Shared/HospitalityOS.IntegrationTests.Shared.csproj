@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Infrastructure for integration tests (repository-structure.md): one PostgreSQL container per test run created
+       with the production init script, the in-process API host (WebApplicationFactory), a fake authentication handler
+       until JWT arrives (task 0.7), and raw SQL helpers per database role. Not a test project itself. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <!-- "Shared" is a VB keyword (CA1716); the namespace is HospitalityOS.IntegrationTests. -->
+    <RootNamespace>HospitalityOS.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Host\HospitalityOS.Api\HospitalityOS.Api.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Testing\HospitalityOS.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same role script Docker Compose mounts (ADR-0012): tests run against the production role setup. -->
+    <None Include="..\..\..\deploy\postgres\init\01-roles.sh" Link="Database\01-roles.sh" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

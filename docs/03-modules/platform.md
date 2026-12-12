@@ -1,19 +1,24 @@
 # Platform Module
 
-Status: In progress (skeleton, task 0.5) · Schema: `platform` · Owner docs: `modules.md` row #1 · First release: v0.1
+Status: In progress (tenant registry and RLS, task 0.6) · Schema: `platform` · Owner docs: `modules.md` row #1 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for tenants, the property registry, plans/limits, feature flags and the demo sandbox lifecycle (ADR-0006). It does **not** own users (Identity) or room structure (PropertySetup).
 
 ## 2. Aggregates and key entities
-None yet. See `02-domain/entities.md` for the planned model.
+- **Tenant** (`Id: TenantId`, `Name` ≤ 200, `Status: Active|Suspended`, `IsDemo`, `CreatedAt`) — `Tenant.Create(name, isDemo, clock)`.
+- **Property** (`Id: PropertyId`, `TenantId`, `Name` ≤ 200, `Status: Active|Inactive`, `CreatedAt`) — `Property.Create(tenantId, name, clock)`.
+
+Plan, demo expiry and template source (`02-domain/entities.md`) are added with the features that use them (demo
+sandboxes, task 2.9). `TenantId`/`PropertyId` are shared strongly typed ids in BuildingBlocks (`Tenancy/`), uuid v7 from
+the injected clock.
 
 ## 3. Features (vertical slices)
 | Feature | Type | Endpoint | Permission | Rules | Release | Status |
 |---|---|---|---|---|---|---|
 | — | | | | | | |
 
-Task 0.6 (tenant context + RLS) adds the tenant registry and the `platform` schema; task 0.8 adds the outbox replay endpoint (`platform.outbox.manage`); task 2.9 the demo sandboxes.
+No endpoints yet (every endpoint needs a permission, task 0.7). Task 0.8 adds the outbox replay endpoint (`platform.outbox.manage`); task 2.9 the demo sandboxes.
 
 ## 4. Contracts exposed (`Platform.Contracts`)
 - Queries: none yet.
@@ -29,9 +34,25 @@ Sync dependencies: None (bottom of the sync graph). Identity and PropertySetup d
 None yet.
 
 ## 7. Data
-No tables yet; the `platform` schema is created with the module's first DbContext.
+`PlatformDbContext` (internal, `ModuleDbContext`), schema `platform`, migrations in `Infrastructure/Migrations`
+(history table `platform.__ef_migrations_history`). Owner of all objects: `hos_migrator` (ADR-0012).
+
+| Table | Key columns | Tenant isolation |
+|---|---|---|
+| `platform.tenants` | `id` (PK), `name`, `status`, `is_demo`, `created_at` | Forced RLS on `id = app.tenant_id`; EF filter `Id == CurrentTenantId` |
+| `platform.properties` | `id` (PK), `tenant_id` (FK → tenants, restrict), `name`, `status`, `created_at`; index `(tenant_id, id)` | Forced RLS on `tenant_id`; EF filter `TenantId == CurrentTenantId` |
+
+Add a migration (from `backend/`, after `dotnet tool restore`):
+`dotnet ef migrations add <Name> --project src/Modules/Platform/HospitalityOS.Modules.Platform --startup-project src/Modules/Platform/HospitalityOS.Modules.Platform --output-dir Infrastructure/Migrations`
+(design-time factory, no database needed). Change the generated classes to `internal` and call
+`EnableTenantRowLevelSecurity` for every new tenant-scoped table; the migration test fails otherwise.
 
 ## 8. Tests
+- `tests/Modules/HospitalityOS.Modules.Platform.Tests` (Testcontainers): T1 query filters alone over a superuser
+  connection (RLS bypassed on purpose, with a companion test proving the bypass), mapping round trip, enlisting in the
+  unit of work, `SET LOCAL` through the EF interceptor outside the dispatcher (including single-row saves), fail closed
+  without tenant context or transaction.
+- `tests/HospitalityOS.TenantIsolationTests` covers the platform tables in the RLS, migration and role tests.
 - Architecture tests (`HospitalityOS.ArchitectureTests`) cover the module automatically: no dependency on other modules' internals, only `PlatformModule` is public, Contracts free of EF Core/ASP.NET Core/infrastructure, acyclic sync graph.
 
 ## 9. Open issues / decisions

@@ -6,12 +6,18 @@ services:
   postgres:
     image: postgres:18-alpine
     environment:
+      # Bootstrap superuser: creates roles and the database on first start only; the API never uses it (ADR-0012).
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      # Read by deploy/postgres/init/01-roles.sh (hos_migrator, hos_app).
+      HOS_MIGRATOR_PASSWORD: ${HOS_MIGRATOR_PASSWORD:?Set HOS_MIGRATOR_PASSWORD in .env}
+      HOS_APP_PASSWORD: ${HOS_APP_PASSWORD:?Set HOS_APP_PASSWORD in .env}
     volumes:
       # PostgreSQL 18+ images keep data under /var/lib/postgresql/<major>/docker; mount the parent.
       - postgres-data:/var/lib/postgresql
+      # Init scripts run only when the data directory is empty (after `docker compose down -v`).
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # $$ escapes compose interpolation: the variables are expanded inside the container.
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
@@ -28,9 +34,10 @@ services:
     image: hospitality-os/api:local
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # Application role hos_app (no superuser, no BYPASSRLS, owns nothing): RLS always applies.
       # GSS Encryption Mode=Disable: no Kerberos; avoids Npgsql probing for libgssapi (absent on Alpine).
       ConnectionStrings__Database: >-
-        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_app;Password=${HOS_APP_PASSWORD};GSS Encryption Mode=Disable
       OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
       OTEL_EXPORTER_OTLP_HEADERS: x-otlp-api-key=${OTLP_API_KEY:?Set OTLP_API_KEY in .env}

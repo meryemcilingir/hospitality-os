@@ -3,7 +3,7 @@ using HospitalityOS.BuildingBlocks.Results;
 namespace HospitalityOS.BuildingBlocks.Dispatching;
 
 /// <summary>
-/// Cross-cutting step around a handler (logging, validation; transaction and idempotency follow in tasks 0.6/0.9).
+/// Cross-cutting step around a handler (logging, validation, transaction; idempotency follows in task 0.9).
 /// Behaviours run in registration order; each one decides whether to call <c>continuation</c>.
 /// </summary>
 /// <remarks>

@@ -8,6 +8,9 @@ services:
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      # Development migrates at startup (Database:MigrateOnStartup) with the owner role hos_migrator (ADR-0012).
+      ConnectionStrings__Migrations: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_migrator;Password=${HOS_MIGRATOR_PASSWORD};GSS Encryption Mode=Disable
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
 
