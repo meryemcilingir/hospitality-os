@@ -14,6 +14,9 @@ public static class ProblemDetailsSetup
     public const string TraceIdExtension = "traceId";
     public const string UnexpectedErrorCode = "server.unexpected_error";
 
+    /// <summary>401: no or no valid credentials. The body is written by the status code pages after the challenge.</summary>
+    public const string UnauthenticatedCode = "auth.unauthenticated";
+
     public static IServiceCollection AddHospitalityProblemDetails(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -28,6 +31,11 @@ public static class ProblemDetailsSetup
             if (problem.Status == StatusCodes.Status500InternalServerError && !problem.Extensions.ContainsKey(ErrorHttpMapping.CodeExtension))
             {
                 problem.Extensions[ErrorHttpMapping.CodeExtension] = UnexpectedErrorCode;
+            }
+
+            if (problem.Status == StatusCodes.Status401Unauthorized && !problem.Extensions.ContainsKey(ErrorHttpMapping.CodeExtension))
+            {
+                problem.Extensions[ErrorHttpMapping.CodeExtension] = UnauthenticatedCode;
             }
         });
 

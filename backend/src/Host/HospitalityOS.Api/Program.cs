@@ -29,6 +29,8 @@ try
     builder.Services.AddHealthProbes();
     // Schemes arrive with task 0.7 (JWT); until then no request is authenticated, so no tenant context is set.
     builder.Services.AddAuthentication();
+    // Fallback policy: authenticated (else 401) with a tenant context (else 403 tenant.context_missing).
+    builder.Services.AddTenantAuthorization();
 
     builder.Services
         .AddPlatformModule()
@@ -47,8 +49,9 @@ try
     app.UseExceptionHandler();
     app.UseStatusCodePages();
     app.UseAuthentication();
-    // Tenant from the tid/pid claims; missing → empty context → tenant-scoped DB access fails closed.
+    // Tenant from the tid/pid claims; missing → empty context → refused by the fallback policy below.
     app.UseTenantContext();
+    app.UseAuthorization();
 
     app.MapHealthProbes();
     app.MapPlatformEndpoints();

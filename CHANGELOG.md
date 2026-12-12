@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- A request without a tenant context no longer ends in HTTP 500: the fallback authorization policy answers 401 `auth.unauthenticated` without credentials and 403 `tenant.context_missing` when the token carries no valid tenant; tenant-less database access inside the code stays a 500 `server.unexpected_error`.
+
 ### Changed
 - The API no longer connects as the PostgreSQL superuser: `hos_app` (no superuser, no `BYPASSRLS`, owns nothing) for requests, `hos_migrator` for migrations; new `.env` keys `HOS_MIGRATOR_PASSWORD`, `HOS_APP_PASSWORD`; existing local volumes need `docker compose down -v` once (ADR-0012).
 - `Microsoft.Extensions.*.Abstractions` pinned to 10.0.16 to match EF Core.
