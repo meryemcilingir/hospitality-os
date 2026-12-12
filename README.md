@@ -2,9 +2,11 @@
 
 > Multi-tenant, event-driven hotel operations platform: front desk, housekeeping, maintenance, F&B and guests working off one live state — with a secure AI concierge and a no-code automation builder.
 
-**Status:** planning complete, Phase 0 (Foundations) starting. Source-available under FSL-1.1-ALv2.
+[![CI](https://github.com/meryemcilingir/hospitality-os/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meryemcilingir/hospitality-os/actions/workflows/ci.yml)
 
-<!-- Badges (Phase 0): build · tests · tenant isolation endpoints · licence -->
+<!-- More badges later in Phase 0: tests · tenant isolation endpoints (0.10) · licence -->
+
+**Status:** planning complete, Phase 0 (Foundations) in progress. Source-available under FSL-1.1-ALv2.
 
 ## Why this project
 Small and boutique hotels coordinate departments through WhatsApp, paper and a legacy PMS. HospitalityOS gives every department the same real-time picture, catches service problems before they turn into bad reviews, and lets managers automate workflows safely.

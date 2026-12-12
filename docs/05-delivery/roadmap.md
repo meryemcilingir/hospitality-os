@@ -24,7 +24,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 |---|---|---|
 | 0.1 | ☑ Repository, solution and Nx workspace | Structure matches `repository-structure.md`; `dotnet build` and `nx run-many -t build` succeed; `.editorconfig`, analyzers, nullable, warnings-as-errors |
 | 0.2 | ☑ Docker Compose | `docker compose up` starts PostgreSQL, API, observability UI; API health `/health/ready` is green. Secrets only from `.env` (`.env.example` committed). Staff app container moved to 0.12 (owner, 2026-12-12) |
-| 0.3 | CI pipeline | GitHub Actions runs backend build+tests, frontend lint+test+build on every push; status badge in README |
+| 0.3 | ☑ CI pipeline | GitHub Actions runs backend build+tests, frontend lint+test+build on every push; status badge in README |
 | 0.4 | BuildingBlocks core | Dispatcher with pipeline (logging, validation, transaction, idempotency); `Result` → ProblemDetails mapping; `IClock`; `Money` with unit tests (currency mismatch throws) |
 | 0.5 | Module skeleton + architecture tests | Platform, Identity, PropertySetup modules registered; NetArchTest suite fails when a module references another module's internals (verified by a deliberate failing sample in a test) |
 | 0.6 | Tenant context + RLS | Tenant resolved from claims; `SET LOCAL app.tenant_id` interceptor; migration helper enabling/forcing RLS; tests: query without context returns 0 rows (T1, T2); migration test asserts every `tenant_id` table has forced RLS |
