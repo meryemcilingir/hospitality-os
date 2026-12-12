@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Catalog test over every `SECURITY DEFINER` function: fixed `search_path` (no `$user`/`public`, `pg_temp` last) and no `EXECUTE` for `PUBLIC`.
+
+### Added
 - Scheduled maintenance (task 0.11b, Q9, ADR-0014): `BackgroundService` + `PeriodicTimer` as `hos_platform` creating audit partitions for the current and next 3 months, deleting expired idempotency records and outbox rows processed more than 7 days ago; settings under `Maintenance`.
 - ADR-0014; Q9 resolved.
 
