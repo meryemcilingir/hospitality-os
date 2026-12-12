@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,5 +36,6 @@ public abstract class ModuleDbContext : DbContext
 
         configurationBuilder.Properties<TenantId>().HaveConversion<TenantIdConverter>();
         configurationBuilder.Properties<PropertyId>().HaveConversion<PropertyIdConverter>();
+        configurationBuilder.Properties<UserId>().HaveConversion<UserIdConverter>();
     }
 }

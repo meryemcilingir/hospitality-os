@@ -33,6 +33,20 @@ public sealed class RowLevelSecurityMigrationExtensionsTests
     }
 
     [Fact]
+    public void Own_rows_read_policy_is_select_only_and_keyed_by_app_user_id()
+    {
+        var builder = new MigrationBuilder("Npgsql.EntityFrameworkCore.PostgreSQL");
+
+        builder.EnableOwnRowsRead("memberships", "identity");
+
+        Assert.Equal(
+            [
+                """CREATE POLICY own_rows_read ON "identity"."memberships" FOR SELECT USING ("user_id" = NULLIF(current_setting('app.user_id', true), '')::uuid);""",
+            ],
+            Sql(builder));
+    }
+
+    [Fact]
     public void Disable_reverts_policy_force_and_enable()
     {
         var builder = new MigrationBuilder("Npgsql.EntityFrameworkCore.PostgreSQL");

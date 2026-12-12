@@ -1,4 +1,5 @@
 using System.Data.Common;
+using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -13,7 +14,8 @@ namespace HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 /// </summary>
 /// <remarks>
 /// <see cref="BeginAsync"/> fails closed: without a tenant context it throws before a connection is opened. The tenant is
-/// written with <c>SET LOCAL</c> semantics (<see cref="TenantSessionVariable"/>) right after <c>BEGIN</c>.
+/// written with <c>SET LOCAL</c> semantics (<see cref="TenantSessionVariable"/>) right after <c>BEGIN</c>. The sign-in
+/// flow uses <see cref="BeginTenantlessAsync"/> and <see cref="ActAsUserAsync"/> instead (ADR-0013).
 /// </remarks>
 public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenantContext) : IAsyncDisposable
 {
@@ -36,24 +38,85 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
     public NpgsqlTransaction? CurrentTransaction => _transaction;
 
     /// <summary>
+    /// <see langword="true"/> while a tenant-less unit of work (<see cref="BeginTenantlessAsync"/>) is active.
+    /// </summary>
+    public bool IsTenantless { get; private set; }
+
+    /// <summary>
+    /// The user set by <see cref="ActAsUserAsync"/> in the active tenant-less unit of work, else <see langword="null"/>.
+    /// Module query filters mirror the <c>own_rows_read</c> policies with it.
+    /// </summary>
+    public UserId? ActingUserId { get; private set; }
+
+    /// <summary>
     /// Opens the connection, begins a transaction and sets <c>app.tenant_id</c>. Dispose the returned handle to end
     /// it; only <see cref="DbSessionTransaction.CommitAsync"/> commits, everything else rolls back.
     /// </summary>
     /// <exception cref="MissingTenantContextException">No tenant context in this scope (fail closed, T1).</exception>
     /// <exception cref="InvalidOperationException">A unit of work is already active (no nesting).</exception>
-    public async Task<DbSessionTransaction> BeginAsync(TransactionMode mode, CancellationToken cancellationToken)
+    public Task<DbSessionTransaction> BeginAsync(TransactionMode mode, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        EnsureNoActiveUnitOfWork();
+
+        // Fail closed before touching the database.
+        var tenantId = tenantContext.RequireTenantId();
+        return BeginCoreAsync(mode, tenantId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Begins a unit of work <b>without</b> <c>app.tenant_id</c>, for <c>ITenantlessRequest</c>s only (ADR-0013): every
+    /// tenant table shows no row, even when the scope has a tenant context. Tenant-less tables (users, sessions) are
+    /// usable; <see cref="ActAsUserAsync"/> additionally reveals the verified user's own memberships and role assignments.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A unit of work is already active (no nesting).</exception>
+    public Task<DbSessionTransaction> BeginTenantlessAsync(TransactionMode mode, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        EnsureNoActiveUnitOfWork();
+        return BeginCoreAsync(mode, null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets <c>app.user_id</c> for the rest of the active tenant-less unit of work. Call it only after the handler has
+    /// verified the user (password, refresh token or access token): from then on row-level security shows that user's
+    /// own rows of user-owned tenant tables, for reading only. Once per unit of work.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No tenant-less unit of work is active, or a user is already set.</exception>
+    public async Task ActAsUserAsync(UserId userId, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_transaction is null || !IsTenantless)
+        {
+            throw new InvalidOperationException("ActAsUserAsync is only allowed inside a tenant-less unit of work (ITenantlessRequest).");
+        }
+
+        if (ActingUserId is not null)
+        {
+            throw new InvalidOperationException("The acting user is already set for this unit of work and cannot change.");
+        }
+
+        if (userId.Value == Guid.Empty)
+        {
+            throw new ArgumentException("The user id must not be empty.", nameof(userId));
+        }
+
+        await UserSessionVariable.ApplyAsync(Connection, _transaction, userId, cancellationToken).ConfigureAwait(false);
+        ActingUserId = userId;
+    }
+
+    private void EnsureNoActiveUnitOfWork()
+    {
         if (_transaction is not null)
         {
             throw new InvalidOperationException(
                 "A unit of work is already active in this scope. Nested dispatching is not supported: an orchestrator " +
                 "step runs in its own scope (docs/01-architecture/messaging-and-consistency.md).");
         }
+    }
 
-        // Fail closed before touching the database.
-        var tenantId = tenantContext.RequireTenantId();
-
+    private async Task<DbSessionTransaction> BeginCoreAsync(TransactionMode mode, TenantId? tenantId, CancellationToken cancellationToken)
+    {
         var connection = Connection;
         if (connection.State != System.Data.ConnectionState.Open)
         {
@@ -63,7 +126,14 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
         var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await TenantSessionVariable.ApplyAsync(connection, transaction, tenantId, mode, cancellationToken).ConfigureAwait(false);
+            if (tenantId is { } tenant)
+            {
+                await TenantSessionVariable.ApplyAsync(connection, transaction, tenant, mode, cancellationToken).ConfigureAwait(false);
+            }
+            else if (mode == TransactionMode.ReadOnly)
+            {
+                await TenantSessionVariable.ApplyReadOnlyAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
+            }
         }
         catch
         {
@@ -72,6 +142,7 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
         }
 
         _transaction = transaction;
+        IsTenantless = tenantId is null;
         foreach (var context in _contexts)
         {
             context.Database.UseTransaction(transaction);
@@ -107,6 +178,8 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
         finally
         {
             _transaction = null;
+            IsTenantless = false;
+            ActingUserId = null;
             foreach (var context in _contexts)
             {
                 context.Database.UseTransaction(null);

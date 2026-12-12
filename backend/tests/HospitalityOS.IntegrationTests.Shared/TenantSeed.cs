@@ -35,4 +35,28 @@ public static class TenantSeed
 
         return seeded;
     }
+
+    /// <summary>A further active property of an existing tenant.</summary>
+    public static async Task<PropertyId> CreatePropertyAsync(this PostgresFixture database, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        var propertyId = new PropertyId(Guid.CreateVersion7());
+
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT set_config('app.tenant_id', @tenant_id::text, true);
+            INSERT INTO platform.properties (id, tenant_id, name, status, created_at) VALUES (@property_id, @tenant_id, 'Second hotel', 'Active', now());
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue("tenant_id", tenantId.Value);
+        command.Parameters.AddWithValue("property_id", propertyId.Value);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return propertyId;
+    }
 }

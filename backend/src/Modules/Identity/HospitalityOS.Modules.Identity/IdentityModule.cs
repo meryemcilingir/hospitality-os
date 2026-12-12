@@ -1,4 +1,17 @@
+using HospitalityOS.BuildingBlocks.Authorization;
 using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.Modules.Identity.Domain.Users;
+using HospitalityOS.Modules.Identity.Features.Common;
+using HospitalityOS.Modules.Identity.Features.Login;
+using HospitalityOS.Modules.Identity.Features.Logout;
+using HospitalityOS.Modules.Identity.Features.RefreshSession;
+using HospitalityOS.Modules.Identity.Features.SelectProperty;
+using HospitalityOS.Modules.Identity.Infrastructure;
+using HospitalityOS.Modules.Identity.Infrastructure.Tokens;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,20 +23,40 @@ namespace HospitalityOS.Modules.Identity;
 /// </summary>
 public static class IdentityModule
 {
-    /// <summary>Registers the module's handlers and validators. Persistence and consumers follow in later tasks.</summary>
+    /// <summary>
+    /// Registers the module's handlers, validators, <c>IdentityDbContext</c> (schema <c>identity</c>), the password
+    /// hasher, token issuing and the <see cref="IPermissionResolver"/>. Requires <c>AddPersistence()</c> and
+    /// <c>AddJwtAuthentication()</c>; the Platform module provides <c>IPropertyRegistry</c>.
+    /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return services.AddRequestHandlers(typeof(IdentityModule).Assembly);
+
+        // ASP.NET Core Identity's PBKDF2 hasher (stack: "ASP.NET Core Identity"); stores and UserManager are not used (ADR-0013).
+        services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<AccessTokenIssuer>();
+        services.AddScoped<SessionIssuer>();
+        services.AddScoped<IPermissionResolver, PermissionResolver>();
+
+        return services
+            .AddModuleDbContext<IdentityDbContext>(IdentityDbContext.Schema)
+            .AddRequestHandlers(typeof(IdentityModule).Assembly);
     }
 
     /// <summary>
-    /// Maps the module's endpoints. Routes are REST resources (<c>/api/rooms</c>), not module prefixes
-    /// (conventions.md §3); every endpoint declares a permission (task 0.7). None yet.
+    /// Maps the module's endpoints: the session resource <c>/api/sessions</c> (login, refresh, logout, property
+    /// selection), which is exempt from permissions (ADR-0013).
     /// </summary>
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+
+        var sessions = endpoints.MapGroup(SessionHttp.RoutePrefix).WithTags("Sessions");
+        LoginEndpoint.Map(sessions);
+        RefreshSessionEndpoint.Map(sessions);
+        LogoutEndpoint.Map(sessions);
+        SelectPropertyEndpoint.Map(sessions);
+
         return endpoints;
     }
 }

@@ -86,7 +86,7 @@ public sealed class ConnectionPoolTests(PostgresFixture database, ConnectionPool
 
     private async Task<SessionSnapshot> SnapshotAsync(TenantId tenantId)
     {
-        using var client = pooled.Api.CreateClient().AsTenant(tenantId);
+        using var client = pooled.Api.CreateClientAsTenant(tenantId);
         return await client.GetFromJsonAsync<SessionSnapshot>(ProbeApi.SessionRoute, Token)
             ?? throw new InvalidOperationException("Empty response.");
     }

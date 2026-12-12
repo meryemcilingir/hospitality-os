@@ -11,6 +11,17 @@
 
 Claims in the staff JWT: `sub`, `tid`, `pid` (active property), `perm` is **not** embedded (permissions resolved server-side and cached per user+property, invalidated on role change) to keep tokens small and revocation fast.
 
+**Current state (task 0.7, ADR-0013):** JWT bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`), HS256 with
+`Auth:Jwt:SigningKey` (base64, ≥ 256 bits, secret; the API refuses to start without it), issuer/audience validated,
+30 s clock skew, claim names kept (`MapInboundClaims = false`). Access token claims: `sub`, `sid` (session), `jti`,
+`tid`/`pid` when a tenant/property is selected, `platform=true` for platform admins. Endpoints: `POST /api/sessions`
+(login), `POST /api/sessions/current/refresh`, `DELETE /api/sessions/current` (logout),
+`POST /api/sessions/current/select-property`. The refresh token is a 256-bit random value in the cookie `hos_refresh`
+(`HttpOnly; Secure; SameSite=Strict; Path=/api/sessions/current`), stored as SHA-256, single use; reuse of a consumed
+token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (PBKDF2); lockout per Identity defaults
+(5 failed attempts → 5 minutes); every credential failure answers 401 `auth.invalid_credentials`. Details:
+`03-modules/identity.md`.
+
 **Why not Keycloak/external IdP:** free but adds an operational component and a learning curve that do not serve the portfolio story. SSO for customers can be added later behind the same JWT validation.
 
 ## 2. Authorization model
@@ -21,6 +32,26 @@ Claims in the staff JWT: `sub`, `tid`, `pid` (active property), `perm` is **not*
 - **Resource-based rules**: checks on the specific resource on top of permissions — "own" tasks, amount limits, department boundaries. Implemented in feature handlers (they need the loaded resource).
 - **No privilege escalation**: a user can only grant roles whose permissions are a subset of their own effective permissions at that scope.
 - Every endpoint declares exactly one permission (or `guest.*` capability). A startup check fails if an endpoint has none.
+
+**Current state (task 0.7):**
+- Permissions are constants in `BuildingBlocks.Authorization.Permissions` (one nested class per area; strings only, so
+  the Identity role templates can reference every module's permissions). New permission = new constant + matrix row.
+- System role templates live in code (`Identity/Domain/Roles/SystemRoleTemplates`); a test parses the matrix in §4 and
+  compares it cell by cell. ◐ cells grant the permission (the limit is a handler check), except `night-audit.run` for
+  REC (note 4: only when the property grants it) and `audit.view` for PA (note 10: only during impersonation).
+- Role assignments: `identity.role_assignments (tenant_id, user_id, role_code, scope_type, scope_id)`; organisation
+  scope covers every property of the tenant, property scope exactly one.
+- Endpoints declare access with one of: `RequirePermission(Permissions.X)` (authenticated + tenant context, except
+  `platform.*` permissions, + the permission), `AllowAnonymousWithoutPermission(reason)` (health probes, login, refresh,
+  logout), `RequireAuthenticatedWithoutPermission(reason)` (property selection). `app.VerifyEndpointPermissions()` makes
+  the API fail at startup when an endpoint declares none, two, or a permission and an exemption; a test pins the
+  exemption list.
+- Per request, `IPermissionResolver` (Identity) returns platform permissions for the `platform` claim plus the union of
+  the templates of every assignment that covers the active tenant/property; nothing when the membership is not active
+  or the `pid` is not an active property of the tenant (`Platform.Contracts.IPropertyRegistry`). Resolved once per
+  request in its own read-only unit of work; not cached across requests yet.
+- Answers: no/invalid token → 401 `auth.unauthenticated`; no tenant → 403 `tenant.context_missing`; missing permission →
+  403 `auth.permission_denied` (all ProblemDetails with `traceId`).
 
 ## 3. Roles
 

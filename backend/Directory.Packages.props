@@ -14,6 +14,13 @@
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
   </ItemGroup>
+  <ItemGroup Label="Authentication">
+    <!-- JWT access tokens (stack: ASP.NET Core Identity + JWT). Same patch as the shared framework; brings
+         Microsoft.IdentityModel.JsonWebTokens, which also issues the tokens. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <!-- Transitive pin (Microsoft.IdentityModel.Tokens 8.x brings 10.0.2, advisory GHSA-jhxf-6qff-p2jg). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
   <ItemGroup Label="Persistence">
     <!-- 10.x line on purpose: matches EF Core 10 / Npgsql.EntityFrameworkCore.PostgreSQL 10 (net10.0, LTS). 11.x targets net11.0. -->
     <PackageVersion Include="Npgsql" Version="10.0.4" />

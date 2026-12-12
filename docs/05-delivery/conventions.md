@@ -30,11 +30,15 @@
   | `ErrorType` | HTTP | Example code |
   |---|---|---|
   | `Validation` | 400 | `request.validation_failed` (with `errors`: camelCase field path → messages) |
+  | `Unauthorized` | 401 | `auth.invalid_credentials` (sign-in flow only; a missing/invalid access token is `auth.unauthenticated`) |
   | `Forbidden` | 403 | `billing.reversal_above_limit` |
   | `NotFound` | 404 | `reservations.not_found` |
   | `Conflict` | 409 | `reservations.stale_version` |
   | `BusinessRule` | 422 | `reservations.no_availability` |
   | unhandled exception | 500 | `server.unexpected_error` (no exception details in the response) |
+- Every endpoint declares its access rule: `RequirePermission(Permissions.X)`, or an exemption with a reason for
+  infrastructure probes and the sign-in flow (`AllowAnonymousWithoutPermission`, `RequireAuthenticatedWithoutPermission`);
+  the API does not start otherwise. Responses carrying tokens are `Cache-Control: no-store`.
 - Every response carries `X-Correlation-Id` (taken from the request when it is a safe value of ≤ 64 characters, otherwise generated).
 - Pagination: cursor-based for feeds (timeline), page/size for admin lists.
 - Versioning: URL prefix `/api/v1` reserved; breaking changes avoided in v0.x by additive design.

@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.Modules.Platform;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,9 @@ namespace HospitalityOS.ArchitectureTests.Samples.Violating
     {
         public static IServiceCollection Register(IServiceCollection services) => services.AddPlatformModule();
     }
+
+    /// <summary>A business query that claims to need no tenant (ADR-0013 forbids it).</summary>
+    internal sealed record TenantlessReport : IQuery<Result>, ITenantlessRequest;
 }
 
 namespace HospitalityOS.ArchitectureTests.Samples.Compliant

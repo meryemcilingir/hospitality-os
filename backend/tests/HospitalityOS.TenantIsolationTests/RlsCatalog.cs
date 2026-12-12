@@ -11,6 +11,15 @@ internal static class RlsCatalog
     /// </summary>
     public static readonly string[] TenantKeyedTables = ["platform.tenants"];
 
+    /// <summary>
+    /// Tables that are deliberately global: no tenant, no RLS, used by one module only. Each entry needs a decision
+    /// (ADR-0013 for the identity tables); the classification test fails for any other table without tenant isolation.
+    /// Migration history tables (<c>__ef_migrations_history</c>) are infrastructure and always allowed.
+    /// </summary>
+    public static readonly string[] TenantlessTables = ["identity.refresh_tokens", "identity.sessions", "identity.users"];
+
+    private const string MigrationsHistoryTable = "__ef_migrations_history";
+
     /// <summary>Every ordinary table that has a <c>tenant_id</c> column, as <c>schema.table</c>.</summary>
     public static async Task<List<string>> TenantScopedTablesAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, CancellationToken cancellationToken)
     {
@@ -62,17 +71,68 @@ internal static class RlsCatalog
         return await ReadStringsAsync(connection, transaction, Sql, cancellationToken, TenantKeyedTables);
     }
 
+    /// <summary>
+    /// Ordinary tables in the module schemas that are neither tenant tables (<c>tenant_id</c> column or
+    /// <see cref="TenantKeyedTables"/>) nor listed in <see cref="TenantlessTables"/>. Empty means every table is classified.
+    /// </summary>
+    public static async Task<List<string>> FindUnclassifiedTablesAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, CancellationToken cancellationToken)
+    {
+        const string Sql = """
+            SELECT n.nspname || '.' || c.relname
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE c.relkind IN ('r', 'p')
+              AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+              AND c.relname <> @history
+              AND NOT EXISTS (SELECT 1 FROM pg_attribute a
+                              WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped)
+              AND NOT (n.nspname || '.' || c.relname) = ANY(@tenant_keyed)
+              AND NOT (n.nspname || '.' || c.relname) = ANY(@tenantless)
+            ORDER BY 1
+            """;
+
+        await using var command = new NpgsqlCommand(Sql, connection, transaction);
+        command.Parameters.AddWithValue("history", MigrationsHistoryTable);
+        command.Parameters.AddWithValue("tenant_keyed", TenantKeyedTables);
+        command.Parameters.AddWithValue("tenantless", TenantlessTables);
+
+        var values = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            values.Add(reader.GetString(0));
+        }
+
+        return values;
+    }
+
+    /// <summary>Tables of <see cref="TenantlessTables"/> that unexpectedly have RLS or a tenant column (the list is stale).</summary>
+    public static async Task<List<string>> FindMisclassifiedTenantlessTablesAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        const string Sql = """
+            SELECT n.nspname || '.' || c.relname
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE (n.nspname || '.' || c.relname) = ANY(@tenantless)
+              AND (c.relrowsecurity
+                   OR EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped))
+            """;
+
+        return await ReadStringsAsync(connection, null, Sql, cancellationToken, TenantlessTables, "tenantless");
+    }
+
     private static async Task<List<string>> ReadStringsAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction? transaction,
         string sql,
         CancellationToken cancellationToken,
-        string[]? tenantKeyed = null)
+        string[]? tenantKeyed = null,
+        string parameterName = "tenant_keyed")
     {
         await using var command = new NpgsqlCommand(sql, connection, transaction);
         if (tenantKeyed is not null)
         {
-            command.Parameters.AddWithValue("tenant_keyed", tenantKeyed);
+            command.Parameters.AddWithValue(parameterName, tenantKeyed);
         }
 
         var values = new List<string>();

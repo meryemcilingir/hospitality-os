@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Claims;
+using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +10,8 @@ namespace HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 
 /// <summary>
 /// Step 3 of the request lifecycle (docs/01-architecture/architecture-overview.md §4): sets the scope's
-/// <see cref="TenantContext"/> from the authenticated user's <c>tid</c>/<c>pid</c> claims — never from the URL or body.
+/// <see cref="TenantContext"/> from the authenticated user's <c>tid</c>/<c>pid</c> claims — never from the URL or body — and
+/// adds <c>UserId</c>, <c>TenantId</c> and <c>PropertyId</c> to the log scope and the request span.
 /// </summary>
 /// <remarks>
 /// Fails closed: an anonymous caller, a missing <c>tid</c>, or a malformed/duplicated claim leaves the context empty.
@@ -19,25 +21,27 @@ namespace HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 /// </remarks>
 internal sealed partial class TenantContextMiddleware(RequestDelegate next, ILogger<TenantContextMiddleware> logger)
 {
-    public async Task InvokeAsync(HttpContext httpContext, TenantContext tenantContext)
+    public async Task InvokeAsync(HttpContext httpContext, TenantContext tenantContext, ICurrentUser currentUser)
     {
-        if (!TryResolve(httpContext.User, out var tenantId, out var propertyId))
+        var scopeValues = new Dictionary<string, object?>();
+
+        // The user id is pseudonymous (no personal data) and makes a user's requests traceable across tenants.
+        if (currentUser.UserId is { } userId)
         {
-            await next(httpContext);
-            return;
+            scopeValues["UserId"] = userId.ToString();
+            Activity.Current?.SetTag("hospitalityos.user_id", userId.ToString());
         }
 
-        tenantContext.Set(tenantId, propertyId);
-
-        Activity.Current?.SetTag("hospitalityos.tenant_id", tenantId.ToString());
-        Activity.Current?.SetTag("hospitalityos.property_id", propertyId?.ToString());
-
-        using var scope = logger.BeginScope(new Dictionary<string, object?>
+        if (TryResolve(httpContext.User, out var tenantId, out var propertyId))
         {
-            ["TenantId"] = tenantId.ToString(),
-            ["PropertyId"] = propertyId?.ToString(),
-        });
+            tenantContext.Set(tenantId, propertyId);
+            scopeValues["TenantId"] = tenantId.ToString();
+            scopeValues["PropertyId"] = propertyId?.ToString();
+            Activity.Current?.SetTag("hospitalityos.tenant_id", tenantId.ToString());
+            Activity.Current?.SetTag("hospitalityos.property_id", propertyId?.ToString());
+        }
 
+        using var scope = scopeValues.Count > 0 ? logger.BeginScope(scopeValues) : null;
         await next(httpContext);
     }
 

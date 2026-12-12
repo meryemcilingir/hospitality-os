@@ -1,5 +1,6 @@
+using System.Security.Cryptography;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication;
+using HospitalityOS.BuildingBlocks.Infrastructure.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -8,8 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HospitalityOS.IntegrationTests;
 
 /// <summary>
-/// The real API in process (environment <c>Testing</c>), connected as <c>hos_app</c>, with <see cref="TestAuthHandler"/>
-/// as the default authentication scheme until JWT exists (task 0.7).
+/// The real API in process (environment <c>Testing</c>), connected as <c>hos_app</c>, with real JWT bearer
+/// authentication: a random signing key per instance; tests get tokens through the Identity endpoints or
+/// <see cref="TestTokens"/>, which signs with the same key.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
@@ -21,6 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly string? _appConnectionString;
     private readonly Action<IServiceCollection>? _configureServices;
     private readonly Action<IWebHostBuilder>? _configureWebHost;
+    private readonly string _signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(JwtOptions.MinimumKeyBytes));
 
     /// <param name="database">The run's database.</param>
     /// <param name="migrateOnStartup">Only the fixture's shared instance migrates.</param>
@@ -64,13 +67,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting($"ConnectionStrings:{ConnectionStringNames.Database}", _appConnectionString ?? _database.AppConnectionString);
         builder.UseSetting($"ConnectionStrings:{ConnectionStringNames.Migrations}", _database.MigratorConnectionString);
         builder.UseSetting(DatabaseMigrator.MigrateOnStartupKey, _migrateOnStartup ? "true" : "false");
+        builder.UseSetting($"{JwtOptions.SectionName}:SigningKey", _signingKey);
 
-        builder.ConfigureTestServices(services =>
+        if (_configureServices is { } configureServices)
         {
-            services.AddAuthentication(TestAuthHandler.SchemeName)
-                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
-            _configureServices?.Invoke(services);
-        });
+            builder.ConfigureTestServices(configureServices);
+        }
 
         _configureWebHost?.Invoke(builder);
     }

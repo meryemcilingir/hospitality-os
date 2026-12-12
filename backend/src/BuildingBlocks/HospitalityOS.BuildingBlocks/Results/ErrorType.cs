@@ -9,6 +9,12 @@ public enum ErrorType
     /// <summary>The request is malformed or violates input rules (e.g. negative night count).</summary>
     Validation,
 
+    /// <summary>
+    /// The caller could not be authenticated by this request (e.g. wrong password, invalid refresh token). Only the
+    /// sign-in flow returns it; a missing or invalid access token is answered by the authentication middleware.
+    /// </summary>
+    Unauthorized,
+
     /// <summary>The caller lacks a resource-based right (e.g. reversal above their limit).</summary>
     Forbidden,
 

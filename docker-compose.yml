@@ -38,6 +38,8 @@ services:
       # GSS Encryption Mode=Disable: no Kerberos; avoids Npgsql probing for libgssapi (absent on Alpine).
       ConnectionStrings__Database: >-
         Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_app;Password=${HOS_APP_PASSWORD};GSS Encryption Mode=Disable
+      # Access-token signing key (base64, >= 32 bytes); the API does not start without it.
+      Auth__Jwt__SigningKey: ${HOS_JWT_SIGNING_KEY:?Set HOS_JWT_SIGNING_KEY in .env}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
       OTEL_EXPORTER_OTLP_HEADERS: x-otlp-api-key=${OTLP_API_KEY:?Set OTLP_API_KEY in .env}

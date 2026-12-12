@@ -133,6 +133,66 @@ public sealed class UnitOfWorkTests(PostgresFixture database, ProbeApiFixture pr
         Assert.True(second.ReadOnly);
     }
 
+    [Fact]
+    public async Task T7_tenantless_request_runs_without_the_scope_tenant()
+    {
+        // ADR-0013: even when the caller's token carries a tenant, a tenant-less request sees no tenant row.
+        var tenant = await database.CreateTenantAsync(Token);
+        await using var scope = ScopeFor(tenant);
+
+        var snapshot = (await Dispatcher(scope).QueryAsync(new GetTenantlessSnapshot(), Token)).Value;
+
+        Assert.Equal(DatabaseRoles.App, snapshot.CurrentUser);
+        Assert.True(string.IsNullOrEmpty(snapshot.TenantSetting));
+        Assert.True(string.IsNullOrEmpty(snapshot.UserSetting));
+        Assert.True(snapshot.ReadOnly);
+        Assert.Empty(snapshot.VisiblePropertyIds);
+    }
+
+    [Fact]
+    public async Task Tenantless_request_without_any_tenant_context_does_not_fail_closed()
+    {
+        await using var scope = probe.Api.Services.CreateAsyncScope();
+
+        var snapshot = (await Dispatcher(scope).QueryAsync(new GetTenantlessSnapshot(), Token)).Value;
+
+        Assert.True(string.IsNullOrEmpty(snapshot.TenantSetting));
+    }
+
+    [Fact]
+    public async Task Act_as_user_reveals_only_that_users_memberships_for_the_rest_of_the_unit_of_work()
+    {
+        var tenant = await database.CreateTenantAsync(Token);
+        var userA = await database.CreateStaffAsync(tenant, "REC", Token);
+        await database.CreateStaffAsync(tenant, "GM", Token);
+        await using var scope = probe.Api.Services.CreateAsyncScope();
+
+        var visible = (await Dispatcher(scope).SendAsync(new ActAsUserProbe(userA.UserId), Token)).Value;
+        var afterwards = (await Dispatcher(scope).QueryAsync(new GetTenantlessSnapshot(), Token)).Value;
+
+        Assert.Equal([userA.UserId], visible);
+        Assert.True(string.IsNullOrEmpty(afterwards.UserSetting));
+    }
+
+    [Fact]
+    public async Task Act_as_user_is_rejected_in_a_tenant_unit_of_work()
+    {
+        var tenant = await database.CreateTenantAsync(Token);
+        await using var scope = ScopeFor(tenant);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Dispatcher(scope).SendAsync(new ActAsUserInTenantCommand(Guid.CreateVersion7()), Token));
+    }
+
+    [Fact]
+    public async Task Acting_user_cannot_change_within_a_unit_of_work()
+    {
+        await using var scope = probe.Api.Services.CreateAsyncScope();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Dispatcher(scope).SendAsync(new ActAsUserProbe(Guid.CreateVersion7(), Twice: true), Token));
+    }
+
     private static IDispatcher Dispatcher(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<IDispatcher>();
 
     private AsyncServiceScope ScopeFor(SeededTenant tenant)

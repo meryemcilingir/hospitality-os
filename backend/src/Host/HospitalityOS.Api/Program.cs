@@ -1,11 +1,13 @@
-// Composition root. Remaining middleware (JWT authentication in 0.7, rate limiting) is added in later tasks; the order
+// Composition root. Remaining middleware (rate limiting) is added in later tasks; the order
 // below follows docs/01-architecture/architecture-overview.md §4. Modules are registered in dependency order
 // (docs/01-architecture/modules.md §3).
 using HospitalityOS.Api.Health;
 using HospitalityOS.Api.Observability;
 using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Infrastructure.Security;
 using HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
 using HospitalityOS.Modules.Identity;
@@ -27,10 +29,11 @@ try
     // Application role (hos_app), unit of work, tenant context, transaction behaviours (ADR-0012). After AddDispatcher.
     builder.Services.AddPersistence(builder.Configuration);
     builder.Services.AddHealthProbes();
-    // Schemes arrive with task 0.7 (JWT); until then no request is authenticated, so no tenant context is set.
-    builder.Services.AddAuthentication();
-    // Fallback policy: authenticated (else 401) with a tenant context (else 403 tenant.context_missing).
-    builder.Services.AddTenantAuthorization();
+    // Staff access tokens (JWT, issued by Identity); fails at startup without a signing key of at least 256 bits.
+    builder.Services.AddJwtAuthentication(builder.Configuration);
+    // Fallback policy: authenticated (else 401) with a tenant context (else 403 tenant.context_missing); endpoints
+    // declare a permission (403 auth.permission_denied) or an explicit exemption.
+    builder.Services.AddHospitalityAuthorization();
 
     builder.Services
         .AddPlatformModule()
@@ -57,6 +60,9 @@ try
     app.MapPlatformEndpoints();
     app.MapIdentityEndpoints();
     app.MapPropertySetupEndpoints();
+
+    // Every endpoint declares exactly one permission or an explicit exemption; otherwise the API does not start.
+    app.VerifyEndpointPermissions();
 
     await app.RunAsync();
 }
