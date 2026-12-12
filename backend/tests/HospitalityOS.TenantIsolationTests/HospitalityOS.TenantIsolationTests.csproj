@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tenant isolation guarantees (docs/01-architecture/multi-tenancy.md §7) against a real PostgreSQL (Testcontainers):
+       database roles and forced RLS (T2), the migration test, tenant context from claims and fail-closed behaviour (T1),
+       the dispatcher's unit of work and connection-pool leakage (task 0.6). The cross-tenant endpoint suite joins in 0.10. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HospitalityOS.IntegrationTests.Shared\HospitalityOS.IntegrationTests.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- The API no longer connects as the PostgreSQL superuser: `hos_app` (no superuser, no `BYPASSRLS`, owns nothing) for requests, `hos_migrator` for migrations; new `.env` keys `HOS_MIGRATOR_PASSWORD`, `HOS_APP_PASSWORD`; existing local volumes need `docker compose down -v` once (ADR-0012).
+- `Microsoft.Extensions.*.Abstractions` pinned to 10.0.16 to match EF Core.
 - `FakeClock` moved to the shared test helper project `HospitalityOS.Testing`.
 - Transaction and idempotency pipeline behaviours moved from task 0.4b to 0.6 and 0.9 (they need the database).
 - Test methods are exempt from the Async suffix naming rule.
@@ -12,6 +14,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Aspire Dashboard image pinned to 13.6.5 instead of `latest`.
 
 ### Added
+- Tenant context and row-level security (task 0.6, ADR-0012): tenant from `tid`/`pid` claims (fail closed when missing or malformed); scoped unit of work `DbSession` with `SET LOCAL app.tenant_id`; read-write transaction behaviour for commands (commit on success only) and read-only for queries; EF Core tenant transaction interceptor and transaction guard; `ModuleDbContext` with tenant query filters; migration helper `EnableTenantRowLevelSecurity` (enable + force + fail-closed policy); startup migrations in development.
+- Platform persistence: `PlatformDbContext`, `platform.tenants` and `platform.properties` with forced RLS (first migration).
+- Database role init script `deploy/postgres/init/01-roles.sh`, used by Docker Compose and Testcontainers.
+- Integration test infrastructure (`HospitalityOS.IntegrationTests.Shared`: Testcontainers PostgreSQL, `ApiFactory`, test authentication handler) and suites `HospitalityOS.TenantIsolationTests` (roles, forced RLS, migration test, unit of work, claims → RLS over HTTP, pooled-connection leakage) and `HospitalityOS.Modules.Platform.Tests` (T1 query filters, persistence).
+- `dotnet-ef` as a local tool.
 - Module skeletons (task 0.5): Platform, Identity and PropertySetup, each as a module project and a `.Contracts` project, registered in the host (`Add<Module>Module()`, `Map<Module>Endpoints()`); module docs in `docs/03-modules/`.
 - Architecture tests (`HospitalityOS.ArchitectureTests`, NetArchTest): modules depend on each other only through Contracts, only `<Module>Module` is public, Contracts free of EF Core/ASP.NET Core/infrastructure, nothing depends on the host, building blocks know no module, domain free of persistence/web, acyclic sync module graph; deliberate violating samples prove the rules fail.
 - Dispatcher with pipeline behaviours (task 0.4b, ADR-0008): `ICommand`/`IQuery` with exactly one handler each, `IDispatcher`, assembly scanning for handlers and FluentValidation validators; logging behaviour (scope `Module`/`RequestName`, no request content) and validation behaviour (`request.validation_failed` with camelCase field errors); one OpenTelemetry span per request.

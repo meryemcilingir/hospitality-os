@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Npgsql;
 
 namespace HospitalityOS.Api.Health;
 
@@ -12,17 +11,9 @@ internal static class HealthEndpoints
 {
     public const string ReadyTag = "ready";
 
-    public static IServiceCollection AddHealthProbes(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>Readiness uses the application-role <c>NpgsqlDataSource</c> registered by <c>AddPersistence()</c>.</summary>
+    public static IServiceCollection AddHealthProbes(this IServiceCollection services)
     {
-        var connectionString = configuration.GetConnectionString("Database");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            // Fail closed: the API never starts without a database configuration.
-            throw new InvalidOperationException("Connection string 'Database' is not configured.");
-        }
-
-        services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
-
         services.AddHealthChecks()
             .AddCheck<PostgresHealthCheck>("postgres", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(3));
 

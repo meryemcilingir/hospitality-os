@@ -1,0 +1,87 @@
+using Npgsql;
+
+namespace HospitalityOS.TenantIsolationTests;
+
+/// <summary>Catalog queries behind the migration test (rule T2). Kept separate so a test can prove they can fail.</summary>
+internal static class RlsCatalog
+{
+    /// <summary>
+    /// Tables keyed by the tenant id itself instead of a <c>tenant_id</c> column. Each must be listed here; the
+    /// migration test checks them like any <c>tenant_id</c> table.
+    /// </summary>
+    public static readonly string[] TenantKeyedTables = ["platform.tenants"];
+
+    /// <summary>Every ordinary table that has a <c>tenant_id</c> column, as <c>schema.table</c>.</summary>
+    public static async Task<List<string>> TenantScopedTablesAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, CancellationToken cancellationToken)
+    {
+        const string Sql = """
+            SELECT n.nspname || '.' || c.relname
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+            WHERE c.relkind IN ('r', 'p')
+              AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+            ORDER BY 1
+            """;
+
+        return await ReadStringsAsync(connection, transaction, Sql, cancellationToken);
+    }
+
+    /// <summary>
+    /// Tenant tables (with <c>tenant_id</c>, or listed in <see cref="TenantKeyedTables"/>) that miss RLS enabled, RLS
+    /// forced, or a policy covering all commands. Empty means compliant.
+    /// </summary>
+    public static async Task<List<string>> FindViolationsAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, CancellationToken cancellationToken)
+    {
+        const string Sql = """
+            WITH tenant_tables AS (
+                SELECT c.oid
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE c.relkind IN ('r', 'p')
+                  AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+                  AND (EXISTS (SELECT 1 FROM pg_attribute a
+                               WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped)
+                       OR (n.nspname || '.' || c.relname) = ANY(@tenant_keyed))
+            )
+            SELECT n.nspname || '.' || c.relname || ': '
+                   || concat_ws(', ',
+                        CASE WHEN NOT c.relrowsecurity THEN 'RLS not enabled' END,
+                        CASE WHEN NOT c.relforcerowsecurity THEN 'RLS not forced' END,
+                        CASE WHEN NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polcmd = '*')
+                             THEN 'no policy for all commands' END)
+            FROM tenant_tables t
+            JOIN pg_class c ON c.oid = t.oid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE NOT c.relrowsecurity
+               OR NOT c.relforcerowsecurity
+               OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polcmd = '*')
+            ORDER BY 1
+            """;
+
+        return await ReadStringsAsync(connection, transaction, Sql, cancellationToken, TenantKeyedTables);
+    }
+
+    private static async Task<List<string>> ReadStringsAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        string sql,
+        CancellationToken cancellationToken,
+        string[]? tenantKeyed = null)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        if (tenantKeyed is not null)
+        {
+            command.Parameters.AddWithValue("tenant_keyed", tenantKeyed);
+        }
+
+        var values = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            values.Add(reader.GetString(0));
+        }
+
+        return values;
+    }
+}

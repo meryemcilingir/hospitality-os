@@ -142,7 +142,8 @@ Full list: `docs/05-delivery/conventions.md`.
 
 Backend (run in `backend/`):
 - `dotnet build` — build the solution (`HospitalityOS.slnx`); warnings are errors
-- `dotnet test` — backend tests (xUnit v3 on Microsoft.Testing.Platform, opted in via `global.json`)
+- `dotnet test` — backend tests (xUnit v3 on Microsoft.Testing.Platform, opted in via `global.json`); integration tests start PostgreSQL with Testcontainers, so Docker must be running
+- `dotnet tool restore` once, then `dotnet ef migrations add <Name> --project src/Modules/<M>/HospitalityOS.Modules.<M> --startup-project src/Modules/<M>/HospitalityOS.Modules.<M> --output-dir Infrastructure/Migrations` — new migration (make it `internal`; call `EnableTenantRowLevelSecurity` for tenant tables)
 
 Frontend (run in `frontend/`):
 - `npm ci` — install
@@ -150,9 +151,9 @@ Frontend (run in `frontend/`):
 - `npx nx e2e staff-e2e` — Playwright (needs `npx playwright install chromium` once)
 
 Stack (run in repo root; needs `.env`, copied from `.env.example`):
-- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`); staff/guest apps join in task 0.12, seed data later
+- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`); staff/guest apps join in task 0.12, seed data later. DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.6, run `docker compose down -v` first
 - `docker compose down` — stop (`-v` also deletes the database volume)
-- `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (env var or user-secrets) and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
+- `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (role `hos_app`) and, in Development, `ConnectionStrings__Migrations` (role `hos_migrator`; migrations run at startup) — env vars or user-secrets, see `.env.example` — and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
 
 ## 9. When unsure
 

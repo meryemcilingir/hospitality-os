@@ -11,6 +11,8 @@ COPY --parents src/**/*.csproj ./
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
     dotnet restore src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj
 
+# backend/.editorconfig marks EF migrations as generated code (analyzers skip them, as in local and CI builds).
+COPY .editorconfig ./
 COPY src/ src/
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
     dotnet publish src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj \

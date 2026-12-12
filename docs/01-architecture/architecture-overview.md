@@ -66,13 +66,13 @@ Modules/Reservations/
 4. **Rate limiting**: per user / per guest token / per IP for anonymous demo endpoints.
 5. **Endpoint**: permission policy (`[RequirePermission("reservations.create")]` equivalent).
 6. **Dispatcher pipeline** (own, minimal — ADR-0008): logging → validation → idempotency → transaction (opens transaction, sets `app.tenant_id`) → handler.
-   Built so far (task 0.4b): logging (log scope `Module`/`RequestName`, outcome + duration, never request content; one span per request on the `HospitalityOS.Dispatcher` activity source) and validation (all FluentValidation validators of the request; failure → `request.validation_failed` with camelCase field paths). Transaction follows in 0.6, idempotency in 0.9. Behaviours constrained to `ICommand<>` apply to commands only.
+   Built so far (task 0.4b): logging (log scope `Module`/`RequestName`, outcome + duration, never request content; one span per request on the `HospitalityOS.Dispatcher` activity source) and validation (all FluentValidation validators of the request; failure → `request.validation_failed` with camelCase field paths). Transaction since 0.6 (`AddPersistence()`, registered after `AddDispatcher()`, innermost): commands in a read-write unit of work committed only on success, queries in a read-only one; both set `app.tenant_id` and fail closed without a tenant (`multi-tenancy.md` §4). Idempotency follows in 0.9. Behaviours constrained to `ICommand<>`/`IQuery<>` apply to that kind only.
 7. **Handler**: loads aggregate, enforces resource-based rules, mutates, raises domain events.
 8. **SaveChanges interceptors**: audit entries; domain events → integration events written to the module outbox, **same transaction**.
 9. **Commit** → response (`Result` mapped to HTTP, see `conventions.md` §3).
 10. **OutboxProcessor** (async): publishes to in-process consumers and SignalR notifier; inbox guarantees idempotency.
 
-Queries skip the transaction/idempotency steps and may use `AsNoTracking` projections or raw SQL (still under RLS).
+Queries skip the idempotency step and run in a read-only transaction (needed for `SET LOCAL`); they may use `AsNoTracking` projections or raw SQL (still under RLS).
 
 ## 5. Layers and rules (summary)
 
@@ -86,7 +86,7 @@ Queries skip the transaction/idempotency steps and may use `AsNoTracking` projec
 | Every endpoint has a permission | Startup check + test |
 | Every tenant-scoped entity has `TenantId` + RLS | Migration test |
 
-**Current state (task 0.5):** `backend/tests/HospitalityOS.ArchitectureTests` enforces the NetArchTest rows above plus: only `<Module>Module` is public in a module project; Contracts do not depend on any module's internals; building blocks know no module; `HospitalityOS.BuildingBlocks` (abstractions) has no EF Core/ASP.NET Core dependency. "Contracts contain no logic" is enforced as "no EF Core, ASP.NET Core, Npgsql or BuildingBlocks.Infrastructure types"; logic in Contracts is left to review. Modules are discovered from the test output by name, and a test fails when a folder under `src/Modules` is not covered. Rules match exact type names, not namespace prefixes, because NetArchTest also matches string literals. Deliberate violating samples prove the boundary rule and the cycle detection can fail. The endpoint permission check follows in 0.7, the RLS migration test in 0.6.
+**Current state (task 0.5):** `backend/tests/HospitalityOS.ArchitectureTests` enforces the NetArchTest rows above plus: only `<Module>Module` is public in a module project; Contracts do not depend on any module's internals; building blocks know no module; `HospitalityOS.BuildingBlocks` (abstractions) has no EF Core/ASP.NET Core dependency. "Contracts contain no logic" is enforced as "no EF Core, ASP.NET Core, Npgsql or BuildingBlocks.Infrastructure types"; logic in Contracts is left to review. Modules are discovered from the test output by name, and a test fails when a folder under `src/Modules` is not covered. Rules match exact type names, not namespace prefixes, because NetArchTest also matches string literals. Deliberate violating samples prove the boundary rule and the cycle detection can fail. The endpoint permission check follows in 0.7. Since 0.6 the RLS migration test (`HospitalityOS.TenantIsolationTests`) checks every table with a `tenant_id` column for enabled + forced RLS and a policy.
 
 ## 6. Cross-cutting building blocks
 

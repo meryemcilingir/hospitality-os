@@ -1,0 +1,97 @@
+using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+
+public static class PersistenceServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the application-role data source, the scoped unit of work (<see cref="DbSession"/>), the tenant
+    /// context, the EF Core interceptors and the transaction behaviours. Call after <c>AddDispatcher()</c>: the
+    /// transaction behaviours must be the innermost steps of the pipeline.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Connection string <see cref="ConnectionStringNames.Database"/> is missing (fail closed), or the dispatcher is not registered yet.
+    /// </exception>
+    public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        if (!services.Any(descriptor => descriptor.ServiceType == typeof(IDispatcher)))
+        {
+            throw new InvalidOperationException("Call AddDispatcher() before AddPersistence(): pipeline order is registration order.");
+        }
+
+        var connectionString = configuration.GetConnectionString(ConnectionStringNames.Database);
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            // Fail closed: the API never starts without a database configuration.
+            throw new InvalidOperationException($"Connection string '{ConnectionStringNames.Database}' is not configured.");
+        }
+
+        services.TryAddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        services.AddTenantContext();
+        services.TryAddScoped<DbSession>();
+        services.TryAddScoped<TenantTransactionInterceptor>();
+
+        // logging → validation → (idempotency, task 0.9) → transaction → handler.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(CommandTransactionBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(QueryTransactionBehavior<,>)));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers a module DbContext on the scope's shared connection with the tenant interceptors, enlists every instance
+    /// in the scope's unit of work, and records it for <see cref="DatabaseMigrator"/> (migrated in registration order).
+    /// </summary>
+    public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services, string schema)
+        where TContext : ModuleDbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+
+        services.AddDbContext<TContext>((provider, options) =>
+        {
+            ModuleDbContextOptions.Configure(options, provider.GetRequiredService<DbSession>().Connection, schema);
+            options.AddInterceptors(provider.GetRequiredService<TenantTransactionInterceptor>(), TransactionRequiredInterceptor.Instance);
+        });
+
+        // Replace the plain registration: every instance is tracked by the scope's DbSession, so it joins the unit of
+        // work whether it was created before or after the transaction began.
+        services.Replace(ServiceDescriptor.Scoped(provider =>
+        {
+            var context = ActivatorUtilities.CreateInstance<TContext>(provider);
+            provider.GetRequiredService<DbSession>().Track(context);
+            return context;
+        }));
+
+        services.AddSingleton(new ModuleDbContextRegistration(typeof(TContext), schema, MigrateAsync<TContext>));
+
+        return services;
+    }
+
+    private static async Task MigrateAsync<TContext>(IServiceProvider services, string connectionString, string schema, CancellationToken cancellationToken)
+        where TContext : ModuleDbContext
+    {
+        var options = new DbContextOptionsBuilder<TContext>();
+        ModuleDbContextOptions.Configure(options, connectionString, schema);
+
+        // Own scope: an empty tenant context; migrations run as the owner role without interceptors.
+        await using var scope = services.CreateAsyncScope();
+        await using var context = ActivatorUtilities.CreateInstance<TContext>(scope.ServiceProvider, options.Options);
+        await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>A module DbContext known to the migration step.</summary>
+internal sealed record ModuleDbContextRegistration(
+    Type ContextType,
+    string Schema,
+    Func<IServiceProvider, string, string, CancellationToken, Task> Migrate);

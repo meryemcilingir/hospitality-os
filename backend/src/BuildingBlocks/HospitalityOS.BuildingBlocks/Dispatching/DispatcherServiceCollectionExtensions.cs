@@ -8,8 +8,9 @@ namespace HospitalityOS.BuildingBlocks.Dispatching;
 public static class DispatcherServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the dispatcher and the pipeline: logging → validation → handler. Transaction (task 0.6) and
-    /// idempotency (task 0.9) behaviours are added here when they exist. Safe to call more than once.
+    /// Registers the dispatcher and the outer pipeline: logging → validation. The transaction behaviours (innermost,
+    /// task 0.6) are registered by <c>AddPersistence()</c> in BuildingBlocks.Infrastructure, which must be called after
+    /// this method; idempotency follows in task 0.9. Safe to call more than once.
     /// </summary>
     public static IServiceCollection AddDispatcher(this IServiceCollection services)
     {

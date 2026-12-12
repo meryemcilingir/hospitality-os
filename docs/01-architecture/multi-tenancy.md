@@ -1,6 +1,6 @@
 # Multi-Tenancy and Data Isolation
 
-Decision: shared database, shared schema, `TenantId` discriminator, with defence in depth (ADR-0002).
+Decision: shared database, shared schema, `TenantId` discriminator, with defence in depth (ADR-0002). Database roles: ADR-0012.
 
 ## 1. Tenant model
 
@@ -37,13 +37,23 @@ Cheap tenants matter: the public demo creates one tenant per visitor (ADR-0006).
 
 Tenant ids in URLs/bodies are never trusted for authority; they are cross-checked against the context.
 
+**Current state (task 0.6):** `ITenantContext` / scoped `TenantContext` (BuildingBlocks) holds `TenantId?` and
+`PropertyId?` (strongly typed ids, uuid v7). `TenantContextMiddleware` (BuildingBlocks.Infrastructure, right after
+`UseAuthentication()`) sets it from the `tid`/`pid` claims and adds `TenantId`/`PropertyId` to the log scope and the
+request span. The context is set once per scope; a second `Set` throws. Anonymous callers, a missing `tid`, or a
+malformed/empty/duplicated `tid` or `pid` (the latter logged as a warning) leave it **empty**, and every
+tenant-scoped database access then throws `MissingTenantContextException` (HTTP 500 `server.unexpected_error`) before a
+connection is opened. Until JWT exists (task 0.7) the integration tests authenticate with a test-only handler that
+issues the same claims.
+
 ## 4. Isolation layers
 
 | Layer | Mechanism | Rule |
 |---|---|---|
 | Application | EF Core global query filters on `TenantId` (+ `PropertyId` where applicable) | T1 |
 | Database | PostgreSQL RLS policies using `current_setting('app.tenant_id')`; app role is not table owner, `FORCE ROW LEVEL SECURITY` | T2 |
-| Connection | `SET LOCAL app.tenant_id = …` executed at transaction start by a DbConnection/transaction interceptor; queries outside a transaction are wrapped | T2 |
+| Connection | `set_config('app.tenant_id', @tenant, true)` (= `SET LOCAL`) right after `BEGIN`, by the unit of work (`DbSession`) and by an EF Core transaction interceptor; commands outside a transaction are rejected | T2 |
+| Database roles | Application role `hos_app` is `NOSUPERUSER NOBYPASSRLS` and owns nothing (DML only); `hos_migrator` owns the tables; the superuser is used only to bootstrap (ADR-0012) | T2 |
 | Realtime | Group names built server-side from claims: `t:{tid}:p:{pid}:d:{dept}`, `t:{tid}:p:{pid}:stay:{id}` | T3 |
 | Background jobs | Every job/message carries tenant; a missing tenant on a tenant-scoped job fails | T4 |
 | Cache | Key prefix `t:{tid}:` mandatory via a cache wrapper; raw `IMemoryCache` not injected into modules | T5 |
@@ -53,19 +63,44 @@ Tenant ids in URLs/bodies are never trusted for authority; they are cross-checke
 | Demo endpoints | Only on `IsDemo` tenants; absent from production configuration | T6 |
 
 ### Why `SET LOCAL` and not `SET`
-Npgsql pools connections. `SET` would leak a tenant id to the next request that reuses the connection. `SET LOCAL` is scoped to the current transaction and disappears at commit/rollback. Therefore every tenant-scoped DB access runs inside a transaction (the dispatcher's transaction behaviour for commands; a read-only transaction wrapper for queries).
+Npgsql pools connections. `SET` would leak a tenant id to the next request that reuses the connection. `SET LOCAL` is scoped to the current transaction and disappears at commit/rollback. Therefore every tenant-scoped DB access runs inside a transaction (the dispatcher's transaction behaviour for commands; a read-only transaction for queries).
+
+Npgsql's reset on return to the pool (`DISCARD ALL`) would also clear a session-level `SET`, but it is not relied on:
+it does not help behind a transaction-pooling proxy or for several units of work on one connection. The pool test
+switches it off and proves `SET LOCAL` alone does not leak; a companion test proves a session-level `SET` would.
+
+### Unit of work (task 0.6)
+- `DbSession` (scoped, BuildingBlocks.Infrastructure) owns one `hos_app` connection per scope and at most one transaction.
+  `BeginAsync(ReadWrite | ReadOnly)` checks the tenant context first (fail closed), opens the connection, sends `BEGIN`,
+  then `SET TRANSACTION READ ONLY` (queries) and `set_config('app.tenant_id', …, true)` in one round trip.
+- Every module DbContext is registered with `AddModuleDbContext<T>(schema)`: it uses the scope's connection and is
+  **enlisted** in the active transaction, whether it was resolved before or after `BEGIN`. This is the shared
+  connection/transaction ADR-0004's transactional exceptions need. Nested units of work in one scope are rejected.
+- Dispatcher pipeline: logging → validation → **transaction** → handler. `CommandTransactionBehavior` commits only a
+  successful `Result`; a failure `Result` or an exception rolls back. `QueryTransactionBehavior` runs queries read-only.
+- `TenantTransactionInterceptor` (EF Core) applies the same `SET LOCAL` when a module DbContext starts its own transaction
+  outside the dispatcher (seeding, jobs); module DbContexts use `AutoTransactionBehavior.Always`, so even a single-row
+  `SaveChanges` gets one. `TransactionRequiredInterceptor` rejects any module DbContext command without a transaction.
+- Open for task 0.7: requests that legitimately run before a tenant exists (login) need an explicit tenant-less path;
+  today every dispatched request requires a tenant.
 
 ### RLS policy shape
 ```sql
 ALTER TABLE reservations.reservations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reservations.reservations FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON reservations.reservations
-  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
-  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 ```
-`current_setting(..., true)` returns NULL when unset → the predicate is false → zero rows (fail closed).
+`current_setting(..., true)` returns NULL when the setting was never defined on the connection and `''` once a
+transaction-local value has ended on it; `NULLIF` turns both into NULL → the predicate is never true → zero rows (fail
+closed), and no `invalid input syntax for type uuid` error on a reused pooled connection.
 
-Platform-level jobs (sandbox cleanup, outbox polling across tenants) use a separate DB role with `BYPASSRLS`, used only by Platform infrastructure code. The outbox processor reads messages with this role but **handles** each message under the message's tenant context with the normal role.
+Migrations call `migrationBuilder.EnableTenantRowLevelSecurity("table", "schema")` (BuildingBlocks.Infrastructure),
+which emits the three statements above; `tenantColumn: "id"` covers the tenant registry `platform.tenants`, which is
+keyed by the tenant id itself.
+
+Platform-level jobs (sandbox cleanup, outbox polling across tenants) use a separate DB role with `BYPASSRLS` (`hos_platform`, created with the outbox in task 0.8, ADR-0012), used only by Platform infrastructure code. The outbox processor reads messages with this role but **handles** each message under the message's tenant context with the normal role.
 
 ## 5. Property-level authorization within a tenant
 
@@ -84,6 +119,14 @@ Tenant isolation answers "which organisation"; property scope answers "which hot
 - **Tenant isolation test suite** (CI, mandatory): seeds tenants A and B; enumerates all endpoints from the endpoint data source; calls each with A's credentials using B's resource ids; expects 404/403 and no B data in any response.
 - **RLS test**: raw SQL as the app role without `app.tenant_id` returns zero rows for every tenant-scoped table.
 - **Migration test**: every table with `tenant_id` has RLS enabled and forced.
+- **Role test**: the app role is no superuser, has no `BYPASSRLS`, owns nothing, cannot disable/drop policies or `SET ROLE`.
+- **Pool test**: a pooled connection carries no tenant into the next request.
+
+**Current state (task 0.6):** `backend/tests/HospitalityOS.TenantIsolationTests` (Testcontainers PostgreSQL created with
+the production role script) covers the RLS, migration, role and pool tests, the unit of work, and claims → context →
+RLS through HTTP; the migration and pool tests each have a companion test proving they can fail. The EF Core filters
+(T1) are tested on their own in `HospitalityOS.Modules.Platform.Tests` over a superuser connection, so RLS cannot hide a
+missing filter. The endpoint suite follows in task 0.10.
 - **Realtime test**: a client of tenant A never receives a message published for tenant B.
 - **Cache/file tests**: wrappers reject keys/paths without tenant prefix.
 

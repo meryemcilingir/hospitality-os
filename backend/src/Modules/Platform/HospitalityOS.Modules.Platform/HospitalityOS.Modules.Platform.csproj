@@ -3,8 +3,18 @@
   <!-- Platform module internals: features, domain, infrastructure. Everything is internal except PlatformModule. -->
 
   <ItemGroup>
+    <!-- Design-time only (`dotnet ef migrations add`); not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\HospitalityOS.Modules.Platform.Contracts\HospitalityOS.Modules.Platform.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Module tests use internal domain types and the DbContext directly. -->
+    <InternalsVisibleTo Include="HospitalityOS.Modules.Platform.Tests" />
   </ItemGroup>
 
 </Project>

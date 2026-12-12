@@ -5,9 +5,10 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup Label="Platform abstractions">
-    <!-- Lowest 10.x on purpose: libraries only need the API; the host's shared framework (10.0.x) supplies the runtime version. -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <!-- Same patch as EF Core (10.0.16): with transitive pinning a lower pin would downgrade EF Core's dependencies (NU1109).
+         The host's shared framework supplies the runtime version. -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Validation">
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
@@ -16,6 +17,13 @@
   <ItemGroup Label="Persistence">
     <!-- 10.x line on purpose: matches EF Core 10 / Npgsql.EntityFrameworkCore.PostgreSQL 10 (net10.0, LTS). 11.x targets net11.0. -->
     <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <!-- Design-time services for `dotnet ef migrations add` (tool pinned in .config/dotnet-tools.json); PrivateAssets, never shipped. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- snake_case tables and columns (docs/01-architecture/data-and-persistence.md §2). -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
   </ItemGroup>
   <ItemGroup Label="Observability">
     <!-- 10.x line matches ASP.NET Core 10; 11.x targets net11.0. Brings Serilog.Settings.Configuration, Sinks.Console, Formatting.Compact. -->
@@ -28,6 +36,12 @@
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <!-- In-process host for HTTP integration tests (WebApplicationFactory). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <!-- Real PostgreSQL per test run: RLS, constraints and roles do not exist in an in-memory provider. -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Fixture interfaces (IAsyncLifetime) for the shared integration-test library, which is not a test project. -->
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
   </ItemGroup>
 </Project>
