@@ -1,0 +1,102 @@
+using HospitalityOS.BuildingBlocks.Authorization;
+using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
+using HospitalityOS.IntegrationTests;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace HospitalityOS.TenantIsolationTests.Endpoints;
+
+/// <summary>
+/// Task 0.10: the generic cross-tenant suite over <b>every</b> endpoint of the API (T1, T2), run in CI with a report
+/// of the endpoint count. Endpoints cannot opt out: the list comes from the API's endpoint data source.
+/// </summary>
+public sealed class EndpointIsolationTests(PostgresFixture database, EndpointIsolationTests.LeakyApi leaky) : IClassFixture<EndpointIsolationTests.LeakyApi>
+{
+    public const string ReportFileName = "tenant-isolation-report.md";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task T1_T2_every_endpoint_refuses_tenant_A_access_to_tenant_B()
+    {
+        var seed = await IsolationSeed.CreateAsync(database, Token);
+        var endpoints = database.Api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
+
+        var report = await EndpointIsolationSuite.RunAsync(database.Api, database, seed, endpoints, Token);
+        await PublishAsync(report);
+
+        Assert.NotEmpty(report.Cases);
+        Assert.Equal(endpoints.Sum(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Count ?? 1), report.Cases.Count);
+        Assert.Empty(report.Violations);
+    }
+
+    [Fact]
+    public async Task Suite_reports_leaking_and_writing_endpoints()
+    {
+        // Rule verification: two deliberately broken endpoints, one echoing B's data and one writing to B past RLS.
+        var seed = await IsolationSeed.CreateAsync(database, Token);
+
+        var report = await EndpointIsolationSuite.RunAsync(leaky.Api, database, seed, leaky.Source.Endpoints, Token);
+        var violations = report.Violations.ToList();
+
+        Assert.Contains(violations, violation => violation.StartsWith("GET /api/leaky-properties/{propertyId}: response contains tenant B data", StringComparison.Ordinal));
+        Assert.Contains(violations, violation => violation.StartsWith("GET /api/leaky-properties/{propertyId}: B's id in the route answered 200", StringComparison.Ordinal));
+        Assert.Contains(violations, violation => violation.StartsWith("POST /api/leaky-property-renames: B's ids in the body answered 204", StringComparison.Ordinal));
+        Assert.Contains(violations, violation => violation.StartsWith("POST /api/leaky-property-renames: tenant B's data changed", StringComparison.Ordinal));
+        Assert.Contains(violations, violation => violation.StartsWith("GET /api/leaky-widgets/{widgetId}: route parameter 'widgetId' has no resource", StringComparison.Ordinal));
+        Assert.DoesNotContain(violations, violation => violation.StartsWith("GET /api/safe-properties/", StringComparison.Ordinal));
+    }
+
+    private static async Task PublishAsync(IsolationReport report)
+    {
+        var markdown = report.ToMarkdown();
+        TestContext.Current.TestOutputHelper?.WriteLine(markdown);
+
+        // CI publishes this file on the run's summary page (.github/workflows/ci.yml, "Tenant isolation report").
+        await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory, ReportFileName), markdown, Token);
+    }
+
+    public sealed record LeakyRename(Guid PropertyId);
+
+    /// <summary>The API with deliberately broken test endpoints (never part of the product).</summary>
+    public sealed class LeakyApi(PostgresFixture database) : IAsyncLifetime
+    {
+        public TestEndpointSource Source { get; private set; } = null!;
+
+        public ApiFactory Api { get; private set; } = null!;
+
+        public ValueTask InitializeAsync()
+        {
+            Api = new ApiFactory(database, configureServices: services => Source = TestEndpoints.Add(services, endpoints =>
+            {
+                // Leak: echoes the requested id with 200, without looking anything up in the caller's tenant.
+                endpoints.MapGet("/api/leaky-properties/{propertyId}", (Guid propertyId) => Results.Ok(new { propertyId }))
+                    .RequirePermission(Permissions.PropertySetup.Manage);
+
+                // Write past RLS: renames any tenant's property with the superuser connection.
+                endpoints.MapPost("/api/leaky-property-renames", async (LeakyRename request, CancellationToken cancellationToken) =>
+                    {
+                        await using var connection = new NpgsqlConnection(database.SuperuserConnectionString);
+                        await connection.OpenAsync(cancellationToken);
+                        await connection.ExecuteAsync($"UPDATE platform.properties SET name = 'Renamed by A' WHERE id = '{request.PropertyId}'", null, cancellationToken);
+                        return Results.NoContent();
+                    })
+                    .RequirePermission(Permissions.PropertySetup.Manage);
+
+                // A new resource the seed does not know yet: the suite must refuse to skip it.
+                endpoints.MapGet("/api/leaky-widgets/{widgetId}", (Guid widgetId) => Results.NotFound())
+                    .RequirePermission(Permissions.PropertySetup.Manage);
+
+                // Correct behaviour for comparison: not found in the caller's tenant.
+                endpoints.MapGet("/api/safe-properties/{propertyId}", (Guid propertyId) => Results.NotFound())
+                    .RequirePermission(Permissions.PropertySetup.Manage);
+            }));
+            return new(Api.StartAsync());
+        }
+
+        public ValueTask DisposeAsync() => Api.DisposeAsync();
+    }
+}

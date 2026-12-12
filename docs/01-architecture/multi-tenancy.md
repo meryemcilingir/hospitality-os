@@ -147,7 +147,21 @@ Tenant isolation answers "which organisation"; property scope answers "which hot
 the production role script) covers the RLS, migration, role and pool tests, the unit of work, and claims → context →
 RLS through HTTP; the migration and pool tests each have a companion test proving they can fail. The EF Core filters
 (T1) are tested on their own in `HospitalityOS.Modules.Platform.Tests` over a superuser connection, so RLS cannot hide a
-missing filter. The endpoint suite follows in task 0.10.
+missing filter.
+
+**Endpoint suite (task 0.10):** `HospitalityOS.TenantIsolationTests/Endpoints`. Seeds tenant A (a user holding every
+tenant role at organisation scope, so authorization never stops a request before the isolation logic) and tenant B
+(a staff user). For **every** route endpoint of the API's `EndpointDataSource` and each of its HTTP methods it signs in
+as A through the real session endpoints (login + property selection), then calls the endpoint with A's access token,
+refresh cookie and a fresh `Idempotency-Key`, putting B's ids into route parameters (by name, or `{id}` by the resource
+segment before it — `IsolationSeed.ForeignId`) and into id-like body properties of the endpoint's request type
+(`*TenantId`, `*PropertyId`, `*UserId`). Violations: any 5xx; any of B's markers (tenant, property and user id, e-mail)
+in the response; B's id in the route not answered 403/404; B's ids in the body answered 2xx; any change of B's rows
+(checksum over every tenant table, B's tenant row, user and sessions, read as the superuser before and after each
+call). A route parameter without a known resource of B fails the suite, so a new endpoint cannot slip through
+untested — extend `IsolationSeed` with the new resource instead. A companion test proves the suite reports an endpoint
+that echoes B's id, one that writes to B past RLS, and one with an unknown route parameter. The suite writes
+`tenant-isolation-report.md` (endpoint count per category, status per endpoint), which CI shows on the run summary.
 - **Realtime test**: a client of tenant A never receives a message published for tenant B.
 - **Cache/file tests**: wrappers reject keys/paths without tenant prefix.
 

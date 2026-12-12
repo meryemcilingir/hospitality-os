@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HospitalityOS.IntegrationTests;
@@ -12,30 +13,38 @@ namespace HospitalityOS.IntegrationTests;
 /// routing then keeps it (it never re-matches a request that already has an endpoint), so authentication, tenant
 /// context and authorization judge it like a real endpoint, and the host's endpoint middleware executes it.
 /// </summary>
-/// <remarks>Exact route match only (no route parameters); enough for probes.</remarks>
+/// <remarks>Route templates with parameters are matched like routing does (first match wins); constraints are ignored.</remarks>
 public static class TestEndpoints
 {
-    public static void Add(IServiceCollection services, Action<IEndpointRouteBuilder> map)
+    /// <returns>The mapped endpoints, available once the host has started (e.g. for the isolation suite).</returns>
+    public static TestEndpointSource Add(IServiceCollection services, Action<IEndpointRouteBuilder> map)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(map);
-        services.AddSingleton<IStartupFilter>(new Filter(map));
+        var source = new TestEndpointSource();
+        services.AddSingleton<IStartupFilter>(new Filter(map, source));
+        return source;
     }
 
-    private sealed class Filter(Action<IEndpointRouteBuilder> map) : IStartupFilter
+    private sealed class Filter(Action<IEndpointRouteBuilder> map, TestEndpointSource source) : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
             var routes = new RouteBuilder(app);
             map(routes);
             var endpoints = new Lazy<List<RouteEndpoint>>(() => [.. routes.DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()]);
+            source.Resolve = () => endpoints.Value;
 
             app.Use((context, nextMiddleware) =>
             {
-                var match = endpoints.Value.FirstOrDefault(endpoint => Matches(endpoint, context.Request));
-                if (match is not null)
+                foreach (var endpoint in endpoints.Value)
                 {
-                    context.SetEndpoint(match);
+                    if (TryMatch(endpoint, context.Request, out var values))
+                    {
+                        context.Request.RouteValues = values;
+                        context.SetEndpoint(endpoint);
+                        break;
+                    }
                 }
 
                 return nextMiddleware(context);
@@ -43,12 +52,17 @@ public static class TestEndpoints
             next(app);
         };
 
-        private static bool Matches(RouteEndpoint endpoint, HttpRequest request)
+        private static bool TryMatch(RouteEndpoint endpoint, HttpRequest request, out RouteValueDictionary values)
         {
-            var route = "/" + endpoint.RoutePattern.RawText?.TrimStart('/');
+            values = [];
             var methods = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods;
-            return string.Equals(route, request.Path.Value, StringComparison.OrdinalIgnoreCase)
-                && (methods is null || methods.Contains(request.Method, StringComparer.OrdinalIgnoreCase));
+            if (methods is not null && !methods.Contains(request.Method, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var matcher = new TemplateMatcher(new RouteTemplate(endpoint.RoutePattern), []);
+            return matcher.TryMatch(request.Path, values);
         }
     }
 
@@ -60,4 +74,13 @@ public static class TestEndpoints
 
         public IApplicationBuilder CreateApplicationBuilder() => app.New();
     }
+}
+
+/// <summary>The endpoints registered through <see cref="TestEndpoints.Add"/>.</summary>
+public sealed class TestEndpointSource
+{
+    internal Func<IReadOnlyList<RouteEndpoint>>? Resolve { get; set; }
+
+    public IReadOnlyList<RouteEndpoint> Endpoints =>
+        Resolve?.Invoke() ?? throw new InvalidOperationException("The host has not been started yet.");
 }

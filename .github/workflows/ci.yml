@@ -61,6 +61,13 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release --no-build
 
+      # Task 0.10: the endpoint isolation suite writes how many endpoints it checked; show it on the run's summary page.
+      - name: Tenant isolation report
+        if: always()
+        run: |
+          report=tests/HospitalityOS.TenantIsolationTests/bin/Release/net10.0/tenant-isolation-report.md
+          if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; else echo "No tenant isolation report was written." >> "$GITHUB_STEP_SUMMARY"; fi
+
   frontend:
     name: Frontend (lint + test + build)
     runs-on: ubuntu-latest

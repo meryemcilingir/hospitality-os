@@ -1,0 +1,54 @@
+using HospitalityOS.IntegrationTests;
+
+namespace HospitalityOS.TenantIsolationTests.Endpoints;
+
+/// <summary>
+/// Tenants A and B for the endpoint suite (multi-tenancy.md §7). A's user holds every tenant role at organisation
+/// scope, so authorization never stops a request before the code that must isolate the tenants. B has a staff user;
+/// its ids and e-mail are the markers that must never appear in a response to A.
+/// </summary>
+internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTenant B, SeededUser UserB)
+{
+    private static readonly string[] _tenantRoles = ["OW", "GM", "FDM", "REC", "HKS", "HK", "MTS", "TEC", "FBM", "KIT", "SRV"];
+
+    /// <summary>Values that identify B; none may appear in any answer given to A.</summary>
+    public IReadOnlyList<string> ForeignMarkers =>
+        [B.TenantId.ToString(), B.PropertyId.ToString(), UserB.UserId.ToString(), UserB.Email];
+
+    public static async Task<IsolationSeed> CreateAsync(PostgresFixture database, CancellationToken cancellationToken)
+    {
+        var a = await database.CreateTenantAsync(cancellationToken);
+        var b = await database.CreateTenantAsync(cancellationToken);
+
+        var userA = await database.CreateUserAsync(cancellationToken);
+        await database.AddMembershipAsync(userA, a.TenantId, cancellationToken);
+        foreach (var role in _tenantRoles)
+        {
+            await database.AssignRoleAsync(userA, a.TenantId, role, null, cancellationToken);
+        }
+
+        var userB = await database.CreateStaffAsync(b, "GM", cancellationToken);
+        return new IsolationSeed(a, userA, b, userB);
+    }
+
+    /// <summary>
+    /// B's resource for a route parameter, by name or — for <c>{id}</c> — by the resource segment before it.
+    /// A new tenant resource with its own route parameter must be added here; until then the suite fails for it.
+    /// </summary>
+    public string? ForeignId(string parameter, string? resource) => (parameter.ToUpperInvariant(), resource?.ToUpperInvariant()) switch
+    {
+        ("TENANTID", _) or ("ID", "TENANTS") => B.TenantId.ToString(),
+        ("PROPERTYID", _) or ("ID", "PROPERTIES") => B.PropertyId.ToString(),
+        ("USERID", _) or ("ID", "USERS") => UserB.UserId.ToString(),
+        _ => null,
+    };
+
+    /// <summary>B's id for a request body property (by name suffix), or null when the property is not a known reference.</summary>
+    public Guid? ForeignBodyId(string property) => property switch
+    {
+        _ when property.EndsWith("TenantId", StringComparison.OrdinalIgnoreCase) => B.TenantId.Value,
+        _ when property.EndsWith("PropertyId", StringComparison.OrdinalIgnoreCase) => B.PropertyId.Value,
+        _ when property.EndsWith("UserId", StringComparison.OrdinalIgnoreCase) => UserB.UserId,
+        _ => null,
+    };
+}

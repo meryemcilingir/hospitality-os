@@ -36,7 +36,9 @@ Principles:
 - **Current state (task 0.6):** `HospitalityOS.IntegrationTests.Shared` provides `PostgresFixture` (xUnit v3 assembly fixture: one `postgres:18-alpine` container per test assembly, roles from `deploy/postgres/init/01-roles.sh`, migrated once through the real startup path as `hos_migrator`), `ApiFactory` (`WebApplicationFactory<Program>`, environment `Testing`, connected as `hos_app`), real JWT validation with a random signing key per host, `TestTokens` (tokens with chosen claims signed with that key,
 also malformed ones), `TestEndpoints` (test-only endpoints matched in front of the host pipeline, so they pass
 authentication, tenant context and authorization with their own metadata), tenant/user seeds (`TenantSeed`,
-`IdentitySeed`) and raw SQL helpers per role. Tests share one database per run and isolate their data by seeding tenants with fresh ids; a database per test class follows when a suite needs exclusive state (e.g. the endpoint isolation suite, task 0.10). Rule-verification tests prove the migration and pool tests can fail.
+`IdentitySeed`) and raw SQL helpers per role. Tests share one database per run and isolate their data by seeding tenants with fresh ids; a database per test class follows when a suite needs exclusive state (e.g. the endpoint isolation suite, task 0.10). Rule-verification tests prove the migration and pool tests can fail. Since 0.10 the endpoint isolation suite
+(`multi-tenancy.md` §7) runs on the shared database: it creates fresh tenants A and B and compares checksums of B's rows
+only, so it needs no exclusive state.
 
 ## 4. CI (GitHub Actions)
 

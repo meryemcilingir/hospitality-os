@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Tenant isolation suite (task 0.10): every endpoint of the API is called with tenant A's real session and tenant B's ids in route and body; fails on 5xx, B data in a response, success with B's ids, any change of B's rows (superuser checksum), or a route parameter without a known foreign resource. Writes `tenant-isolation-report.md`, shown on the CI run summary.
+- `TestEndpoints` match route templates with parameters and expose the mapped endpoints.
+
+### Added
 - Idempotency (task 0.9, rule E5): `IIdempotentCommand`, `Idempotency-Key` middleware, idempotency behaviour inside the command's transaction (advisory lock → 409 for in-flight duplicates, 422 for a different payload, replay of the stored result with `Idempotent-Replayed: true`, 24 h retention), table `idempotency.idempotency_records` with forced RLS.
 - Audit log (task 0.9): `[Audited]`/`[NotAudited]`, `SaveChanges` interceptor on every module DbContext writing before/after of changed properties in the command's transaction; `audit.audit_logs` partitioned by month with a default partition, forced RLS on parent and partitions, append-only for the application role.
 - Scoped `ICorrelationContext` (correlation id for audit entries and, later, events).
