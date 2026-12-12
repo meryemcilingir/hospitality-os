@@ -9,7 +9,8 @@
 - OpenTelemetry for ASP.NET Core, HttpClient, Npgsql, plus custom spans for dispatcher, outbox processing and AI calls.
 - Custom metrics: `outbox_pending`, `outbox_failed`, `outbox_latency_ms`, `booking_conflict_retries`, `signalr_connections`, `ai_tokens_used`, `sandbox_active`.
 - Dev UI: .NET Aspire Dashboard as a standalone container (decided, Q8).
-- Health checks: `/health/live`, `/health/ready` (DB, outbox lag threshold).
+- Health checks: `/health/live` (process only, no dependency checks) and `/health/ready` (DB `SELECT 1`; outbox lag threshold from task 0.8). Both are anonymous infrastructure probes: no tenant context, no permission, excluded from the tenant isolation suite. Probe requests are not traced.
+- OTLP export (traces, metrics, logs) is enabled when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; Docker Compose points it at the Aspire Dashboard with an API key.
 
 ## 3. Test strategy
 
@@ -21,7 +22,7 @@
 | Tenant isolation | Custom suite (integration) | Every endpoint × cross-tenant ids | Every commit |
 | Concurrency | Integration with parallel tasks | R1, R6, task claiming, stock decrement, night audit double start | Every commit |
 | Realtime | `HubConnection` clients in tests | Group isolation, resync | Every commit |
-| Frontend unit | Jest or Vitest (Nx default) | Stores, pure logic, critical components | Every commit |
+| Frontend unit | Vitest via Angular's unit-test builder (Q15) | Stores, pure logic, critical components | Every commit |
 | E2E | Playwright | Key user flows across apps; demo presets | PR + nightly |
 | Simulation | Simulator scenarios in CI | Cross-module flows under virtual time | Nightly |
 | Load (optional) | k6 (free, OSS) | Availability search, booking contention | Before releases |

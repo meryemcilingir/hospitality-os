@@ -8,4 +8,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Repository skeleton (task 0.1): .NET 10 solution `backend/HospitalityOS.slnx` with Host and BuildingBlocks projects, common build settings (nullable, built-in analyzers, code style enforced in build, warnings as errors), central package management and pinned SDK.
 - Nx workspace `frontend/` with Angular apps `staff`, `guest`, `landing` (standalone, zoneless, strict) and Playwright e2e projects `staff-e2e`, `guest-e2e`; tag-based module boundary rules.
 - Root `.editorconfig`.
+- Docker Compose stack (task 0.2): PostgreSQL 18, API image (multi-stage, non-root, Alpine + ICU/tzdata), Aspire Dashboard; secrets from `.env`, ports bound to localhost.
+- API health probes `/health/live` and `/health/ready` (PostgreSQL) and OpenTelemetry export (traces, metrics, logs) via OTLP.
 - Frontend unit testing with Vitest (Q15) via Angular's unit-test builder; one sample test per app.

@@ -1,0 +1,9 @@
+# BuildKit reads <Dockerfile>.dockerignore next to the Dockerfile. Paths are relative to the build context (./backend).
+**/bin/
+**/obj/
+**/TestResults/
+**/*.user
+**/.vs/
+**/.idea/
+**/appsettings.*.local.json
+**/secrets.json

@@ -1,0 +1,56 @@
+# HospitalityOS — local stack. Usage: copy .env.example to .env, then `docker compose up`.
+# Frontend containers (staff, guest) are added in task 0.12. Host port mappings live in docker-compose.override.yml.
+name: hospitality-os
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      # PostgreSQL 18+ images keep data under /var/lib/postgresql/<major>/docker; mount the parent.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # $$ escapes compose interpolation: the variables are expanded inside the container.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: ../deploy/api.Dockerfile
+    image: hospitality-os/api:local
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # GSS Encryption Mode=Disable: no Kerberos; avoids Npgsql probing for libgssapi (absent on Alpine).
+      ConnectionStrings__Database: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_EXPORTER_OTLP_HEADERS: x-otlp-api-key=${OTLP_API_KEY:?Set OTLP_API_KEY in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      aspire-dashboard:
+        condition: service_started
+    restart: unless-stopped
+
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:${ASPIRE_DASHBOARD_TAG:-latest}
+    environment:
+      # UI login with a token from .env (instead of a random token printed to the container log).
+      DASHBOARD__FRONTEND__AUTHMODE: BrowserToken
+      DASHBOARD__FRONTEND__BROWSERTOKEN: ${DASHBOARD_BROWSER_TOKEN:?Set DASHBOARD_BROWSER_TOKEN in .env}
+      # OTLP ingestion requires the key the API sends in OTEL_EXPORTER_OTLP_HEADERS.
+      DASHBOARD__OTLP__AUTHMODE: ApiKey
+      DASHBOARD__OTLP__PRIMARYAPIKEY: ${OTLP_API_KEY:?Set OTLP_API_KEY in .env}
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

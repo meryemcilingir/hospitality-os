@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+# HospitalityOS API image. Build context: ./backend (see docker-compose.yml).
+
+# ---------- build ----------
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Restore layer: only files that affect restore, so code changes do not invalidate it.
+COPY global.json Directory.Build.props Directory.Packages.props HospitalityOS.slnx ./
+COPY --parents src/**/*.csproj ./
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
+    dotnet restore src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj
+
+COPY src/ src/
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
+    dotnet publish src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj \
+        --configuration Release --no-restore --output /app -p:UseAppHost=false
+
+# ---------- runtime ----------
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+# Alpine images run in invariant globalization mode by default. We need real cultures (tr-TR casing,
+# de-DE formatting) and IANA time zones (property timezone / business date), so install ICU and tzdata.
+RUN apk add --no-cache icu-libs tzdata
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    ASPNETCORE_HTTP_PORTS=8080
+
+WORKDIR /app
+COPY --from=build /app ./
+
+# Non-root user provided by the .NET base image.
+USER $APP_UID
+EXPOSE 8080
+
+# busybox wget is part of Alpine; used as the container healthcheck.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/health/ready || exit 1
+
+ENTRYPOINT ["dotnet", "HospitalityOS.Api.dll"]

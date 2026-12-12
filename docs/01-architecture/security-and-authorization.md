@@ -114,7 +114,9 @@ Guests are not RBAC users. Keeping the guest surface separate from the staff mod
 | Rate limiting | ASP.NET Core rate limiter: per user, per guest token, per IP (anonymous/demo) |
 | CORS | Explicit origins per environment |
 | Headers | HSTS, CSP for Angular apps, `X-Content-Type-Options`, `Referrer-Policy` |
-| Secrets | Environment variables / user-secrets in dev; never committed; `.env.example` only |
+| Secrets | Environment variables / user-secrets in dev; never committed; `.env.example` only. Docker Compose fails to start when a required secret is missing (`${VAR:?}`) |
+| Infrastructure probes | `/health/live`, `/health/ready` are the only anonymous non-guest endpoints; they return status only, never exception details |
+| Local ports | Docker Compose binds every published port to `127.0.0.1` |
 | Password policy | Identity defaults + lockout; breached-password check later |
 | Audit | Privileged changes (roles, folio reversals, overbooking, OOO, impersonation, data erasure, automation changes) |
 | PII | Encrypted columns for ID documents; masked in logs; redacted before AI calls |

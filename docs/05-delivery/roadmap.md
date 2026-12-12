@@ -22,8 +22,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 
 | # | Task | Acceptance criteria |
 |---|---|---|
-| 0.1 | Repository, solution and Nx workspace | Structure matches `repository-structure.md`; `dotnet build` and `nx run-many -t build` succeed; `.editorconfig`, analyzers, nullable, warnings-as-errors |
-| 0.2 | Docker Compose | `docker compose up` starts PostgreSQL, API, staff app, observability UI; API health `/health/ready` is green |
+| 0.1 | ☑ Repository, solution and Nx workspace | Structure matches `repository-structure.md`; `dotnet build` and `nx run-many -t build` succeed; `.editorconfig`, analyzers, nullable, warnings-as-errors |
+| 0.2 | ☑ Docker Compose | `docker compose up` starts PostgreSQL, API, observability UI; API health `/health/ready` is green. Secrets only from `.env` (`.env.example` committed). Staff app container moved to 0.12 (owner, 2026-12-12) |
 | 0.3 | CI pipeline | GitHub Actions runs backend build+tests, frontend lint+test+build on every push; status badge in README |
 | 0.4 | BuildingBlocks core | Dispatcher with pipeline (logging, validation, transaction, idempotency); `Result` → ProblemDetails mapping; `IClock`; `Money` with unit tests (currency mismatch throws) |
 | 0.5 | Module skeleton + architecture tests | Platform, Identity, PropertySetup modules registered; NetArchTest suite fails when a module references another module's internals (verified by a deliberate failing sample in a test) |
@@ -33,7 +33,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.9 | Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests; audit interceptor writes before/after for `[Audited]` entities |
 | 0.10 | Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
-| 0.12 | Frontend foundation | Staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
+| 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
 **Phase exit**: a logged-in user of tenant A sees an empty dashboard; all suites green; `docker compose up` works on a clean machine.

@@ -1,6 +1,14 @@
-// Composition root. Module registration, middleware and health checks are added in later Phase 0 tasks.
+// Composition root. Module registration and middleware are added in later Phase 0 tasks.
+using HospitalityOS.Api.Health;
+using HospitalityOS.Api.Observability;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddObservability();
+builder.Services.AddHealthProbes(builder.Configuration);
 
 var app = builder.Build();
 
-await app.RunAsync().ConfigureAwait(false);
+app.MapHealthProbes();
+
+await app.RunAsync();

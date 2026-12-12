@@ -25,21 +25,25 @@ Small and boutique hotels coordinate departments through WhatsApp, paper and a l
 Modular monolith, vertical slices, transactional outbox/inbox, shared-schema multi-tenancy with row-level security. Start with [`docs/01-architecture/architecture-overview.md`](docs/01-architecture/architecture-overview.md) and the [ADRs](docs/adr/README.md).
 
 ## Run locally
-Full stack via `docker compose up` is available after Phase 0 (task 0.2). Until then:
-
-Prerequisites: .NET SDK 10.0.1xx (pinned in `backend/global.json`), Node.js 24+.
+Prerequisites: Docker (with Compose v2), .NET SDK 10.0.1xx (pinned in `backend/global.json`), Node.js 24+.
 
 ```bash
-# Backend
-cd backend
-dotnet build
+cp .env.example .env          # then replace every "change-me" with a random value
+docker compose up -d --wait   # PostgreSQL, API, Aspire Dashboard
+curl http://localhost:8080/health/ready
+```
 
-# Frontend (Nx workspace: staff, guest, landing + Playwright e2e)
-cd frontend
-npm ci
-npx nx run-many -t build
-npx nx run-many -t lint
-npx nx run-many -t test
+| Service | URL |
+|---|---|
+| API | http://localhost:8080 (`/health/live`, `/health/ready`) |
+| Aspire Dashboard (logs, traces, metrics) | http://localhost:18888 — log in with `DASHBOARD_BROWSER_TOKEN` from `.env` |
+| PostgreSQL | localhost:5432 |
+
+The staff and guest apps join the compose stack in task 0.12. Until then, build them from source:
+
+```bash
+cd backend && dotnet build
+cd frontend && npm ci && npx nx run-many -t lint test build
 ```
 
 ## Roadmap

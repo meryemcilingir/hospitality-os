@@ -82,3 +82,6 @@ playwright/.cache/
 *.log
 *.tmp
 *.swp
+
+# ---------- Personal notes (not part of the repo) ----------
+notes/

@@ -149,8 +149,10 @@ Frontend (run in `frontend/`):
 - `npx nx run-many -t lint test build` — lint, unit test (Vitest) and build all apps
 - `npx nx e2e staff-e2e` — Playwright (needs `npx playwright install chromium` once)
 
-Planned:
-- `docker compose up` — full stack with seed data (task 0.2)
+Stack (run in repo root; needs `.env`, copied from `.env.example`):
+- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`); staff/guest apps join in task 0.12, seed data later
+- `docker compose down` — stop (`-v` also deletes the database volume)
+- `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (env var or user-secrets) and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
 
 ## 9. When unsure
 
