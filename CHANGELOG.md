@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- README rewritten as the project showcase (task 0.13): built vs. planned highlights, Mermaid architecture diagram, stack, how to run with the dev seed, tests, CI/E2E/test/tenant-isolation badges, ADR links, roadmap and licence note.
+
 ### Added
 - Frontend foundation, infrastructure part (task 0.12a): Nx libraries `shared/api-client`, `shared/auth`, `shared/realtime`, `shared/i18n`, `shared/ui`, `shared/util`, `staff/shell` with unit tests; staff app with login (access token in memory), refresh via the httpOnly cookie (ahead of expiry, on 401 with one shared refresh and one retry, at startup), logout, property picker, permission directive `*hosHasPermission` and route guards, Transloco EN/TR with runtime switch, SignalR connection service with automatic reconnect, restarts with backoff, resync hook and a status indicator, empty dashboard.
 - Generated API client (Q5: ng-openapi-gen) from the committed OpenAPI contract; backend test `ApiContractTests` keeps the contract current, CI fails on a stale client.
