@@ -7,6 +7,7 @@ using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Infrastructure.Idempotency;
+using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Infrastructure.Security;
 using HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
@@ -29,6 +30,8 @@ try
     builder.Services.AddDispatcher();
     // Application role (hos_app), unit of work, tenant context, transaction behaviours (ADR-0012). After AddDispatcher.
     builder.Services.AddPersistence(builder.Configuration);
+    // Outbox/inbox (ADR-0003): publisher, processor (role hos_platform reads, hos_app handles), consumers per module.
+    builder.Services.AddMessaging(builder.Configuration);
     builder.Services.AddHealthProbes();
     // Staff access tokens (JWT, issued by Identity); fails at startup without a signing key of at least 256 bits.
     builder.Services.AddJwtAuthentication(builder.Configuration);

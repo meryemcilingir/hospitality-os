@@ -46,7 +46,9 @@ Table per module schema: `outbox_messages`
 | `occurred_at` | |
 | `status` | `Pending` · `Processing` · `Processed` · `Failed` |
 | `attempts`, `next_attempt_at`, `last_error` | Retry state |
-| `sequence` (bigserial) | Monotonic per DB; used by realtime resync |
+| `actor_type`, `actor_id` | Who caused it (`Staff` + user id, `System`, …) |
+| `locked_until`, `processed_at` | Claim lease of the processor; completion time |
+| `sequence` (identity) | Monotonic per outbox table; used by realtime resync |
 
 **OutboxProcessor** (`BackgroundService`):
 1. Poll each module's outbox: `SELECT … WHERE status='Pending' AND next_attempt_at <= now() ORDER BY sequence LIMIT 100 FOR UPDATE SKIP LOCKED` (safe if a second instance ever runs).
@@ -56,13 +58,47 @@ Table per module schema: `outbox_messages`
 5. Processed rows are deleted after 7 days by a cleanup job; the Ops Timeline keeps its own projection.
 6. `LISTEN/NOTIFY` wakes the processor immediately after commit to keep latency low; polling is the fallback.
 
+**Current state (task 0.8):**
+- Contracts: `IIntegrationEvent` (static `EventType`, `SchemaVersion`; the record holds the data only),
+  `IIntegrationEventPublisher`, `IIntegrationEventHandler<T>` with `IntegrationEventContext` (the envelope) in
+  BuildingBlocks. A module registers with `AddModuleMessaging(schema, hasOutbox, consumerAssembly)`; its migration calls
+  `CreateOutbox(schema)` / `CreateInbox(schema)` (`MessagingSql`, both tables tenant-scoped with forced RLS, not in the
+  EF model). An event's type prefix (`frontdesk.` …) is its outbox schema.
+- Publish (E1, E4): the publisher inserts the row on the unit of work's connection and transaction (fails outside a
+  tenant unit of work) with tenant, property, correlation and causation (from `ICorrelationContext`), actor
+  (`Staff` + user id, or `System`), `occurred_at` and `next_attempt_at` from `IClock`, and `pg_notify('hos_outbox', schema)`,
+  which PostgreSQL delivers only on commit.
+- Claim: the processor connects as **`hos_platform`** (BYPASSRLS, ADR-0012) and, per registered outbox, runs one short
+  transaction `WITH due AS (SELECT … WHERE (status = 'Pending' AND next_attempt_at <= now) OR (status = 'Processing' AND
+  locked_until <= now) ORDER BY sequence LIMIT n FOR UPDATE SKIP LOCKED) UPDATE … SET status = 'Processing',
+  locked_until = now + lease, attempts = attempts + 1`. A processor that dies leaves `Processing` rows that become
+  claimable when the lease (default 1 min) ends.
+- Handle (T4, E2): each consumer of the event runs in its own DI scope with the message's tenant, property, correlation
+  and causation (= this event's id) restored, in a normal **`hos_app`** unit of work: `INSERT … inbox_messages … ON
+  CONFLICT DO NOTHING` first (no row → already handled → skipped), then the handler, then commit. Events published by
+  a consumer carry the handled event as causation.
+- Outcome: all consumers succeeded or skipped → `Processed` (`processed_at`); otherwise `Pending` again at
+  `now + min(1 s × 2^(attempt−1), 10 min)` + up to 20 % jitter with `last_error`; after `MaxAttempts` (10) → `Failed` (E3).
+  Successful consumers are not re-run on a retry (inbox).
+- `OutboxProcessorService` (background) drains, then waits on `LISTEN hos_outbox` up to `PollInterval` (5 s).
+  Settings: `Messaging:Outbox` (`Enabled`, `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `BaseBackoff`,
+  `MaxBackoff`, `MaxLag`).
+- Failed events: `GET /api/outbox-messages` (failed, oldest first) and `POST /api/outbox-messages/{id}/replay`
+  (`Failed` → `Pending`, attempts reset; 404 unknown, 409 not failed), permission `platform.outbox.manage`, served with
+  `hos_platform` (no tenant unit of work). Dismiss (audited) and the cleanup of processed rows (7 days) are not built yet.
+- Readiness check `outbox`: `Degraded` (HTTP 200) when a due message waits longer than `MaxLag` or failed messages
+  exist; never `Unhealthy`.
+- `sequence` is an identity column **per outbox table** (not one sequence per database): monotonic per module; the
+  realtime resync (task 2.8) orders by module and sequence.
+- No module publishes yet; the first event adds `CreateOutbox` to its module's migration.
+
 **Versioning**: `schema_version` on every event; only additive, backward-compatible changes; a breaking change means a new event type name (e.g. `…-v2`) published in parallel until consumers move. No upcasting framework.
 
 **Why not Wolverine / MassTransit**: licensing (MassTransit v9) and learning value. ~500 lines of well-tested code with explicit limits is explainable end to end in an interview. The interfaces (`IIntegrationEventPublisher`, `IIntegrationEventHandler<T>`) allow swapping later.
 
 ## 4. Inbox
 
-Table per consuming module: `inbox_messages (event_id, consumer, processed_at)` with `PRIMARY KEY (event_id, consumer)`.
+Table per consuming module: `inbox_messages (event_id, consumer, tenant_id, processed_at)` with `PRIMARY KEY (event_id, consumer)` and forced RLS on `tenant_id`; `consumer` is the handler's full type name.
 
 The consumer's work and the inbox insert happen in **one transaction**; a duplicate delivery fails the insert and is skipped. This gives effectively-once processing on top of at-least-once delivery.
 

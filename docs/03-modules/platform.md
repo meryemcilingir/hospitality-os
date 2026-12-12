@@ -16,9 +16,12 @@ the injected clock.
 ## 3. Features (vertical slices)
 | Feature | Type | Endpoint | Permission | Rules | Release | Status |
 |---|---|---|---|---|---|---|
-| — | | | | | | |
 
-No endpoints yet (every endpoint declares a permission with `RequirePermission`, checked at startup since 0.7). Task 0.8 adds the outbox replay endpoint (`platform.outbox.manage`); task 2.9 the demo sandboxes.
+| Failed outbox messages | Platform admin (no dispatcher, `IOutboxAdministration` as `hos_platform`) | `GET /api/outbox-messages` | `platform.outbox.manage` | E3 | v0.1 | Done (0.8) |
+| Replay a failed message | Platform admin | `POST /api/outbox-messages/{id}/replay` (204/404/409) | `platform.outbox.manage` | E3 | v0.1 | Done (0.8) |
+
+Platform-wide endpoints work across tenants without a tenant context, so they are not dispatched commands (no tenant
+unit of work); they call platform infrastructure services that use `hos_platform`. Task 2.9 adds the demo sandboxes.
 
 ## 4. Contracts exposed (`Platform.Contracts`)
 - Queries: `IPropertyRegistry.IsActivePropertyAsync(PropertyId)` (task 0.7) — runs in the caller's unit of work and

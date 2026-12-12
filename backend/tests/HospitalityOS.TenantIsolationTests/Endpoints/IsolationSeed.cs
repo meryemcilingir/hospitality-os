@@ -40,6 +40,9 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         ("TENANTID", _) or ("ID", "TENANTS") => B.TenantId.ToString(),
         ("PROPERTYID", _) or ("ID", "PROPERTIES") => B.PropertyId.ToString(),
         ("USERID", _) or ("ID", "USERS") => UserB.UserId.ToString(),
+
+        // Platform resource across tenants: A has no platform permission, so any id must be refused with 403.
+        ("ID", "OUTBOX-MESSAGES") => B.TenantId.ToString(),
         _ => null,
     };
 

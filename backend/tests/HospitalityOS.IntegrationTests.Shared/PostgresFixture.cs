@@ -23,6 +23,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     // Fresh per run; the container is private to the run and removed afterwards.
     private readonly string _migratorPassword = Guid.NewGuid().ToString("N");
     private readonly string _appPassword = Guid.NewGuid().ToString("N");
+    private readonly string _platformPassword = Guid.NewGuid().ToString("N");
     private readonly PostgreSqlContainer _container;
     private ApiFactory? _api;
 
@@ -40,6 +41,7 @@ public sealed class PostgresFixture : IAsyncLifetime
             .WithPassword(Guid.NewGuid().ToString("N"))
             .WithEnvironment("HOS_MIGRATOR_PASSWORD", _migratorPassword)
             .WithEnvironment("HOS_APP_PASSWORD", _appPassword)
+            .WithEnvironment("HOS_PLATFORM_PASSWORD", _platformPassword)
             .WithResourceMapping(FilePath.Of(script), DirectoryPath.Of("/docker-entrypoint-initdb.d/"))
             .Build();
     }
@@ -52,6 +54,9 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     /// <summary>Application role <c>hos_app</c>, the role the API uses.</summary>
     public string AppConnectionString => ConnectionStringFor(DatabaseRoles.App, _appPassword);
+
+    /// <summary>Platform role <c>hos_platform</c> (BYPASSRLS; rights only on the outbox tables).</summary>
+    public string PlatformConnectionString => ConnectionStringFor(DatabaseRoles.Platform, _platformPassword);
 
     /// <summary>The shared in-process API, already started and migrated.</summary>
     public ApiFactory Api => _api ?? throw new InvalidOperationException("The fixture is not initialised.");

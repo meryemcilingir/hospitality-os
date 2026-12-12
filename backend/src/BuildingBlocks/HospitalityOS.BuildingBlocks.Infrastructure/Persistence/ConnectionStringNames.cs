@@ -14,4 +14,10 @@ public static class ConnectionStringNames
     /// step (at startup when <c>Database:MigrateOnStartup</c> is true, i.e. in development and tests); never by requests.
     /// </summary>
     public const string Migrations = "Migrations";
+
+    /// <summary>
+    /// Platform role <c>hos_platform</c>: NOSUPERUSER, BYPASSRLS, owns nothing, only the rights migrations grant (the
+    /// outbox tables). Used by platform infrastructure only: the outbox processor and the failed-events administration.
+    /// </summary>
+    public const string Platform = "Platform";
 }

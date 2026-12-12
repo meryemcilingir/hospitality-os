@@ -13,6 +13,7 @@ services:
       # Read by deploy/postgres/init/01-roles.sh (hos_migrator, hos_app).
       HOS_MIGRATOR_PASSWORD: ${HOS_MIGRATOR_PASSWORD:?Set HOS_MIGRATOR_PASSWORD in .env}
       HOS_APP_PASSWORD: ${HOS_APP_PASSWORD:?Set HOS_APP_PASSWORD in .env}
+      HOS_PLATFORM_PASSWORD: ${HOS_PLATFORM_PASSWORD:?Set HOS_PLATFORM_PASSWORD in .env}
     volumes:
       # PostgreSQL 18+ images keep data under /var/lib/postgresql/<major>/docker; mount the parent.
       - postgres-data:/var/lib/postgresql
@@ -38,6 +39,9 @@ services:
       # GSS Encryption Mode=Disable: no Kerberos; avoids Npgsql probing for libgssapi (absent on Alpine).
       ConnectionStrings__Database: >-
         Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_app;Password=${HOS_APP_PASSWORD};GSS Encryption Mode=Disable
+      # Platform role hos_platform (BYPASSRLS, outbox tables only): the outbox processor and the failed-events admin.
+      ConnectionStrings__Platform: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_platform;Password=${HOS_PLATFORM_PASSWORD:?Set HOS_PLATFORM_PASSWORD in .env};GSS Encryption Mode=Disable
       # Access-token signing key (base64, >= 32 bytes); the API does not start without it.
       Auth__Jwt__SigningKey: ${HOS_JWT_SIGNING_KEY:?Set HOS_JWT_SIGNING_KEY in .env}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889

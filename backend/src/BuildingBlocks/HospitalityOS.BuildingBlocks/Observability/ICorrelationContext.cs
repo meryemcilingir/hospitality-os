@@ -7,12 +7,19 @@ namespace HospitalityOS.BuildingBlocks.Observability;
 public interface ICorrelationContext
 {
     string? CorrelationId { get; }
+
+    /// <summary>The event (or command) that directly caused the current work; set when handling an integration event.</summary>
+    Guid? CausationId { get; }
 }
 
 /// <summary>Scoped <see cref="ICorrelationContext"/>; set once by infrastructure (correlation middleware, consumer).</summary>
 public sealed class CorrelationContext : ICorrelationContext
 {
     public string? CorrelationId { get; private set; }
+
+    public Guid? CausationId { get; private set; }
+
+    public void SetCausation(Guid causationId) => CausationId = causationId;
 
     public void Set(string correlationId)
     {

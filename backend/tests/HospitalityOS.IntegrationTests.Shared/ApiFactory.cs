@@ -23,6 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly string? _appConnectionString;
     private readonly Action<IServiceCollection>? _configureServices;
     private readonly Action<IWebHostBuilder>? _configureWebHost;
+    private readonly IReadOnlyDictionary<string, string>? _settings;
     private readonly string _signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(JwtOptions.MinimumKeyBytes));
 
     /// <param name="database">The run's database.</param>
@@ -30,13 +31,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <param name="appConnectionString">Overrides the <c>hos_app</c> connection string (e.g. pool size).</param>
     /// <param name="configureServices">Extra test services (handlers, endpoints).</param>
     /// <param name="configureWebHost">Extra host configuration (e.g. a startup filter mapping test endpoints).</param>
+    /// <param name="settings">Extra configuration values (e.g. <c>Messaging:Outbox:Enabled</c>).</param>
     public ApiFactory(
         PostgresFixture database,
         bool migrateOnStartup = false,
         string? appConnectionString = null,
         Action<IServiceCollection>? configureServices = null,
-        Action<IWebHostBuilder>? configureWebHost = null)
+        Action<IWebHostBuilder>? configureWebHost = null,
+        IReadOnlyDictionary<string, string>? settings = null)
     {
+        _settings = settings;
         _database = database;
         _migrateOnStartup = migrateOnStartup;
         _appConnectionString = appConnectionString;
@@ -67,7 +71,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting($"ConnectionStrings:{ConnectionStringNames.Database}", _appConnectionString ?? _database.AppConnectionString);
         builder.UseSetting($"ConnectionStrings:{ConnectionStringNames.Migrations}", _database.MigratorConnectionString);
         builder.UseSetting(DatabaseMigrator.MigrateOnStartupKey, _migrateOnStartup ? "true" : "false");
+        builder.UseSetting($"ConnectionStrings:{ConnectionStringNames.Platform}", _database.PlatformConnectionString);
         builder.UseSetting($"{JwtOptions.SectionName}:SigningKey", _signingKey);
+        foreach (var (key, value) in _settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(key, value);
+        }
 
         if (_configureServices is { } configureServices)
         {
