@@ -91,7 +91,7 @@ internal sealed partial class LoginHandler(
         var (tenant, property) = access.DefaultSelection();
         var userSession = UserSession.Start(user.Id, tenant, property, clock);
         db.Sessions.Add(userSession);
-        var signedIn = issuer.Continue(user, userSession, access);
+        var signedIn = await issuer.ContinueAsync(user, userSession, access, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         LogSignedIn(logger, user.Id.Value, userSession.Id);

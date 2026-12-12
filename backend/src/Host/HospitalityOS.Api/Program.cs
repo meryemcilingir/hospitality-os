@@ -3,6 +3,7 @@
 // (docs/01-architecture/modules.md §3).
 using HospitalityOS.Api.Health;
 using HospitalityOS.Api.Observability;
+using HospitalityOS.Api.OpenApi;
 using HospitalityOS.Api.Realtime;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
@@ -45,6 +46,8 @@ try
     builder.Services.AddHospitalityAuthorization();
     // SignalR OperationsHub and IRealtimeNotifier (task 0.11): groups from server-side claims only (T3).
     builder.Services.AddRealtime();
+    // OpenAPI document: the contract the frontend client is generated from (task 0.12a, Q5).
+    builder.Services.AddApiContract();
 
     builder.Services
         .AddPlatformModule()
@@ -74,6 +77,7 @@ try
     app.MapIdentityEndpoints();
     app.MapPropertySetupEndpoints();
     app.MapRealtimeHubs();
+    app.MapApiContract(app.Configuration);
 
     // Every endpoint declares exactly one permission or an explicit exemption; otherwise the API does not start.
     app.VerifyEndpointPermissions();

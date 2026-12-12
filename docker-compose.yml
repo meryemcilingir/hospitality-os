@@ -1,5 +1,5 @@
 # HospitalityOS — local stack. Usage: copy .env.example to .env, then `docker compose up`.
-# Frontend containers (staff, guest) are added in task 0.12. Host port mappings live in docker-compose.override.yml.
+# Staff app since task 0.12a (guest app follows in phase 3). Host port mappings live in docker-compose.override.yml.
 name: hospitality-os
 
 services:
@@ -63,6 +63,21 @@ services:
       # OTLP ingestion requires the key the API sends in OTEL_EXPORTER_OTLP_HEADERS.
       DASHBOARD__OTLP__AUTHMODE: ApiKey
       DASHBOARD__OTLP__PRIMARYAPIKEY: ${OTLP_API_KEY:?Set OTLP_API_KEY in .env}
+    restart: unless-stopped
+
+  staff:
+    build:
+      context: ./frontend
+      dockerfile: ../deploy/web.Dockerfile
+      additional_contexts:
+        deploy: ./deploy
+      args:
+        APP: staff
+    image: hospitality-os/staff:local
+    # nginx serves the Angular build and proxies /api and /hubs to the API on the same origin (deploy/nginx/staff.conf).
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

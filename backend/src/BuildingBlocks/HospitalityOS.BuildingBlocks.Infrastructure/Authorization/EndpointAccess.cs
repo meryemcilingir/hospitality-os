@@ -66,7 +66,8 @@ public static class EndpointAccess
 
     /// <summary>
     /// Any authenticated caller, with or without a tenant, and no permission: only for the sign-in flow (property
-    /// selection), whose handler checks memberships and role assignments itself.
+    /// selection), whose handler checks memberships and role assignments itself, and for the caller's own permission
+    /// set (<c>GET /api/me/permissions</c>).
     /// </summary>
     public static TBuilder RequireAuthenticatedWithoutPermission<TBuilder>(this TBuilder builder, string reason)
         where TBuilder : IEndpointConventionBuilder

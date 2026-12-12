@@ -65,7 +65,7 @@ internal sealed class SelectPropertyHandler(IdentityDbContext db, DbSession sess
         }
 
         userSession.Select(tenant, property);
-        var response = issuer.Describe(user, userSession, access);
+        var response = await issuer.DescribeAsync(user, userSession, access, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return response;
     }

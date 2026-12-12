@@ -20,6 +20,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0012](0012-database-roles-for-rls.md) | Separate database roles for migrations and the application, forced RLS | Accepted |
 | [0013](0013-tenantless-sign-in-flow.md) | Tenant-less sign-in flow with user-owned rows under RLS | Accepted |
 | [0014](0014-maintenance-jobs-on-platform-role.md) | Scheduled maintenance runs as the platform role, partitions through a definer function | Accepted |
+| [0015](0015-angular-material-instead-of-primeng.md) | Angular Material + CDK instead of PrimeNG (PrimeNG 22 licence change) | Accepted |
 
 ## Template
 

@@ -20,8 +20,9 @@ public sealed class SecurityDefinerFunctionTests(PostgresFixture database)
         var definers = await SecurityDefinerCatalog.DefinerFunctionsAsync(connection, null, Token);
         var violations = await SecurityDefinerCatalog.FindViolationsAsync(connection, null, Token);
 
-        // Not vacuous: the audit partition function is a definer function and is covered.
+        // Not vacuous: the audit partition function and the tenant directory (ADR-0013 §9) are definer functions and are covered.
         Assert.Contains("audit.create_monthly_partition(month_start date)", definers);
+        Assert.Contains("platform.directory_names(tenant_ids uuid[], all_properties_of uuid[], property_ids uuid[])", definers);
         Assert.Empty(violations);
     }
 

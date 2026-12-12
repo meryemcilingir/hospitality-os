@@ -5,3 +5,6 @@
 /.nx/workspace-data
 package-lock.json
 .angular
+# API contract (written by the backend) and the client generated from it (ng-openapi-gen): never formatted by hand.
+/libs/shared/api-client/src/lib/generated
+/libs/shared/api-client/openapi.json

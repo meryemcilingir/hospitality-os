@@ -21,6 +21,11 @@
     <!-- Transitive pin (Microsoft.IdentityModel.Tokens 8.x brings 10.0.2, advisory GHSA-jhxf-6qff-p2jg). -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
+  <ItemGroup Label="API contract">
+    <!-- OpenAPI document from the Minimal API endpoints (conventions.md: the contract for the generated frontend client,
+         task 0.12a). Same patch as the shared framework. -->
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+  </ItemGroup>
   <ItemGroup Label="Persistence">
     <!-- 10.x line on purpose: matches EF Core 10 / Npgsql.EntityFrameworkCore.PostgreSQL 10 (net10.0, LTS). 11.x targets net11.0. -->
     <PackageVersion Include="Npgsql" Version="10.0.4" />

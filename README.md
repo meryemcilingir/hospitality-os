@@ -37,13 +37,14 @@ curl http://localhost:8080/health/ready
 
 | Service | URL |
 |---|---|
+| Staff app | http://localhost:4200 — run `./scripts/seed-dev.sh` once, then sign in as `reception@aurora.test` / `Aurora-Demo-2026!` (local seed) |
 | API | http://localhost:8080 (`/health/live`, `/health/ready`) |
 | Aspire Dashboard (logs, traces, metrics) | http://localhost:18888 — log in with `DASHBOARD_BROWSER_TOKEN` from `.env` |
 | PostgreSQL | localhost:5432 — the API connects as `hos_app` (no superuser, row-level security enforced), migrations as `hos_migrator` ([ADR-0012](docs/adr/0012-database-roles-for-rls.md)) |
 
 Database roles are created on the first start of an empty volume. If you ran the stack before task 0.6, recreate it once with `docker compose down -v` (deletes local data).
 
-The staff and guest apps join the compose stack in task 0.12. Until then, build them from source:
+Build and test from source:
 
 ```bash
 cd backend && dotnet build && dotnet test   # integration tests need Docker (Testcontainers)

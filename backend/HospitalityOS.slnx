@@ -21,6 +21,7 @@
     <Project Path="src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup/HospitalityOS.Modules.PropertySetup.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/HospitalityOS.Api.Tests/HospitalityOS.Api.Tests.csproj" />
     <Project Path="tests/HospitalityOS.ArchitectureTests/HospitalityOS.ArchitectureTests.csproj" />
     <Project Path="tests/HospitalityOS.BuildingBlocks.IntegrationTests/HospitalityOS.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/HospitalityOS.BuildingBlocks.Tests/HospitalityOS.BuildingBlocks.Tests.csproj" />

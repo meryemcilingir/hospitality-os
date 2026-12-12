@@ -72,7 +72,7 @@ internal sealed partial class RefreshSessionHandler(
             userSession.Select(access.Allows(tenant, null) ? tenant : null, null);
         }
 
-        var signedIn = issuer.Continue(user, userSession, access);
+        var signedIn = await issuer.ContinueAsync(user, userSession, access, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return SessionOutcome<SignedIn>.Accepted(signedIn);
     }

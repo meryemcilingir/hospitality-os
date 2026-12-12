@@ -19,9 +19,9 @@ Nx monorepo under `frontend/`, Angular latest stable.
 ```
 libs/
 ├── shared/
-│   ├── ui/                 design system components (wrapping PrimeNG — Q2)
+│   ├── ui/                 design system: Angular Material re-exports and theme (ADR-0015), shared components
 │   ├── design-tokens/      CSS variables, themes (light/dark), tenant accent colour; Tailwind config (Q3)
-│   ├── api-client/         generated from backend OpenAPI (Q5) — never hand-edited
+│   ├── api-client/         generated from backend OpenAPI by ng-openapi-gen (Q5) — never hand-edited
 │   ├── realtime/           SignalR connection service, stream stores, resync logic
 │   ├── auth/               token storage, refresh, interceptors, guards, permission directive
 │   ├── i18n/               translation loading (Transloco — Q6), locale/RTL handling, formatters
@@ -36,6 +36,26 @@ libs/
     ├── shell/
     └── feature-home/ feature-room-service/ feature-requests/ feature-concierge/ feature-bill/ feature-preferences/
 ```
+
+**Current state (task 0.12a):** `shared/api-client` (data-access), `shared/auth` (data-access: `AuthStore`,
+interceptors, guards, `*hosHasPermission`), `shared/realtime` (data-access: `RealtimeConnection`), `shared/i18n` (util:
+Transloco setup, `LanguageService`), `shared/ui` (ui), `shared/util` (util: ProblemDetails helpers,
+`ConnectionStatus`) and `staff/shell` (feature: routes, login, property picker, layout, empty dashboard). `design-tokens`
+follows with 0.12b. Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
+the initial bundle (e.g. SignalR loads with the first lazy route that needs it). Libs are not buildable; their unit
+tests run Angular's `@angular/build:unit-test` builder with the staff app's build options
+(`buildTarget: staff:build:development`) and the lib's own `tsconfig.spec.json`, so only the lib's specs run.
+
+**API client (Q5):** the backend serves its OpenAPI document (`Microsoft.AspNetCore.OpenApi`); the backend test
+`ApiContractTests` compares it with the committed `libs/shared/api-client/openapi.json`, and `npm run api:generate`
+turns that file into one function per operation (`src/lib/generated`, committed, CI fails on a stale copy). Code calls
+`inject(Api).invoke(login, { body })`; stores own the resulting signal state.
+
+**Session in the browser (ADR-0013):** the access token lives only in `AuthStore` (memory); the refresh token only in
+the httpOnly cookie on `/api/sessions/current`. The store refreshes one minute before expiry, the interceptor refreshes
+once on a 401 and retries the request (concurrent 401s share one refresh, because reuse of a refresh token revokes the
+session), and at startup a refresh restores the session after a reload. Everything is same-origin: the dev server
+proxies `/api` and `/hubs`, the staff container's nginx does the same.
 
 Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:guest` cannot import `scope:staff`; `type:feature` → `type:data-access|ui|util`; `type:ui` imports only `type:ui|util`.
 
@@ -64,6 +84,13 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
 
 ## 6. Design system
 
+- Component library: **Angular Material + CDK** (ADR-0015), imported only through `@hos/shared/ui` (lint rule).
+- **Theming only through the Material 3 token system:** the Sass theme API (`mat.theme`, `mat.theme-overrides`,
+  per-component `*-overrides` mixins) and the `--mat-sys-*` CSS variables. Our design tokens (0.12b) are CSS variables
+  that feed those. **No `::ng-deep`, no `ViewEncapsulation.None` to restyle Material, no selectors on Material's
+  internal classes or DOM (`.mat-mdc-*`, `.mdc-*`).** If tokens cannot express a need, build our own component in
+  `libs/shared/ui` (with CDK). Tailwind handles layout around components, never their inside.
+- Until 0.12b the theme is neutral (system fonts, greyscale primary, light only).
 - Tokens: colour (semantic: `--color-status-dirty`, `--color-status-ooo`…), spacing, radius, typography, elevation, motion.
 - Room status colours are consistent everywhere (board, lists, badges) and never the only signal (icons + text for accessibility).
 - Dark mode from day one (kitchen and night shift use).

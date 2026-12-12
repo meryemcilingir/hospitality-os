@@ -1,0 +1,52 @@
+// Angular Material theme (ADR-0015). Neutral on purpose until the design tokens of task 0.12b: system font stack,
+// greyscale primary, light only. Material reads everything from `--mat-sys-*` CSS variables, which the design tokens
+// will set (light/dark, tenant accent) without rebuilding components.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$azure-palette,
+      ),
+      typography: (
+        plain-family: (
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif,
+        ),
+        brand-family: (
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif,
+        ),
+      ),
+      density: 0,
+    )
+  );
+
+  // Greyscale placeholder for the primary role; 0.12b replaces it with the design tokens.
+  @include mat.theme-overrides(
+    (
+      primary: #27272a,
+      on-primary: #ffffff,
+      primary-container: #e4e4e7,
+      on-primary-container: #18181b,
+      surface-tint: #27272a,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}

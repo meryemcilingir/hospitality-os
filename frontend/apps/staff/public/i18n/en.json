@@ -1,0 +1,46 @@
+{
+  "login": {
+    "subtitle": "Sign in to your hotel workspace.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "required": "Required",
+    "emailInvalid": "Enter a valid email address",
+    "errors": {
+      "auth.invalid_credentials": "Email or password is incorrect.",
+      "auth.no_active_membership": "Your account has no active hotel access. Ask your manager.",
+      "generic": "Sign-in failed. Please try again."
+    }
+  },
+  "selectProperty": {
+    "title": "Choose a property",
+    "subtitle": "Welcome, {{ name }}. Where are you working today?",
+    "organisation": "All properties (organisation)",
+    "current": "current",
+    "noProperties": "No property available.",
+    "nothing": "You have no hotel to work in yet.",
+    "error": "That property is no longer available to you. Choose again or sign in again."
+  },
+  "shell": {
+    "switchProperty": "Switch property",
+    "logout": "Sign out"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "greeting": "Hello, {{ name }}.",
+    "empty": {
+      "title": "Nothing here yet",
+      "description": "Arrivals, departures and room status will appear here once the front desk modules are built (phase 1)."
+    },
+    "permissions": "{{ count }} permissions in this context",
+    "timelineHint": "The live operations timeline arrives in phase 2."
+  },
+  "ui": {
+    "connection": {
+      "connected": "Live",
+      "connecting": "Connecting…",
+      "reconnecting": "Reconnecting…",
+      "disconnected": "Offline"
+    }
+  }
+}

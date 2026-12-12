@@ -16,5 +16,9 @@ internal static class LoginEndpoint
                 async (Login request, IDispatcher dispatcher, HttpContext http, CancellationToken cancellationToken) =>
                     SessionHttp.SignedIn(http, await dispatcher.SendAsync(request, cancellationToken), clearCookieOnRejection: false))
             .WithName("Login")
+            .Produces<SessionResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .AllowAnonymousWithoutPermission(SessionHttp.ExemptionReason);
 }

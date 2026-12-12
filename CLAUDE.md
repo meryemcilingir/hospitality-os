@@ -36,11 +36,11 @@ Do not change, replace or add to this list without an ADR approved by the owner.
 | Mapping | Mapperly (source generator) or hand-written mapping |
 | AI | Provider abstraction: `GeminiAiProvider` + deterministic `SimulatedAiProvider` |
 | Frontend | Angular (latest stable; standalone, signals, zoneless, new control flow), Nx monorepo |
-| UI components | PrimeNG with a custom theme, wrapped by `libs/shared/ui` |
+| UI components | Angular Material + CDK (ADR-0015), wrapped by `libs/shared/ui`; themed only through Material 3 tokens (Sass theme API + `--mat-sys-*` CSS variables), no `::ng-deep` |
 | Styling | Tailwind CSS for layout/utilities + CSS variables for design tokens (dark mode, tenant accent) |
 | Frontend state | NgRx SignalStore for feature stores; plain signals for local component state |
 | Frontend i18n | Transloco (runtime language switch, lazy-loaded translations) |
-| API client | Generated from OpenAPI — ng-openapi-gen or Orval, decided by a Phase 0 spike (Q5) |
+| API client | Generated from OpenAPI with ng-openapi-gen (Q5, task 0.12a); contract `frontend/libs/shared/api-client/openapi.json` checked by a backend test |
 | Testing | xUnit, Testcontainers (real PostgreSQL), NetArchTest, Vitest (frontend unit, via Angular's unit-test builder), Playwright |
 | Observability | Serilog + OpenTelemetry; .NET Aspire Dashboard (standalone container) as local dev UI |
 | Delivery | Docker Compose, GitHub Actions |
@@ -148,10 +148,13 @@ Backend (run in `backend/`):
 Frontend (run in `frontend/`):
 - `npm ci` — install
 - `npx nx run-many -t lint test build` — lint, unit test (Vitest) and build all apps
-- `npx nx e2e staff-e2e` — Playwright (needs `npx playwright install chromium` once)
+- `npx nx e2e staff-e2e` — Playwright against the compose stack at http://localhost:4200 (needs `npx playwright install chromium` once; the global setup loads the dev seed; `HOS_E2E_DEV_SERVER=1` uses the dev server instead)
+- `npx nx serve staff` — dev server on :4200, proxies `/api` and `/hubs` to the API on :8080
+- `npm run api:generate` — regenerate the API client after `openapi.json` changed (`HOS_UPDATE_OPENAPI=1 dotnet test --project tests/HospitalityOS.Api.Tests` in `backend/` rewrites it; CI fails when either is stale)
 
 Stack (run in repo root; needs `.env`, copied from `.env.example`):
-- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`); staff/guest apps join in task 0.12, seed data later. DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.8 (role `hos_platform`), run `docker compose down -v` first
+- `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`), staff app behind nginx (`:4200`, task 0.12a); the guest app joins in phase 3 DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.8 (role `hos_platform`), run `docker compose down -v` first
+- `./scripts/seed-dev.sh` (or `scripts/seed-dev.ps1`) — idempotent dev seed: tenant "Aurora Hotels", two properties, `reception@aurora.test` and `owner@aurora.test` (password `Aurora-Demo-2026!`, local only)
 - `docker compose down` — stop (`-v` also deletes the database volume)
 - `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (role `hos_app`), `ConnectionStrings__Platform` (role `hos_platform`), `Auth__Jwt__SigningKey` (base64, ≥ 32 bytes) and, in Development, `ConnectionStrings__Migrations` (role `hos_migrator`; migrations run at startup) — env vars or user-secrets, see `.env.example` — and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
 

@@ -21,7 +21,7 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
     }
 
     [Fact]
-    public void Only_infrastructure_probes_the_sign_in_flow_and_the_realtime_hub_are_exempt()
+    public void Only_infrastructure_probes_the_sign_in_flow_own_permissions_and_the_realtime_hub_are_exempt()
     {
         var exempt = Endpoints()
             .Where(endpoint => endpoint.Metadata.GetMetadata<PermissionExemptionMetadata>() is not null)
@@ -35,6 +35,7 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
                 "ANY /hubs/ops",
                 "ANY /hubs/ops/negotiate",
                 "DELETE /api/sessions/current",
+                "GET /api/me/permissions",
                 "POST /api/sessions/",
                 "POST /api/sessions/current/refresh",
                 "POST /api/sessions/current/select-property",

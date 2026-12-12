@@ -14,6 +14,10 @@ services:
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
 
+  staff:
+    ports:
+      - "127.0.0.1:${STAFF_HOST_PORT:-4200}:8080"
+
   aspire-dashboard:
     ports:
       - "127.0.0.1:${DASHBOARD_HOST_PORT:-18888}:18888" # UI
