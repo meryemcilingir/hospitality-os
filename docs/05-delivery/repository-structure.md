@@ -55,6 +55,7 @@ hospitality-os/
 │   │       └── Simulation/
 │   └── tests/
 │       ├── HospitalityOS.BuildingBlocks.Tests/      unit tests for Result, Money, IClock
+│       ├── HospitalityOS.BuildingBlocks.IntegrationTests/  idempotency (E5) and audit against PostgreSQL, probe schema
 │       ├── HospitalityOS.ArchitectureTests/         NetArchTest rules; references the host, discovers modules by name
 │       ├── HospitalityOS.Testing/                   shared test helpers without infrastructure (FakeClock, …)
 │       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, ApiFactory, test tokens/endpoints, tenant + user seeding (namespace HospitalityOS.IntegrationTests)

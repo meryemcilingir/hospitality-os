@@ -42,7 +42,7 @@
 - Every response carries `X-Correlation-Id` (taken from the request when it is a safe value of ≤ 64 characters, otherwise generated).
 - Pagination: cursor-based for feeds (timeline), page/size for admin lists.
 - Versioning: URL prefix `/api/v1` reserved; breaking changes avoided in v0.x by additive design.
-- `Idempotency-Key` required on: create reservation, walk-in, check-in, check-out, post charge, record payment, reverse entry, place order, confirm tool invocation.
+- `Idempotency-Key` required on: create reservation, walk-in, check-in, check-out, post charge, record payment, reverse entry, place order, confirm tool invocation. Their commands implement `IIdempotentCommand`. Same key + same body → the stored response with `Idempotent-Replayed: true`; same key + other body → 422 `idempotency.key_reused`; still running → 409 `idempotency.request_in_progress`; missing → 400 `idempotency.key_required` (rule E5).
 - OpenAPI generated from endpoints; it is the contract for the generated frontend client.
 
 ## 4. Frontend
