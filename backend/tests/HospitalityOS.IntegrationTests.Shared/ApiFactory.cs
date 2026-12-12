@@ -73,6 +73,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting(DatabaseMigrator.MigrateOnStartupKey, _migrateOnStartup ? "true" : "false");
         builder.UseSetting($"ConnectionStrings:{ConnectionStringNames.Platform}", _database.PlatformConnectionString);
         builder.UseSetting($"{JwtOptions.SectionName}:SigningKey", _signingKey);
+
+        // Maintenance deletes rows by time and creates partitions; tests run it explicitly (settings can turn it on).
+        builder.UseSetting("Maintenance:Enabled", "false");
         foreach (var (key, value) in _settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(key, value);

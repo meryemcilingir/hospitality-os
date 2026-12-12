@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Scheduled maintenance (task 0.11b, Q9, ADR-0014): `BackgroundService` + `PeriodicTimer` as `hos_platform` creating audit partitions for the current and next 3 months, deleting expired idempotency records and outbox rows processed more than 7 days ago; settings under `Maintenance`.
+- ADR-0014; Q9 resolved.
+
+### Changed
+- `audit.create_monthly_partition` is `SECURITY DEFINER` and executable by `hos_platform`; `hos_platform` may delete expired idempotency records and processed outbox rows.
+- realtime.md: realtime catch-up uses the Ops Timeline's own sequence, not the per-module outbox sequence.
+
+### Added
 - Realtime skeleton (task 0.11, rule T3): SignalR `OperationsHub` at `/hubs/ops` (server → client only) with groups derived from token claims and resolved permissions (user, property/timeline, board); `IRealtimeNotifier` addressing only the sender's own tenant and property; access token via `access_token` on `/hubs/*`.
 - `TenantClaims` shared by the tenant middleware and the hub; `ScopePrincipal` for scopes without their own HTTP request.
 - Realtime isolation tests with real `HubConnection`s (`Microsoft.AspNetCore.SignalR.Client`, test only).

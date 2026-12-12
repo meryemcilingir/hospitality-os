@@ -34,10 +34,13 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.9 | ☑ Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests (dispatcher idempotency behaviour, moved from 0.4b); audit interceptor writes before/after for `[Audited]` entities |
 | 0.10 | ☑ Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | ☑ Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
+| 0.11b | ☑ Scheduled maintenance | `BackgroundService` + `PeriodicTimer` (Q9): audit partitions for the current + ≥ 3 next months, deletion of expired idempotency records and of outbox rows processed > 7 days ago; role decided in ADR-0014; month boundary tested with a fake clock (owner, 2026-12-12) |
 | 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
 **Follow-up to 0.6 (owner, 2026-12-12):** a missing tenant context is refused at the HTTP edge — 401 without credentials, 403 `tenant.context_missing` when authenticated without a valid `tid`/`pid`; tenant-less database access inside the code stays a 500.
+
+**Note for 0.11b and the Phase 0 decisions (owner, 2026-12-12):** approved — JwtBearer and the test-only SignalR client packages; the own-rows policy for reads only; idempotency inside the transaction; the `idempotency` schema; outbox `sequence` per table (the Ops Timeline will number its own entries for client catch-up). Scheduled maintenance runs as `hos_platform` (ADR-0014). Deferred to the phases that need them: permission cache (with the tenant-prefixed cache, T5), outbox Dismiss (audited) with the platform admin app (6.2), realtime department groups with Housekeeping/Maintenance (2.1–2.4) and stay groups with the guest hub (3.1–3.3).
 
 **Note for 0.11 (2026-12-12):** `OperationsHub` with user, property (`timeline.view`) and board (`hk.board.view`) groups; department/stay groups and the `UserAccessChanged` disconnect come with the modules that need them. Test-only dependency `Microsoft.AspNetCore.SignalR.Client` (the "two HubConnections" test of realtime.md §8). The isolation suite now also calls the hub endpoints (methods unspecified → GET and POST).
 
@@ -86,7 +89,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 2.6 | Ops Timeline (basic) | Projection + live feed for `TL` events; human-readable summaries in EN/TR |
 | 2.7 | Notifications (basic) | In-app notifications for assignments and conflicts; bell + panel |
 | 2.8 | Realtime resync | Reconnect → stores resync; test drops connection, publishes events, verifies state |
-| 2.9 | Demo sandboxes | Clone template + sibling in < 2 s (measured); TTL + cleanup; IP and global limits; T6 tests |
+| 2.9 | Demo sandboxes | Clone template + sibling in < 2 s (measured); TTL + cleanup; IP and global limits; T6 tests; rate limiting of login and refresh; audit entries for tenant-less security events (login, impersonation, export) (added by owner, 2026-12-12) |
 | 2.10 | Demo auth & shell | Role switch issues real JWTs (ADR-0007); demo shell with role bar, multi-panel (presets: "Check-out → housekeeping", "Out-of-order conflict"), guided tour, expiry banner/reset |
 | 2.11 | Isolation playground | Cross-tenant attempt UI, RLS diagnostic (demo-only), CI badge with endpoint count |
 | 2.12 | Polish pass | Empty/loading/error states, dark mode check, accessibility check (axe) on key screens, TR translations complete |

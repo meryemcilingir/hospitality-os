@@ -19,6 +19,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0011](0011-fsl-license.md) | Source-available licence (FSL-1.1-ALv2) | Accepted |
 | [0012](0012-database-roles-for-rls.md) | Separate database roles for migrations and the application, forced RLS | Accepted |
 | [0013](0013-tenantless-sign-in-flow.md) | Tenant-less sign-in flow with user-owned rows under RLS | Accepted |
+| [0014](0014-maintenance-jobs-on-platform-role.md) | Scheduled maintenance runs as the platform role, partitions through a definer function | Accepted |
 
 ## Template
 

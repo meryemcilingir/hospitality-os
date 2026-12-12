@@ -126,8 +126,9 @@ Platform-level jobs (sandbox cleanup, outbox polling across tenants) use a separ
 **Current state (task 0.8):** `hos_platform` is created by the init script (`NOSUPERUSER BYPASSRLS`, no ownership, no
 default privileges, `CONNECT` only); `CreateOutbox(schema)` grants it `USAGE` on the schema and `SELECT, UPDATE` on that
 outbox table — nothing else (tested: no access to platform, identity, audit or idempotency tables, no DDL). Its
-connection string `ConnectionStrings:Platform` is used only by the outbox processor, the failed-events administration
-and the outbox health check.
+connection string `ConnectionStrings:Platform` is used only by the outbox processor, the failed-events administration,
+the outbox health check and, since 0.11b, the maintenance service (ADR-0014: `DELETE` on outbox tables, `SELECT,
+DELETE` on idempotency records, `EXECUTE` on the audit partition function — still no DDL and no business tables).
 
 ## 5. Property-level authorization within a tenant
 

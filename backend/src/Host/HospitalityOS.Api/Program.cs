@@ -8,6 +8,7 @@ using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Infrastructure.Idempotency;
+using HospitalityOS.BuildingBlocks.Infrastructure.Maintenance;
 using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Infrastructure.Security;
@@ -33,6 +34,9 @@ try
     builder.Services.AddPersistence(builder.Configuration);
     // Outbox/inbox (ADR-0003): publisher, processor (role hos_platform reads, hos_app handles), consumers per module.
     builder.Services.AddMessaging(builder.Configuration);
+    // Scheduled maintenance as hos_platform (task 0.11b, ADR-0014): audit partitions ahead, expired idempotency
+    // records, processed outbox rows.
+    builder.Services.AddMaintenance(builder.Configuration);
     builder.Services.AddHealthProbes();
     // Staff access tokens (JWT, issued by Identity); fails at startup without a signing key of at least 256 bits.
     builder.Services.AddJwtAuthentication(builder.Configuration);

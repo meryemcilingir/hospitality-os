@@ -50,13 +50,18 @@ Group names: `BuildingBlocks.Realtime.RealtimeGroups`.
   "data": { "roomId": "…", "state": "Clean" }
 }
 ```
-`sequence` comes from the outbox sequence of the triggering event — monotonic per module outbox (task 0.8), so ordering and catch-up are per module stream. It orders messages and enables incremental catch-up; it is **not** used to detect gaps within a stream — gaps are handled by resyncing on reconnect.
+`sequence` is **not** the outbox sequence: outbox sequences are monotonic per module outbox only (task 0.8, owner
+decision 2026-12-12). The Ops Timeline projection (Insights) assigns its **own** monotonic sequence to every entry it
+stores, and client catch-up (`afterSequence`, §5) uses that number. Messages of other streams (room board, my tasks)
+carry the sequence of their read model where one exists, otherwise none; they are always resynced by a full reload on
+reconnect. The sequence orders messages and enables incremental catch-up; it is **not** used to detect gaps within a
+stream — gaps are handled by resyncing on reconnect.
 
 ## 5. Resync protocol
 
 1. Client stores `lastSequence` per stream (board, my tasks, timeline…).
 2. On reconnect (`onreconnected`) the client calls the stream's REST endpoint (e.g. `GET /api/insights/room-board`) and replaces its state.
-3. Timeline supports `GET /api/insights/timeline?afterSequence=…` for incremental catch-up (bounded; falls back to full reload if too old).
+3. Timeline supports `GET /api/insights/timeline?afterSequence=…` for incremental catch-up with the timeline's own sequence (bounded; falls back to full reload if too old).
 4. UI shows a subtle "Reconnecting…" / "Synced" indicator — this is also visible polish in the demo.
 
 ## 6. Delivery pipeline
