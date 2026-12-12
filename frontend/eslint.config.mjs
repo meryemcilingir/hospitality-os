@@ -48,6 +48,23 @@ export default [
     },
   },
   {
+    // ADR-0015: Angular Material is reached only through libs/shared/ui (its eslint config lifts this rule).
+    files: ['**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@angular/material', '@angular/material/*'],
+              message: 'Import Material building blocks from @hos/shared/ui (ADR-0015).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.ts', '**/*.tsx', '**/*.cts', '**/*.mts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',

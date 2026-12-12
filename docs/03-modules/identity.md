@@ -25,19 +25,21 @@ Tenant-less access is decided in ADR-0013 (rule T7).
 | `Logout` | Command, tenant-less | `DELETE /api/sessions/current` | exempt (anonymous, cookie or `sid`) | T7 | v0.1 | Done (0.7) |
 | `SelectProperty` | Command, tenant-less | `POST /api/sessions/current/select-property` | exempt (authenticated, no tenant needed) | T7 | v0.1 | Done (0.7) |
 | `GetEffectivePermissions` | Query, tenant | — (used by the permission policy) | — | T1, T2 | v0.1 | Done (0.7) |
+| `GetMyPermissions` | Endpoint over `IPermissionResolver` | `GET /api/me/permissions` | exempt (authenticated, own permission set) | T1, T2 | v0.1 | Done (0.12a) |
 
 - **Login** (`{ email, password }`): unknown e-mail, wrong password, disabled or locked-out user → 401 `auth.invalid_credentials` (one answer; unknown e-mails still pay for a hash check). No active membership and not a platform admin → 403 `auth.no_active_membership`. Success → 200 `SessionResponse` + refresh cookie. The session starts in the only tenant (if exactly one) and the only property-scoped property there (if exactly one); otherwise the client calls `SelectProperty`.
 - **RefreshSession**: consumes the cookie's token with an atomic conditional update and issues the next one. Unknown/expired token or ended session → 401 `auth.invalid_refresh_token`; a consumed token → session revoked, 401 `auth.refresh_token_reused` (of parallel refreshes with one token exactly one wins). A suspended membership or removed role drops the selection to what the user still has.
 - **Logout**: revokes the session of the cookie (or of the access token's `sid`), clears the cookie, always 204.
 - **SelectProperty** (`{ tenantId, propertyId? }`): needs a live session (`sid` of the access token) → else 401 `auth.session_invalid`; an active membership → else 403 `auth.not_a_member`; for a property, an assignment covering it → else 403 `auth.property_not_assigned`. Returns a new access token; the refresh token is kept and later refreshes continue in the new context.
-- `SessionResponse`: `accessToken`, `accessTokenExpiresAt`, `user { id, email, displayName, locale, isPlatformAdmin }`, `tenantId`, `propertyId`, `roleAssignments [{ tenantId, roleCode, scopeType, scopeId }]` (only tenants with an active membership). Responses are `Cache-Control: no-store`. Permissions are not included.
+- `SessionResponse`: `accessToken`, `accessTokenExpiresAt`, `user { id, email, displayName, locale, isPlatformAdmin }`, `tenantId`, `propertyId`, `roleAssignments [{ tenantId, roleCode, scopeType, scopeId }]` (only tenants with an active membership), `tenants [{ id, name, properties [{ id, name }] }]` (since 0.12a: the selectable active tenants and properties with names, via `Platform.Contracts.ITenantDirectory`, ADR-0013 §9).
+- **GetMyPermissions** (`GET /api/me/permissions`): `{ tenantId, propertyId, permissions[] }` for the token's context, sorted; the same `IPermissionResolver` as the permission policy (platform permissions from the claim, tenant permissions under RLS). Empty without a tenant. `Cache-Control: no-store`. Responses are `Cache-Control: no-store`. Permissions are not included.
 - Rejections that must be stored (failed-login count, revocation on reuse) are returned as a successful command whose `SessionOutcome` carries the error, so the unit of work commits them (ADR-0013 §6).
 
 ## 4. Contracts exposed (`Identity.Contracts`)
 - Queries: none yet. The module implements `BuildingBlocks.Authorization.IPermissionResolver` (platform permissions from the `platform` claim; tenant permissions via `GetEffectivePermissions`, cached per request scope).
 - Commands (only for orchestrators / transactional exceptions): none yet.
 
-Sync dependencies: `Platform.Contracts` (`IPropertyRegistry`: is the active `pid` an active property of the tenant). Notifications depends on `Identity.Contracts`.
+Sync dependencies: `Platform.Contracts` (`IPropertyRegistry`: is the active `pid` an active property of the tenant; `ITenantDirectory`: names for the property picker). Notifications depends on `Identity.Contracts`.
 
 ## 5. Events
 - Published: none yet.

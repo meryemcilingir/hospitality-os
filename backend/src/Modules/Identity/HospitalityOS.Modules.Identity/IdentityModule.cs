@@ -3,6 +3,7 @@ using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.Modules.Identity.Domain.Users;
 using HospitalityOS.Modules.Identity.Features.Common;
+using HospitalityOS.Modules.Identity.Features.GetMyPermissions;
 using HospitalityOS.Modules.Identity.Features.Login;
 using HospitalityOS.Modules.Identity.Features.Logout;
 using HospitalityOS.Modules.Identity.Features.RefreshSession;
@@ -45,7 +46,7 @@ public static class IdentityModule
 
     /// <summary>
     /// Maps the module's endpoints: the session resource <c>/api/sessions</c> (login, refresh, logout, property
-    /// selection), which is exempt from permissions (ADR-0013).
+    /// selection), which is exempt from permissions (ADR-0013), and the caller's own permissions <c>/api/me/permissions</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -56,6 +57,9 @@ public static class IdentityModule
         RefreshSessionEndpoint.Map(sessions);
         LogoutEndpoint.Map(sessions);
         SelectPropertyEndpoint.Map(sessions);
+
+        var me = endpoints.MapGroup("/api/me").WithTags("Me");
+        GetMyPermissionsEndpoint.Map(me);
 
         return endpoints;
     }

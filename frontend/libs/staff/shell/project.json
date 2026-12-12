@@ -1,0 +1,19 @@
+{
+  "name": "staff-shell",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/staff/shell/src",
+  "prefix": "hos",
+  "projectType": "library",
+  "tags": ["scope:staff", "type:feature"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "libs/staff/shell/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

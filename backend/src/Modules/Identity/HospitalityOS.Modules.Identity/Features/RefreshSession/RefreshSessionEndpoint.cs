@@ -27,5 +27,7 @@ internal static class RefreshSessionEndpoint
                     return SessionHttp.SignedIn(http, result, clearCookieOnRejection: true);
                 })
             .WithName("RefreshSession")
+            .Produces<SessionResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .AllowAnonymousWithoutPermission(SessionHttp.ExemptionReason);
 }

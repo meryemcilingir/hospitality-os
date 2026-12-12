@@ -1,0 +1,8 @@
+# Build context: ./frontend
+**/node_modules
+**/dist
+**/.angular
+**/.nx
+**/test-results
+**/playwright-report
+**/*.md

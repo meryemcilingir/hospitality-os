@@ -1,1 +1,4 @@
-/* Global styles. Design tokens and Tailwind are wired in task 0.12. */
+/* Tailwind CSS (Q3) for layout and utilities. Component styling comes only from the Material theme tokens
+   (libs/shared/ui/src/styles/theme.scss, ADR-0015); utilities never restyle a component's inside. */
+@import 'tailwindcss';
+@source '../../../libs';

@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Frontend foundation, infrastructure part (task 0.12a): Nx libraries `shared/api-client`, `shared/auth`, `shared/realtime`, `shared/i18n`, `shared/ui`, `shared/util`, `staff/shell` with unit tests; staff app with login (access token in memory), refresh via the httpOnly cookie (ahead of expiry, on 401 with one shared refresh and one retry, at startup), logout, property picker, permission directive `*hosHasPermission` and route guards, Transloco EN/TR with runtime switch, SignalR connection service with automatic reconnect, restarts with backoff, resync hook and a status indicator, empty dashboard.
+- Generated API client (Q5: ng-openapi-gen) from the committed OpenAPI contract; backend test `ApiContractTests` keeps the contract current, CI fails on a stale client.
+- OpenAPI document (`Microsoft.AspNetCore.OpenApi`, `/openapi/v1.json` in Development) with bearer scheme and ProblemDetails `code`/`traceId`.
+- `GET /api/me/permissions`; tenant and property names in every session response (`Platform.Contracts.ITenantDirectory`, definer function `platform.directory_names`, ADR-0013 §9).
+- Angular Material + CDK (ADR-0015) and Tailwind CSS v4; neutral theme until task 0.12b; lint rule restricting `@angular/material` imports to `libs/shared/ui`.
+- Staff app container (`deploy/web.Dockerfile`, unprivileged nginx proxying `/api` and `/hubs`) in Docker Compose on port 4200.
+- Idempotent development seed (`scripts/seed-dev.sh`/`.ps1`, `scripts/seed/dev-seed.sql`).
+- Playwright E2E "login → property selection → empty dashboard → logout" (plus wrong password, language switch) and the `E2E` GitHub Actions workflow.
+
+### Changed
+- Q2 revised: Angular Material + CDK instead of PrimeNG, whose version 22 left the MIT licence (ADR-0015).
+- HTTP JSON numbers are strict (no numbers from strings), so the contract describes integers as integers.
+- Roadmap: task 0.12 split into 0.12a (infrastructure) and 0.12b (design).
+
+### Added
 - Catalog test over every `SECURITY DEFINER` function: fixed `search_path` (no `$user`/`public`, `pg_temp` last) and no `EXECUTE` for `PUBLIC`.
 
 ### Added

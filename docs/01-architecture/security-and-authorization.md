@@ -43,7 +43,8 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
   scope covers every property of the tenant, property scope exactly one.
 - Endpoints declare access with one of: `RequirePermission(Permissions.X)` (authenticated + tenant context, except
   `platform.*` permissions, + the permission), `AllowAnonymousWithoutPermission(reason)` (health probes, login, refresh,
-  logout), `RequireAuthenticatedWithoutPermission(reason)` (property selection). `app.VerifyEndpointPermissions()` makes
+  logout), `RequireAuthenticatedWithoutPermission(reason)` (property selection; since 0.12a also `GET /api/me/permissions`, the
+  caller's own permission set for the UI, resolved exactly like the permission policy). `app.VerifyEndpointPermissions()` makes
   the API fail at startup when an endpoint declares none, two, or a permission and an exemption; a test pins the
   exemption list.
 - Per request, `IPermissionResolver` (Identity) returns platform permissions for the `platform` claim plus the union of

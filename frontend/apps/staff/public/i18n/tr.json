@@ -1,0 +1,46 @@
+{
+  "login": {
+    "subtitle": "Otel çalışma alanınıza giriş yapın.",
+    "email": "E-posta",
+    "password": "Parola",
+    "submit": "Giriş yap",
+    "required": "Zorunlu",
+    "emailInvalid": "Geçerli bir e-posta adresi girin",
+    "errors": {
+      "auth.invalid_credentials": "E-posta veya parola hatalı.",
+      "auth.no_active_membership": "Hesabınızın etkin bir otel erişimi yok. Yöneticinize başvurun.",
+      "generic": "Giriş yapılamadı. Lütfen tekrar deneyin."
+    }
+  },
+  "selectProperty": {
+    "title": "Tesis seçin",
+    "subtitle": "Hoş geldiniz, {{ name }}. Bugün hangi tesiste çalışıyorsunuz?",
+    "organisation": "Tüm tesisler (organizasyon)",
+    "current": "geçerli",
+    "noProperties": "Kullanılabilir tesis yok.",
+    "nothing": "Henüz çalışabileceğiniz bir otel yok.",
+    "error": "Bu tesise artık erişiminiz yok. Yeniden seçin veya tekrar giriş yapın."
+  },
+  "shell": {
+    "switchProperty": "Tesis değiştir",
+    "logout": "Çıkış yap"
+  },
+  "dashboard": {
+    "title": "Pano",
+    "greeting": "Merhaba, {{ name }}.",
+    "empty": {
+      "title": "Henüz bir şey yok",
+      "description": "Ön büro modülleri geliştirildiğinde (faz 1) gelişler, ayrılışlar ve oda durumu burada görünecek."
+    },
+    "permissions": "Bu bağlamda {{ count }} yetki",
+    "timelineHint": "Canlı operasyon zaman akışı faz 2'de geliyor."
+  },
+  "ui": {
+    "connection": {
+      "connected": "Canlı",
+      "connecting": "Bağlanıyor…",
+      "reconnecting": "Yeniden bağlanıyor…",
+      "disconnected": "Çevrimdışı"
+    }
+  }
+}

@@ -48,6 +48,16 @@ exactly the hole the isolation layers exist to close.
    membership and, for a property, a covering assignment. Whether an organisation-scoped user's `pid` really is an
    active property of the tenant is checked on every request by the permission resolution, inside the tenant context
    (`Platform.Contracts.IPropertyRegistry`); a foreign `pid` grants nothing.
+9. **Names for the property picker (amendment, task 0.12a, owner 2026-12-12)**: every session response carries
+   `tenants: [{ id, name, properties: [{ id, name }] }]` — the active tenants of the user's active memberships with
+   their selectable active properties (all of them for an organisation-level role, else those of the property-level
+   roles). Identity asks `Platform.Contracts.ITenantDirectory`, which calls the migration-owned function
+   `platform.directory_names(tenant_ids, all_properties_of, property_ids)` (`SECURITY DEFINER`, fixed `search_path`,
+   `EXECUTE` for `hos_app` only). The function answers only in the verified sign-in unit of work (`app.user_id` set,
+   `app.tenant_id` not set), reads each requested tenant **inside that tenant's own context** (it sets `app.tenant_id`
+   per loop step and resets it), so forced RLS and `tenant_isolation` stay the only rule — no extra policy, also not
+   for the owner role — and returns ids and names of active entries only. The C# side refuses calls outside that unit
+   of work, and Identity passes only ids from the user's own rows.
 
 ## Consequences
 - + RLS stays the second, independent layer during sign-in: a bug in a login handler can at most read the verified
@@ -59,6 +69,8 @@ exactly the hole the isolation layers exist to close.
 - − The permission check opens one extra read-only unit of work per request (no cache yet; a role change takes effect
   with the next request).
 - − Rejections with side effects use an outcome type instead of a failed `Result`.
+- − (§9) A second definer function next to ADR-0014's; covered by the catalog test of every `SECURITY DEFINER`
+  function and by tests that it answers nothing outside the verified sign-in unit of work and leaves no tenant set.
 
 ## Alternatives considered
 - **`BYPASSRLS` role or a "platform" session for login**: login code could read every tenant's memberships; one bug

@@ -92,5 +92,11 @@ jobs:
       - name: Check formatting
         run: npx nx format:check --all
 
+      # Q5: the client is generated from libs/shared/api-client/openapi.json (kept current by the backend contract test).
+      - name: Check the generated API client is up to date
+        run: |
+          npm run api:generate
+          git diff --exit-code -- libs/shared/api-client || { echo "::error::Generated API client is stale: run 'npm run api:generate' in frontend/ and commit."; exit 1; }
+
       - name: Lint, test and build all projects
         run: npx nx run-many -t lint test build --output-style=static

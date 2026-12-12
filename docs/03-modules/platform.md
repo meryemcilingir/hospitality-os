@@ -27,6 +27,11 @@ unit of work); they call platform infrastructure services that use `hos_platform
 - Queries: `IPropertyRegistry.IsActivePropertyAsync(PropertyId)` (task 0.7) — runs in the caller's unit of work and
   tenant context, so a property of another tenant is reported as absent. Used by Identity's permission resolution to
   reject a `pid` that is not an active property of the token's tenant.
+- `ITenantDirectory.DescribeAsync(tenants, allPropertiesOf, properties)` (task 0.12a, ADR-0013 §9) — names of active
+  tenants and properties for the property picker. Only inside the verified tenant-less sign-in unit of work (throws
+  otherwise); implemented by the definer function `platform.directory_names` (migration `TenantDirectory`), which reads
+  each requested tenant in that tenant's own RLS context and answers nothing unless `app.user_id` is set and
+  `app.tenant_id` is not. `EXECUTE` for `hos_app` only.
 - Commands (only for orchestrators / transactional exceptions): none yet.
 
 Sync dependencies: None (bottom of the sync graph). Identity and PropertySetup depend on `Platform.Contracts`.
@@ -57,7 +62,9 @@ Add a migration (from `backend/`, after `dotnet tool restore`):
   connection (RLS bypassed on purpose, with a companion test proving the bypass), mapping round trip, enlisting in the
   unit of work, `SET LOCAL` through the EF interceptor outside the dispatcher (including single-row saves), fail closed
   without tenant context or transaction.
-- `tests/HospitalityOS.TenantIsolationTests` covers the platform tables in the RLS, migration and role tests.
+- `tests/HospitalityOS.TenantIsolationTests` covers the platform tables in the RLS, migration and role tests, and
+  `platform.directory_names` (`TenantDirectoryFunctionTests`: only in the verified sign-in context, only requested active
+  entries, no tenant left set; plus the catalog test of every definer function).
 - Architecture tests (`HospitalityOS.ArchitectureTests`) cover the module automatically: no dependency on other modules' internals, only `PlatformModule` is public, Contracts free of EF Core/ASP.NET Core/infrastructure, acyclic sync graph.
 
 ## 9. Open issues / decisions

@@ -20,7 +20,7 @@
             "input": "apps/staff/public"
           }
         ],
-        "styles": ["apps/staff/src/styles.css"]
+        "styles": ["libs/shared/ui/src/styles/theme.scss", "apps/staff/src/styles.css"]
       },
       "configurations": {
         "production": {
@@ -53,7 +53,8 @@
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
       "options": {
-        "port": 4200
+        "port": 4200,
+        "proxyConfig": "apps/staff/proxy.conf.json"
       },
       "configurations": {
         "production": {

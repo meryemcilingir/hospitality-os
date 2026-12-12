@@ -1,0 +1,5 @@
+{
+  "name": "@hos/shared/auth",
+  "private": true,
+  "sideEffects": false
+}

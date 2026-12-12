@@ -1,7 +1,33 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { appRoutes } from './app.routes';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import {
+  ApplicationConfig,
+  inject,
+  provideBrowserGlobalErrorListeners,
+  provideZonelessChangeDetection,
+} from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { AuthStore, authInterceptor, correlationIdInterceptor, provideAuth } from '@hos/shared/auth';
+import { provideI18n } from '@hos/shared/i18n';
+import { REALTIME_OPTIONS } from '@hos/shared/realtime';
+import { provideUi } from '@hos/shared/ui';
+import { staffShellRoutes } from '@hos/staff/shell';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideBrowserGlobalErrorListeners(), provideZonelessChangeDetection(), provideRouter(appRoutes)],
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZonelessChangeDetection(),
+    // Same origin: the API is reached through the dev proxy or the nginx container, so the refresh cookie is first-party.
+    provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor, authInterceptor])),
+    provideRouter(staffShellRoutes, withComponentInputBinding()),
+    provideI18n({ availableLanguages: ['en', 'tr'], defaultLanguage: 'en', storageKey: 'hos.staff.language' }),
+    provideUi(),
+    provideAuth(),
+    {
+      provide: REALTIME_OPTIONS,
+      useFactory: () => {
+        const auth = inject(AuthStore);
+        return { hubUrl: '/hubs/ops', accessTokenFactory: () => auth.freshAccessToken() };
+      },
+    },
+  ],
 };

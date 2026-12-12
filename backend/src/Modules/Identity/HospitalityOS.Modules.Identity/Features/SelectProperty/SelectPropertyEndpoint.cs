@@ -20,5 +20,8 @@ internal static class SelectPropertyEndpoint
                     return (await dispatcher.SendAsync(request, cancellationToken)).ToHttpResult();
                 })
             .WithName("SelectProperty")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .RequireAuthenticatedWithoutPermission(SessionHttp.ExemptionReason);
 }

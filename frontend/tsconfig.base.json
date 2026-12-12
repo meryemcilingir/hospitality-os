@@ -20,7 +20,15 @@
     "noUncheckedIndexedAccess": true,
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true,
-    "paths": {}
+    "paths": {
+      "@hos/shared/api-client": ["./libs/shared/api-client/src/index.ts"],
+      "@hos/shared/auth": ["./libs/shared/auth/src/index.ts"],
+      "@hos/shared/realtime": ["./libs/shared/realtime/src/index.ts"],
+      "@hos/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
+      "@hos/shared/ui": ["./libs/shared/ui/src/index.ts"],
+      "@hos/shared/util": ["./libs/shared/util/src/index.ts"],
+      "@hos/staff/shell": ["./libs/staff/shell/src/index.ts"]
+    }
   },
   "exclude": ["node_modules", "tmp"]
 }

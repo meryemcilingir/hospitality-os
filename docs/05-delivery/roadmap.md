@@ -18,7 +18,7 @@ Status legend: ☐ todo · ◐ in progress · ☑ done. Update this file as work
 
 ## Phase 0 — Foundations (weeks 1–4)
 
-Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questions.md`). Q5 (API client generator) is decided by a short spike during task 0.12. Task 0.4 was split into 0.4a and 0.4b by the owner on 2026-12-12; the transaction and idempotency pipeline behaviours moved from 0.4b to 0.6 and 0.9 (owner, 2026-12-12), because they are meaningless without a database.
+Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questions.md`). Q5 (API client generator) was decided by a spike in task 0.12a (ng-openapi-gen). Task 0.12 was split into 0.12a (frontend infrastructure without design) and 0.12b (design) by the owner on 2026-12-12; Q2 was revised to Angular Material + CDK (ADR-0015) because PrimeNG 22 left the MIT licence. Task 0.4 was split into 0.4a and 0.4b by the owner on 2026-12-12; the transaction and idempotency pipeline behaviours moved from 0.4b to 0.6 and 0.9 (owner, 2026-12-12), because they are meaningless without a database.
 
 | # | Task | Acceptance criteria |
 |---|---|---|
@@ -35,8 +35,11 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.10 | ☑ Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | ☑ Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
 | 0.11b | ☑ Scheduled maintenance | `BackgroundService` + `PeriodicTimer` (Q9): audit partitions for the current + ≥ 3 next months, deletion of expired idempotency records and of outbox rows processed > 7 days ago; role decided in ADR-0014; month boundary tested with a fake clock (owner, 2026-12-12) |
-| 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
+| 0.12a | ☑ Frontend foundation (infrastructure) | Q5 spike and decision; Nx libs `shared/api-client`, `auth`, `realtime`, `i18n`, `ui`, `util` and `staff/shell`; login with the access token in memory, refresh via cookie (ahead of expiry, on 401 with one retry, at startup), logout, property selection end to end with the backend; permission directive and route guards; Transloco EN/TR; SignalR service with reconnect and status indicator; Angular Material (ADR-0015) and Tailwind set up, theme neutral; staff app container in Docker Compose (moved from 0.2); Playwright "login → property selection → empty dashboard → logout" |
+| 0.12b | Frontend foundation (design) | Design tokens as CSS variables (semantic colours incl. room status, spacing, radius, typography, elevation, motion), light/dark, tenant accent; Material themed only through the Material 3 token system (Sass theme API, `--mat-sys-*`), no `::ng-deep` or overrides of Material internals (ADR-0015); visual design of the shell, login and property picker |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
+
+**Note for 0.12a (2026-12-12):** backend additions for the frontend: OpenAPI document (`Microsoft.AspNetCore.OpenApi`, served in Development, snapshot `frontend/libs/shared/api-client/openapi.json` checked by `HospitalityOS.Api.Tests`), `GET /api/me/permissions`, tenant and property names in every session response (`ITenantDirectory`, definer function `platform.directory_names`, ADR-0013 §9). Dev seed `scripts/seed/dev-seed.sql` (replaced by the template hotel of 1.1); E2E workflow `e2e.yml` runs the compose stack. Nx libraries are not buildable: their unit tests run Angular's unit-test builder with the staff app's build options. Approved new packages: Microsoft.AspNetCore.OpenApi, @angular/material + @angular/cdk, @microsoft/signalr, Tailwind v4 (`@tailwindcss/postcss`, `postcss`), nginx (unprivileged) image.
 
 **Follow-up to 0.6 (owner, 2026-12-12):** a missing tenant context is refused at the HTTP edge — 401 without credentials, 403 `tenant.context_missing` when authenticated without a valid `tid`/`pid`; tenant-less database access inside the code stays a 500.
 
