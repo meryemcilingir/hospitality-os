@@ -47,40 +47,15 @@ internal sealed partial class TenantContextMiddleware(RequestDelegate next, ILog
 
     private bool TryResolve(ClaimsPrincipal user, out TenantId tenantId, out PropertyId? propertyId)
     {
-        tenantId = default;
-        propertyId = null;
-
-        if (user.Identity?.IsAuthenticated != true)
-        {
-            return false;
-        }
-
-        var tenantClaims = user.FindAll(TenantClaimTypes.TenantId).ToList();
-        if (tenantClaims.Count == 0)
-        {
-            return false;
-        }
-
-        var propertyClaims = user.FindAll(TenantClaimTypes.PropertyId).ToList();
-        if (tenantClaims.Count > 1 || propertyClaims.Count > 1
-            || !TryParseId(tenantClaims[0].Value, out var tenantGuid)
-            || (propertyClaims.Count == 1 && !TryParseId(propertyClaims[0].Value, out _)))
+        var outcome = TenantClaims.TryResolve(user, out tenantId, out propertyId);
+        if (outcome == TenantClaimsOutcome.Invalid)
         {
             // A signed token never looks like this: a bug or tampering. Leave the context empty.
             LogInvalidTenantClaims(logger);
-            return false;
         }
 
-        tenantId = new TenantId(tenantGuid);
-        if (propertyClaims.Count == 1)
-        {
-            propertyId = new PropertyId(Guid.Parse(propertyClaims[0].Value));
-        }
-
-        return true;
+        return outcome == TenantClaimsOutcome.Resolved;
     }
-
-    private static bool TryParseId(string value, out Guid id) => Guid.TryParse(value, out id) && id != Guid.Empty;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Authenticated request with invalid tenant claims; tenant context left empty")]
     private static partial void LogInvalidTenantClaims(ILogger logger);

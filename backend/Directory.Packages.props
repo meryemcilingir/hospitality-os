@@ -48,6 +48,8 @@
     <!-- Real PostgreSQL per test run: RLS, constraints and roles do not exist in an in-memory provider. -->
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- SignalR client for the realtime tests (two HubConnections, realtime.md §8); same patch as the shared framework. -->
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <!-- Fixture interfaces (IAsyncLifetime) for the shared integration-test library, which is not a test project. -->
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
   </ItemGroup>

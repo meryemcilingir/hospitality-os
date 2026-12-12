@@ -52,6 +52,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddScoped<CorrelationContext>();
         services.TryAddScoped<ICorrelationContext>(provider => provider.GetRequiredService<CorrelationContext>());
         services.AddHttpContextAccessor();
+        services.TryAddScoped<ScopePrincipal>();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
 
         // logging → validation → transaction → idempotency → handler. Idempotency runs inside the transaction so the

@@ -11,6 +11,9 @@ public static class JwtAuthenticationSetup
 {
     public const string SigningAlgorithm = SecurityAlgorithms.HmacSha256;
 
+    /// <summary>Paths of the SignalR hubs, the only place where the token may arrive as a query parameter.</summary>
+    public const string RealtimePathPrefix = "/hubs";
+
     /// <summary>
     /// JWT bearer authentication for staff access tokens (issued by the Identity module with the same
     /// <see cref="JwtOptions"/>) and the scoped <c>ICurrentUser</c>. Fails at startup when the signing key is missing or
@@ -50,9 +53,27 @@ public static class JwtAuthenticationSetup
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = AuthClaimTypes.Subject,
                 };
+
+                // Browsers cannot send headers on WebSocket upgrades: realtime hubs accept the token as access_token
+                // in the query string (realtime.md §2) — only on /hubs, never on the REST API.
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.HttpContext.Request.Path.StartsWithSegments(RealtimePathPrefix)
+                            && context.Request.Query.TryGetValue("access_token", out var token)
+                            && !string.IsNullOrEmpty(token))
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
             });
 
         services.AddHttpContextAccessor();
+        services.TryAddScoped<ScopePrincipal>();
         services.TryAddScoped<BuildingBlocks.Security.ICurrentUser, HttpCurrentUser>();
 
         return services;

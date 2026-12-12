@@ -168,7 +168,8 @@ call). A route parameter without a known resource of B fails the suite, so a new
 untested — extend `IsolationSeed` with the new resource instead. A companion test proves the suite reports an endpoint
 that echoes B's id, one that writes to B past RLS, and one with an unknown route parameter. The suite writes
 `tenant-isolation-report.md` (endpoint count per category, status per endpoint), which CI shows on the run summary.
-- **Realtime test**: a client of tenant A never receives a message published for tenant B.
+- **Realtime test**: a client of tenant A never receives a message published for tenant B (task 0.11,
+  `RealtimeTests`; the hub endpoints are also part of the endpoint suite).
 - **Cache/file tests**: wrappers reject keys/paths without tenant prefix.
 
 ## 8. Tenant lifecycle

@@ -21,7 +21,7 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
     }
 
     [Fact]
-    public void Only_infrastructure_probes_and_the_sign_in_flow_are_exempt()
+    public void Only_infrastructure_probes_the_sign_in_flow_and_the_realtime_hub_are_exempt()
     {
         var exempt = Endpoints()
             .Where(endpoint => endpoint.Metadata.GetMetadata<PermissionExemptionMetadata>() is not null)
@@ -30,9 +30,11 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
 
         Assert.Equal(
             [
+                "ANY /health/live",
+                "ANY /health/ready",
+                "ANY /hubs/ops",
+                "ANY /hubs/ops/negotiate",
                 "DELETE /api/sessions/current",
-                "GET /health/live",
-                "GET /health/ready",
                 "POST /api/sessions/",
                 "POST /api/sessions/current/refresh",
                 "POST /api/sessions/current/select-property",
@@ -44,5 +46,5 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
         [.. database.Api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()];
 
     private static string Describe(RouteEndpoint endpoint) =>
-        $"{string.Join(',', endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["GET"])} {endpoint.RoutePattern.RawText}";
+        $"{string.Join(',', endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["ANY"])} {endpoint.RoutePattern.RawText}";
 }

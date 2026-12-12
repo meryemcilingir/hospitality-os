@@ -3,6 +3,7 @@
 // (docs/01-architecture/modules.md §3).
 using HospitalityOS.Api.Health;
 using HospitalityOS.Api.Observability;
+using HospitalityOS.Api.Realtime;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
@@ -38,6 +39,8 @@ try
     // Fallback policy: authenticated (else 401) with a tenant context (else 403 tenant.context_missing); endpoints
     // declare a permission (403 auth.permission_denied) or an explicit exemption.
     builder.Services.AddHospitalityAuthorization();
+    // SignalR OperationsHub and IRealtimeNotifier (task 0.11): groups from server-side claims only (T3).
+    builder.Services.AddRealtime();
 
     builder.Services
         .AddPlatformModule()
@@ -66,6 +69,7 @@ try
     app.MapPlatformEndpoints();
     app.MapIdentityEndpoints();
     app.MapPropertySetupEndpoints();
+    app.MapRealtimeHubs();
 
     // Every endpoint declares exactly one permission or an explicit exemption; otherwise the API does not start.
     app.VerifyEndpointPermissions();

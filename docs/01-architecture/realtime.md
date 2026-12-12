@@ -27,6 +27,18 @@ Built on the server from claims at connection time (T3). Clients cannot join arb
 
 Group membership is re-evaluated on reconnect (role changes take effect then; revocations also force-disconnect via a `UserAccessChanged` event).
 
+**Current state (task 0.11):** `OperationsHub` (Host, `/hubs/ops`) has no client-callable methods. `OnConnectedAsync`
+restores the connection's principal (`ScopePrincipal`) and tenant context from the token (`TenantClaims`, the same rules
+as the HTTP middleware), resolves the caller's permissions (`IPermissionResolver`, i.e. active membership and an active
+property of the tenant) and joins `t:{tid}:p:{pid}:u:{userId}` always, `t:{tid}:p:{pid}` with `timeline.view` and
+`t:{tid}:p:{pid}:board` with `hk.board.view`. A token without `tid`/`pid`, or without any permission in the active
+property, gets its connection aborted; anonymous or tenant-less callers cannot even negotiate (401/403). Department and
+stay groups follow with Housekeeping/Maintenance and the guest hub; the `UserAccessChanged` force-disconnect follows
+with role management. `IRealtimeNotifier` (BuildingBlocks) has `NotifyPropertyAsync`, `NotifyBoardAsync`,
+`NotifyUserAsync`: the group is built from the **sender's tenant context** — there is no parameter for a tenant or
+property, so a consumer of tenant A cannot address tenant B (T3 by construction); without a tenant context it throws.
+Group names: `BuildingBlocks.Realtime.RealtimeGroups`.
+
 ## 4. Message shape
 
 ```json
@@ -38,7 +50,7 @@ Group membership is re-evaluated on reconnect (role changes take effect then; re
   "data": { "roomId": "…", "state": "Clean" }
 }
 ```
-`sequence` comes from the outbox sequence (monotonic across the database, not per stream). It orders messages and enables incremental catch-up; it is **not** used to detect gaps within a stream — gaps are handled by resyncing on reconnect.
+`sequence` comes from the outbox sequence of the triggering event — monotonic per module outbox (task 0.8), so ordering and catch-up are per module stream. It orders messages and enables incremental catch-up; it is **not** used to detect gaps within a stream — gaps are handled by resyncing on reconnect.
 
 ## 5. Resync protocol
 
@@ -59,6 +71,13 @@ Realtime notifications are sent **after** read models are updated, so a client t
 
 Single instance in all v0.x releases. For multiple instances: Redis backplane (`AddStackExchangeRedis`) and sticky sessions or Azure SignalR-like service. Nothing in the design depends on in-memory connection state beyond the hub itself.
 
+Client method: `message`, payload `RealtimeEnvelope` (`type`, `sequence`, `occurredAt`, `correlationId`, `data`).
+Authentication: the staff JWT in the `Authorization` header, or as `access_token` query parameter for WebSockets —
+accepted only on `/hubs/*`. The hub endpoints declare `RequireTenantWithoutPermission` (pinned exemption).
+
 ## 8. Testing
 - Integration test with two `HubConnection`s from different tenants: tenant B never receives tenant A messages.
+  **Built (task 0.11):** `HospitalityOS.TenantIsolationTests/RealtimeTests` — real users and JWTs, SignalR client over
+  the in-process server (long polling): both directions of T3, permission-based groups and the user group, no
+  client-callable group join, no connection without membership, 401/403 at negotiate, notifier fails closed.
 - Reconnect test: drop connection, publish events, reconnect → client state equals server state.
