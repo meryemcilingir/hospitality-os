@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Identity module internals: features, domain, infrastructure. Everything is internal except IdentityModule. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Modules.Identity.Contracts\HospitalityOS.Modules.Identity.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

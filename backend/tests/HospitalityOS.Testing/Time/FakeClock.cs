@@ -1,10 +1,8 @@
 using HospitalityOS.BuildingBlocks.Time;
 
-namespace HospitalityOS.BuildingBlocks.Tests.Time;
+namespace HospitalityOS.Testing.Time;
 
-/// <summary>
-/// Controllable <see cref="IClock"/> for tests. Moves to a shared test-support project once module tests need it.
-/// </summary>
+/// <summary>Controllable <see cref="IClock"/> for unit and module tests.</summary>
 public sealed class FakeClock(DateTimeOffset start) : IClock
 {
     public DateTimeOffset UtcNow { get; private set; } = start.ToUniversalTime();

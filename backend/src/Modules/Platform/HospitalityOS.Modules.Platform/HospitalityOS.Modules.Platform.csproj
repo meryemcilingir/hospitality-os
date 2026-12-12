@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Platform module internals: features, domain, infrastructure. Everything is internal except PlatformModule. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Modules.Platform.Contracts\HospitalityOS.Modules.Platform.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

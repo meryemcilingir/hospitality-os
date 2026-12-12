@@ -7,7 +7,22 @@
   <Folder Name="/src/Host/">
     <Project Path="src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/HospitalityOS.Modules.Identity.Contracts/HospitalityOS.Modules.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/HospitalityOS.Modules.Identity/HospitalityOS.Modules.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/">
+    <Project Path="src/Modules/Platform/HospitalityOS.Modules.Platform.Contracts/HospitalityOS.Modules.Platform.Contracts.csproj" />
+    <Project Path="src/Modules/Platform/HospitalityOS.Modules.Platform/HospitalityOS.Modules.Platform.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/PropertySetup/">
+    <Project Path="src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup.Contracts/HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+    <Project Path="src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup/HospitalityOS.Modules.PropertySetup.csproj" />
+  </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/HospitalityOS.ArchitectureTests/HospitalityOS.ArchitectureTests.csproj" />
     <Project Path="tests/HospitalityOS.BuildingBlocks.Tests/HospitalityOS.BuildingBlocks.Tests.csproj" />
+    <Project Path="tests/HospitalityOS.Testing/HospitalityOS.Testing.csproj" />
   </Folder>
 </Solution>
