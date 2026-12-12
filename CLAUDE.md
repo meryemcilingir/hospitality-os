@@ -41,7 +41,7 @@ Do not change, replace or add to this list without an ADR approved by the owner.
 | Frontend state | NgRx SignalStore for feature stores; plain signals for local component state |
 | Frontend i18n | Transloco (runtime language switch, lazy-loaded translations) |
 | API client | Generated from OpenAPI — ng-openapi-gen or Orval, decided by a Phase 0 spike (Q5) |
-| Testing | xUnit, Testcontainers (real PostgreSQL), NetArchTest, Playwright |
+| Testing | xUnit, Testcontainers (real PostgreSQL), NetArchTest, Vitest (frontend unit, via Angular's unit-test builder), Playwright |
 | Observability | Serilog + OpenTelemetry; .NET Aspire Dashboard (standalone container) as local dev UI |
 | Delivery | Docker Compose, GitHub Actions |
 | License | FSL-1.1-ALv2, described as **source-available**, not open source |
@@ -146,7 +146,7 @@ Backend (run in `backend/`):
 
 Frontend (run in `frontend/`):
 - `npm ci` — install
-- `npx nx run-many -t lint build` — lint and build all apps (`test` once a unit test runner is chosen, see Q15)
+- `npx nx run-many -t lint test build` — lint, unit test (Vitest) and build all apps
 - `npx nx e2e staff-e2e` — Playwright (needs `npx playwright install chromium` once)
 
 Planned:

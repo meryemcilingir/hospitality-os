@@ -13,7 +13,6 @@ Decisions not yet taken. Each has a recommendation; nothing here is approved unt
 | Q11 | Email delivery (invitations, notifications) | v0.2 | SMTP adapter with dev catcher (e.g., Mailpit) · provider free tier | Adapter interface + **Mailpit** in Docker for dev/demo; real provider later. |
 | Q12 | Real AI provider for non-demo use | v0.3 | Gemini paid tier · other providers | Keep abstraction; decide on paid provider only when a real customer exists. Public demo uses `SimulatedAiProvider` by default. |
 | Q13 | File storage | v0.2 (photos on work orders) | Local disk volume · S3-compatible (MinIO) | Local volume behind `IFileStorage`, tenant-prefixed paths; MinIO later if needed. |
-| Q15 | Frontend unit test runner | Phase 0 (task 0.3, CI runs `test`) | Vitest (Angular's default) · Jest | **Vitest** (MIT): Angular CLI's default runner, fast, ESM-native. Until decided, the Nx workspace is generated with `unitTestRunner: none` (task 0.1). |
 | Q14 | Landing page rendering | v0.1 | Angular SSG (prerender) · SSR | **Static prerender** (no server needed). |
 
 ## Resolved
@@ -26,3 +25,4 @@ Decisions not yet taken. Each has a recommendation; nothing here is approved unt
 | Q6 | Frontend i18n library | **Transloco** (MIT) | 2026-12-12, owner | The guest app must switch language at runtime without reload; Angular built-in i18n builds one bundle per locale. |
 | Q7 | Request validation | **FluentValidation** (Apache-2.0) | 2026-12-12, owner | One validator per command, runs in the dispatcher validation behaviour. |
 | Q8 | Local observability UI | **.NET Aspire Dashboard** (standalone container) | 2026-12-12, owner | Free, receives OTLP logs/traces/metrics, one container in Docker Compose. Dev/demo only. |
+| Q15 | Frontend unit test runner | **Vitest** (MIT), run by Angular's `@angular/build:unit-test` builder with jsdom | 2026-12-12, owner | Angular CLI's default runner since v21; fast, ESM-native, no extra Vite plugin. Nx generators default to `unitTestRunner: vitest-angular`. |

@@ -19,7 +19,7 @@ Small and boutique hotels coordinate departments through WhatsApp, paper and a l
 - **Automation Builder with dry-run** (v0.4)
 
 ## Tech stack
-.NET 10 · ASP.NET Core · EF Core · PostgreSQL (RLS, exclusion constraints) · SignalR · Angular (signals, zoneless) · Nx · Docker Compose · xUnit · Testcontainers · Playwright · OpenTelemetry
+.NET 10 · ASP.NET Core · EF Core · PostgreSQL (RLS, exclusion constraints) · SignalR · Angular (signals, zoneless) · Nx · Docker Compose · xUnit · Testcontainers · Vitest · Playwright · OpenTelemetry
 
 ## Architecture
 Modular monolith, vertical slices, transactional outbox/inbox, shared-schema multi-tenancy with row-level security. Start with [`docs/01-architecture/architecture-overview.md`](docs/01-architecture/architecture-overview.md) and the [ADRs](docs/adr/README.md).
@@ -39,6 +39,7 @@ cd frontend
 npm ci
 npx nx run-many -t build
 npx nx run-many -t lint
+npx nx run-many -t test
 ```
 
 ## Roadmap

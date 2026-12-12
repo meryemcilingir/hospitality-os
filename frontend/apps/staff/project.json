@@ -77,6 +77,15 @@
         "staticFilePath": "dist/apps/staff/browser",
         "spa": true
       }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "apps/staff/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
     }
   }
 }

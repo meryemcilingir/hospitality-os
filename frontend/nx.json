@@ -6,6 +6,10 @@
       "cache": true,
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
+    },
+    "@angular/build:unit-test": {
+      "cache": true,
+      "inputs": ["default", "^production"]
     }
   },
   "plugins": [
@@ -27,31 +31,33 @@
       "e2eTestRunner": "playwright",
       "linter": "eslint",
       "style": "css",
-      "unitTestRunner": "none",
+      "unitTestRunner": "vitest-angular",
       "prefix": "hos",
       "bundler": "esbuild",
       "ssr": false,
       "zoneless": true,
-      "strict": true,
-      "skipTests": true
+      "strict": true
     },
     "@nx/angular:library": {
       "linter": "eslint",
-      "unitTestRunner": "none",
+      "unitTestRunner": "vitest-angular",
       "prefix": "hos",
-      "standalone": true,
-      "skipTests": true
+      "standalone": true
     },
     "@nx/angular:component": {
       "style": "css",
       "changeDetection": "OnPush",
-      "type": "component",
-      "skipTests": true
+      "type": "component"
     }
   },
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "production": ["default", "!{projectRoot}/eslint.config.mjs", "!{projectRoot}/**/*.spec.ts"],
+    "production": [
+      "default",
+      "!{projectRoot}/eslint.config.mjs",
+      "!{projectRoot}/**/*.spec.ts",
+      "!{projectRoot}/tsconfig.spec.json"
+    ],
     "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json"]
   }
 }

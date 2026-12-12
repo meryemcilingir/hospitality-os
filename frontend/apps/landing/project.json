@@ -77,6 +77,15 @@
         "staticFilePath": "dist/apps/landing/browser",
         "spa": true
       }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "landing:build:development",
+        "tsConfig": "apps/landing/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
     }
   }
 }
