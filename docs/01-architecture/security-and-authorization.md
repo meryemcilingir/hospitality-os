@@ -109,7 +109,7 @@ Guests are not RBAC users. Keeping the guest surface separate from the staff mod
 
 | Control | Implementation |
 |---|---|
-| Input validation | Validator per command (Q7); reject unknown fields |
+| Input validation | FluentValidation validator per command (Q7); reject unknown fields |
 | Output | DTOs only; never serialise entities |
 | Rate limiting | ASP.NET Core rate limiter: per user, per guest token, per IP (anonymous/demo) |
 | CORS | Explicit origins per environment |

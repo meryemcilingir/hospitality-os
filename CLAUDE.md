@@ -27,6 +27,7 @@ Do not change, replace or add to this list without an ADR approved by the owner.
 | Area | Choice |
 |---|---|
 | Backend | .NET 10 (LTS), ASP.NET Core Web API (Minimal APIs per feature) |
+| Validation | FluentValidation (one validator per command, run by the dispatcher pipeline) |
 | Architecture | Modular Monolith, Vertical Slice inside modules, rich domain only where complexity demands |
 | Persistence | PostgreSQL, EF Core, one schema per module, RLS for tenant isolation |
 | Messaging | In-process dispatcher (own, minimal), Transactional Outbox/Inbox in PostgreSQL, no broker |
@@ -35,8 +36,13 @@ Do not change, replace or add to this list without an ADR approved by the owner.
 | Mapping | Mapperly (source generator) or hand-written mapping |
 | AI | Provider abstraction: `GeminiAiProvider` + deterministic `SimulatedAiProvider` |
 | Frontend | Angular (latest stable; standalone, signals, zoneless, new control flow), Nx monorepo |
+| UI components | PrimeNG with a custom theme, wrapped by `libs/shared/ui` |
+| Styling | Tailwind CSS for layout/utilities + CSS variables for design tokens (dark mode, tenant accent) |
+| Frontend state | NgRx SignalStore for feature stores; plain signals for local component state |
+| Frontend i18n | Transloco (runtime language switch, lazy-loaded translations) |
+| API client | Generated from OpenAPI — ng-openapi-gen or Orval, decided by a Phase 0 spike (Q5) |
 | Testing | xUnit, Testcontainers (real PostgreSQL), NetArchTest, Playwright |
-| Observability | Serilog + OpenTelemetry |
+| Observability | Serilog + OpenTelemetry; .NET Aspire Dashboard (standalone container) as local dev UI |
 | Delivery | Docker Compose, GitHub Actions |
 | License | FSL-1.1-ALv2, described as **source-available**, not open source |
 

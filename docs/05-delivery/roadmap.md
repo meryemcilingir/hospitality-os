@@ -18,7 +18,7 @@ Status legend: ☐ todo · ◐ in progress · ☑ done. Update this file as work
 
 ## Phase 0 — Foundations (weeks 1–4)
 
-Resolve first: open questions Q2–Q8.
+Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questions.md`). Q5 (API client generator) is decided by a short spike during task 0.12.
 
 | # | Task | Acceptance criteria |
 |---|---|---|

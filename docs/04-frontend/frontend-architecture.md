@@ -19,12 +19,12 @@ Nx monorepo under `frontend/`, Angular latest stable.
 ```
 libs/
 ├── shared/
-│   ├── ui/                 design system components (wrapping the chosen UI library — Q2)
-│   ├── design-tokens/      CSS variables, themes (light/dark), tenant accent colour
+│   ├── ui/                 design system components (wrapping PrimeNG — Q2)
+│   ├── design-tokens/      CSS variables, themes (light/dark), tenant accent colour; Tailwind config (Q3)
 │   ├── api-client/         generated from backend OpenAPI (Q5) — never hand-edited
 │   ├── realtime/           SignalR connection service, stream stores, resync logic
 │   ├── auth/               token storage, refresh, interceptors, guards, permission directive
-│   ├── i18n/               translation loading (Q6), locale/RTL handling, formatters
+│   ├── i18n/               translation loading (Transloco — Q6), locale/RTL handling, formatters
 │   └── util/               pure helpers (dates in property timezone, money formatting)
 ├── staff/
 │   ├── shell/              layout, navigation by role, property switcher, notification bell
@@ -42,7 +42,7 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
 ## 3. Patterns
 
 - Standalone components only; `OnPush` everywhere; **zoneless** change detection.
-- Signals for state; feature stores (Q4: NgRx SignalStore recommended) per domain, e.g. `RoomBoardStore`, `MyTasksStore`.
+- Signals for state; feature stores (NgRx SignalStore — Q4) per domain, e.g. `RoomBoardStore`, `MyTasksStore`.
 - New control flow (`@if`, `@for`, `@defer` for heavy panels).
 - HTTP via generated client; interceptors add `Authorization`, `X-Correlation-Id`, `Idempotency-Key` (for marked commands), and handle 401 refresh.
 - Commands are **optimistic only when safe** (task status changes); money/inventory commands wait for the server.
@@ -74,7 +74,7 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
 ## 7. i18n
 
 - Staff: EN (default), TR. Guest: EN, TR, DE, RU, AR (RTL).
-- Runtime language switch (Q6 → Transloco recommended); lazy-loaded translation files per feature.
+- Runtime language switch (Transloco — Q6); lazy-loaded translation files per feature.
 - Dates/times always shown in **property timezone**, money in property currency, formatted with the user's locale.
 - Content from the tenant (menu items, FAQ) is stored multilingual (`i18n` jsonb) with fallback to the default language.
 

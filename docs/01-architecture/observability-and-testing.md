@@ -8,7 +8,7 @@
 ## 2. Tracing and metrics
 - OpenTelemetry for ASP.NET Core, HttpClient, Npgsql, plus custom spans for dispatcher, outbox processing and AI calls.
 - Custom metrics: `outbox_pending`, `outbox_failed`, `outbox_latency_ms`, `booking_conflict_retries`, `signalr_connections`, `ai_tokens_used`, `sandbox_active`.
-- Dev UI: see open question Q8 (recommended: Aspire Dashboard container).
+- Dev UI: .NET Aspire Dashboard as a standalone container (decided, Q8).
 - Health checks: `/health/live`, `/health/ready` (DB, outbox lag threshold).
 
 ## 3. Test strategy
