@@ -1,0 +1,82 @@
+# Data and Persistence
+
+## 1. Database layout
+
+- One PostgreSQL database; **one schema per module** (`reservations`, `frontdesk`, …) plus `platform`, `identity`, `audit`.
+- One EF Core `DbContext` per module, mapped to its schema; migrations per module (`dotnet ef migrations add … --context ReservationsDbContext`).
+- A module never maps another module's tables. Cross-module reads go through contracts.
+- Migrations run at startup in development and via a dedicated migration step (container/job) in other environments.
+
+## 2. Conventions
+
+| Topic | Convention |
+|---|---|
+| Naming | `snake_case` tables/columns (EFCore.NamingConventions) |
+| Ids | `uuid` v7 (time-ordered, index-friendly), generated in the application; strongly typed ids in the domain (`ReservationId`) |
+| Tenant columns | `tenant_id` (+ `property_id`) non-null, first in every index |
+| Timestamps | `timestamptz`, UTC; `created_at`, `created_by`, `updated_at`, `updated_by` on mutable entities |
+| Dates without time | `date` (stay nights, business dates, rate dates) |
+| Money | `numeric(19,4)` + `char(3)` currency column; `Money` value object as an EF complex type |
+| Enums | Stored as `text` (readable, safe to reorder) |
+| Soft delete | Only for configuration entities (rooms, menu items) via `is_active`; never for financial or audit data |
+| JSON | `jsonb` for flexible payloads (event payloads, automation DSL, audit before/after); not for queryable core data |
+| Concurrency token | PostgreSQL `xmin` mapped as row version on aggregates that can be edited concurrently |
+
+## 3. Time and business date
+
+- `IClock` provides UTC now; tests and the simulator control it.
+- Each property has a `TimeZoneId` (IANA). Conversions use NodaTime-free BCL `TimeZoneInfo` (no extra dependency).
+- **Business date** (`IBusinessDateProvider`) is stored per property in FrontDesk (`BusinessDay`) and changes only when night audit completes (F8). Folio entries, room charges, no-shows and KPIs use business date, not calendar date.
+- Check-in/out "times" are property policies (e.g. check-in 14:00, check-out 12:00) in property local time.
+
+## 4. Concurrency — never double-sell
+
+### 4.1 Room-type inventory (rule R1)
+`reservations.room_type_inventory (tenant_id, property_id, room_type_id, date, physical_count, out_of_order, sold, blocked, overbooking_limit, xmin)` — one row per room type per date, pre-generated for a rolling horizon (e.g. 730 days) and extended daily.
+
+Booking algorithm (inside one transaction):
+1. Load the inventory rows for `[arrival, departure)` for the room type.
+2. Check `sold + blocked + requested ≤ physical_count − out_of_order + overbooking_limit` for every night.
+3. Increment `sold`; save. EF uses `xmin` as concurrency token → a concurrent writer causes `DbUpdateConcurrencyException`.
+4. On conflict: reload and retry (max 3 with small jitter); then return `NoAvailability`.
+
+Why optimistic and not `SELECT … FOR UPDATE`: contention per (room type, date) is low in a 20–150 room hotel, optimistic avoids lock waits, and the retry path is easy to test. Pessimistic locking remains an option (documented trade-off) if contention appears in load tests.
+
+### 4.2 Physical room assignment (rule R6)
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE reservations.room_assignments
+  ADD CONSTRAINT no_overlapping_assignments
+  EXCLUDE USING gist (tenant_id WITH =, room_id WITH =, period WITH &&);
+```
+`period` is a `daterange` `[arrival, departure)`. The domain checks first (friendly error); the constraint is the final guard that holds even under race conditions or bugs. Violations (`23P01`) are translated to a `RoomAlreadyAssigned` result.
+
+### 4.3 Other concurrency points
+| Case | Mechanism |
+|---|---|
+| Two receptionists editing the same reservation | `xmin` row version → 409 with "reload" UX |
+| Two housekeepers picking the same task | Conditional update `WHERE status = 'Open' AND assignee_id IS NULL` |
+| KDS status changes | State machine + row version |
+| Night audit started twice | `BusinessDay.Status` transition `Open → Auditing` with row version; second start fails |
+| Stock decrement | `UPDATE … SET qty = qty - @n WHERE qty >= @n` (atomic, no read-modify-write) |
+
+## 5. Folio storage
+- `billing.folio_entries` is insert-only: the app role has no `UPDATE`/`DELETE` grant on this table (DB-enforced append-only).
+- Balance is computed `SUM(amount)` by type; a cached `balance` on `folios` is updated in the same transaction and can be recomputed.
+- Unique `(tenant_id, source_type, source_id)` makes postings idempotent (B3).
+
+## 6. Read models (Insights)
+- Separate tables in `insights` schema, updated by event consumers (idempotent via inbox).
+- Rebuildable: a rebuild command replays from source modules' query contracts (not from outbox, which is pruned).
+- Live Room Board row per room: occupancy, cleanliness, operational, privacy, current stay summary, flags, `last_event_sequence`.
+
+## 7. Seed and demo data
+- `SeedData` per module creates the template hotel "Aurora Boutique Hotel" (fictional): 3 floors, 42 rooms, 5 room types, 3 rate plans, ~120 reservations spread over ±30 days, menus, staff for every role.
+- Demo sandbox cloning uses the template tenant's rows with id remapping via `COPY`/`INSERT … SELECT` in one transaction (ADR-0006), target < 2 s.
+
+## 8. Backup and restore (strategy)
+- Dev/demo: demo data is disposable (re-seeded); template tenant is code.
+- Production (v1.0): nightly `pg_dump` + WAL archiving to off-site storage; documented restore drill; per-tenant export as JSON for portability (not as backup).
+
+## 9. Data retention (v1.0)
+Per-tenant policy: guest PII anonymised N months after last stay (default 24), ID documents deleted after legal minimum, audit logs kept per policy, processed outbox rows 7 days, demo tenants deleted at expiry.

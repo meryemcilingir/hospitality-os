@@ -1,0 +1,40 @@
+# Architecture Decision Records
+
+An ADR records one significant decision: context, decision, consequences, alternatives. Accepted ADRs are never rewritten; a changed decision gets a new ADR that supersedes the old one.
+
+## Index
+
+| # | Title | Status |
+|---|---|---|
+| [0001](0001-modular-monolith.md) | Modular monolith with vertical slices | Accepted |
+| [0002](0002-shared-schema-multitenancy-with-rls.md) | Shared-schema multi-tenancy with EF filters and PostgreSQL RLS | Accepted |
+| [0003](0003-minimal-outbox-inbox.md) | Minimal own outbox/inbox, additive event versioning | Accepted |
+| [0004](0004-cross-module-transaction-exceptions.md) | Eventual consistency by default, two transactional exceptions | Accepted |
+| [0005](0005-room-status-dimensions.md) | Room status as four independently owned dimensions | Accepted |
+| [0006](0006-demo-sandbox-as-tenant.md) | Public demo sandboxes are cloned temporary tenants | Accepted |
+| [0007](0007-demo-auth-real-jwt.md) | Demo role switching issues real JWTs | Accepted |
+| [0008](0008-own-dispatcher-no-mediatr.md) | Own minimal dispatcher instead of MediatR/AutoMapper/MassTransit | Accepted |
+| [0009](0009-ai-provider-abstraction.md) | AI provider abstraction with a simulated provider and two-phase tool execution | Accepted |
+| [0010](0010-append-only-folio.md) | Append-only folio ledger | Accepted |
+| [0011](0011-fsl-license.md) | Source-available licence (FSL-1.1-ALv2) | Accepted |
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- Status: Proposed | Accepted | Superseded by NNNN
+- Date: YYYY-MM-DD
+
+## Context
+What forces are at play? What problem are we solving?
+
+## Decision
+What we decided, stated clearly.
+
+## Consequences
+Positive, negative, and follow-up work.
+
+## Alternatives considered
+Each with the reason it was rejected.
+```

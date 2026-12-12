@@ -1,0 +1,95 @@
+# Messaging and Consistency
+
+## 1. Consistency model
+
+| Kind of operation | Consistency | Mechanism |
+|---|---|---|
+| Inside one module (one aggregate or several in the same module) | Strong | One DB transaction |
+| Inventory and room assignment | Strong | Optimistic concurrency on inventory rows + `EXCLUDE` constraint (see `data-and-persistence.md`) |
+| Folio postings | Strong per folio; idempotent per source | Unique `(source_type, source_id)` |
+| Check-out, room move | Strong across two modules | **Transactional exceptions** (ADR-0004) |
+| Everything else across modules | Eventual (< 2 s p95 in demo) | Integration events via outbox |
+
+### Transactional exceptions (ADR-0004)
+Modules live in separate schemas of the **same** database, so a shared transaction is technically trivial — and dangerous, because it quietly couples modules. It is therefore allowed only for an explicit list:
+
+| Operation | Modules | Why atomic |
+|---|---|---|
+| `CheckOut` | FrontDesk + Billing | A stay must never be checked out with an open, unpaid folio, and a closed folio must never belong to an in-house stay |
+| `MoveRoom` | FrontDesk + Reservations | The stay's room and the assignment segments must never disagree; a failed move must not leave a guest without a room |
+
+Implementation: the FrontDesk handler opens the transaction; `IBillingApi.CloseFolioForCheckOut` / `IReservationsApi.MoveAssignment` are contract methods that enlist in the ambient transaction by sharing the same `NpgsqlConnection`/`DbTransaction` (EF Core `UseTransaction`). Adding an operation to this list requires a new ADR.
+
+### Orchestrated processes
+Night audit, Concierge, Automation and Simulation call other modules' public commands **as separate transactions**. Each step is idempotent and the process is resumable:
+
+Night audit steps (minimal, v0.1): `1. Lock business day (Auditing)` → `2. Mark no-shows (Reservations)` → `3. Emit RoomChargeDue per in-house stay` → `4. Snapshot daily figures` → `5. Advance business date`. Step results are stored on `NightAuditRun`; re-running skips completed steps.
+
+## 2. Events
+
+- **Domain events**: raised by aggregates, handled in-process inside the same transaction (module-internal reactions).
+- **Integration events**: public contracts in `X.Contracts/IntegrationEvents`, written to the module's outbox in the same transaction, delivered asynchronously.
+
+Catalog and envelope: `docs/02-domain/domain-events.md`.
+
+## 3. Outbox (minimal by design — ADR-0003)
+
+Table per module schema: `outbox_messages`
+
+| Column | Notes |
+|---|---|
+| `id` (uuid v7) | Event id; time-ordered |
+| `tenant_id`, `property_id` | Context to restore |
+| `type`, `schema_version` | e.g. `frontdesk.stay-checked-in`, `1` |
+| `payload` (jsonb) | Serialised event |
+| `correlation_id`, `causation_id` | Tracing chains (also used for automation loop protection) |
+| `occurred_at` | |
+| `status` | `Pending` · `Processing` · `Processed` · `Failed` |
+| `attempts`, `next_attempt_at`, `last_error` | Retry state |
+| `sequence` (bigserial) | Monotonic per DB; used by realtime resync |
+
+**OutboxProcessor** (`BackgroundService`):
+1. Poll each module's outbox: `SELECT … WHERE status='Pending' AND next_attempt_at <= now() ORDER BY sequence LIMIT 100 FOR UPDATE SKIP LOCKED` (safe if a second instance ever runs).
+2. For each message, restore tenant context and dispatch to all registered consumers (each consumer handled independently, see inbox).
+3. Success → `Processed`. Failure → `attempts++`, `next_attempt_at = now + min(2^attempts × 1 s, 10 min) + jitter`.
+4. After `MaxAttempts` (default 10) → `Failed`; visible in the admin "Failed events" screen with **Replay** and **Dismiss (audited)**.
+5. Processed rows are deleted after 7 days by a cleanup job; the Ops Timeline keeps its own projection.
+6. `LISTEN/NOTIFY` wakes the processor immediately after commit to keep latency low; polling is the fallback.
+
+**Versioning**: `schema_version` on every event; only additive, backward-compatible changes; a breaking change means a new event type name (e.g. `…-v2`) published in parallel until consumers move. No upcasting framework.
+
+**Why not Wolverine / MassTransit**: licensing (MassTransit v9) and learning value. ~500 lines of well-tested code with explicit limits is explainable end to end in an interview. The interfaces (`IIntegrationEventPublisher`, `IIntegrationEventHandler<T>`) allow swapping later.
+
+## 4. Inbox
+
+Table per consuming module: `inbox_messages (event_id, consumer, processed_at)` with `PRIMARY KEY (event_id, consumer)`.
+
+The consumer's work and the inbox insert happen in **one transaction**; a duplicate delivery fails the insert and is skipped. This gives effectively-once processing on top of at-least-once delivery.
+
+## 5. Correlation and causation
+
+- `CorrelationId`: one per user action/request; flows through all resulting events, commands, logs and spans.
+- `CausationId`: id of the event/command that directly caused this one.
+- Automation uses the causation chain length as `Depth` for loop protection (AU2).
+
+## 6. Idempotency
+
+| Where | How |
+|---|---|
+| HTTP commands creating money/inventory/orders | `Idempotency-Key` header (required for those endpoints); table `idempotency_records (tenant_id, key, request_hash, response, status, expires_at)`; same key + different hash → 422; in-flight duplicate → 409 |
+| Event consumers | Inbox |
+| Folio postings | Unique `(source_type, source_id)` |
+| Night audit steps | Step state on `NightAuditRun` |
+| AI tool executions | Key = `concierge:{conversationId}:{toolInvocationId}` |
+| Automation actions | Key = `automation:{executionId}:{actionIndex}` |
+| Simulation | Deterministic ids from seed + step number |
+
+## 7. Failure scenarios (designed and tested)
+
+| Scenario | Expected behaviour | Test |
+|---|---|---|
+| Process crashes after commit, before publish | Message stays `Pending`, published after restart | Integration test kills processor mid-batch |
+| Consumer throws transiently | Retries with backoff, eventually processed once | Flaky consumer test |
+| Consumer throws permanently | `Failed`, visible, replayable; other consumers unaffected | Poison message test |
+| Same event delivered twice | Second delivery skipped by inbox | Duplicate delivery test |
+| Two processors running | `SKIP LOCKED` prevents double processing | Parallel processor test |

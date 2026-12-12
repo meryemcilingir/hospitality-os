@@ -1,0 +1,121 @@
+# Apps, Pages and User Flows
+
+Release in brackets. Pages are listed under the shell that owns them; access is controlled by permissions (see the matrix), not by shell alone.
+
+## 1. Staff app (`staff`)
+
+### Common
+- Login · Forgot password [v0.2] · Accept invitation [v0.2]
+- Property switcher (users with several properties) [v0.1]
+- Notification center (bell + panel) [v0.1 basic, v0.2 full]
+- Shift handover (per department: write, read, acknowledge, open items) [v0.2]
+- Profile & language [v0.1]
+
+### Front Desk shell
+- **Dashboard**: today's arrivals / departures / in-house, counts, conflicts, rooms ready [v0.1]
+- **Live Room Board**: floor grid with 4 status dimensions, filters, room drawer [v0.1]
+- **Availability calendar**: room types × dates with availability and rate [v0.1]
+- **Reservation search/list** and **reservation detail** (lines, assignments, history) [v0.1]
+- **New reservation** wizard: dates → room type & rate → guest → confirm [v0.1]
+- **Room assignment** (drag reservation to room or auto-assign suggestion) [v0.1]
+- **Check-in** dialog (verify guest, room readiness warning, issue QR) [v0.1]
+- **Check-out** dialog (folio review, record payment, close) [v0.1]
+- **Walk-in**, **extend stay**, **room move** dialogs [v0.1]
+- **Stay detail** with folio (charges, payments, reversals) [v0.1]
+- **Night audit** wizard with step progress and resume [v0.1]
+- **Guest requests** queue (all departments, SLA countdowns) [v0.2]
+- **Guest profile** (preferences, history) [v0.1 basic, v0.2 full]
+
+### Housekeeping shell (mobile-first)
+- **My tasks** (priority-sorted, swipe to start/complete, DND indicator) [v0.1]
+- **Room board** (cleanliness focus) [v0.1]
+- **Supervisor: assign tasks** (drag tasks to housekeepers, workload view) [v0.1]
+- **Supervisor: inspections** [v0.1]
+- **Report issue** (create work order with photo) [v0.1 without photo, v0.2 photo]
+
+### Maintenance shell (mobile-first)
+- **My work orders** [v0.1] · **All work orders** (supervisor) [v0.1]
+- **Work order detail** (status, notes, photos [v0.2])
+- **Room out-of-order management** (set OOO/OOS with period, see conflicts) [v0.1]
+
+### Kitchen (KDS) shell
+- **Kitchen display**: tickets in columns (New / Preparing / Ready), timers, allergen highlights, sound on new ticket, large-screen layout [v0.2]
+
+### Service shell
+- **Runner list**: ready orders → picked up → delivered [v0.2]
+
+### F&B management
+- **Menu management** (multilingual items, availability toggle) [v0.2]
+- **Stock items** (quantities, low thresholds) [v0.2]
+
+### Management shell
+- **Ops Timeline** (live feed, filters by module/room/severity) [v0.1 basic, v0.4 full]
+- **KPI dashboard** (occupancy, ADR, RevPAR, pickup, F&B revenue, SLA) [v0.4]
+- **Reports** (daily report, revenue by category, request performance) [v0.4]
+- **SLA policies** [v0.2] · **Recovery cases** [v0.3]
+- **Automations**: list, builder, templates, dry-run, execution history [v0.4]
+- **Concierge**: settings, knowledge base, logs [v0.3]
+- **Price suggestions** (rule-based, with reasons) [v0.4]
+
+### Settings shell
+- Property settings, floors, room types, rooms (with QR codes), rate plans & daily rates, cancellation policies [v0.1]
+- Staff & roles [v0.1 read-only templates, v0.2 invitations, v1.0 custom roles]
+- Outlets [v0.2] · Request categories & routing [v0.2] · Feature flags [v0.4]
+- Data: CSV import (rooms, rates, guests) / export [v0.4] · Retention & GDPR tools [v1.0]
+
+### Demo shell (demo tenants only)
+- **Role switcher** (persistent bar) [v0.1]
+- **Multi-panel view** with presets [v0.1]
+- **Guided tour** [v0.1]
+- **Tenant Isolation Playground** [v0.1]
+- **Simulator controls** [v0.2]
+- Sandbox expiry banner and reset [v0.1]
+
+## 2. Guest app (`guest`)
+- **Entry**: QR token → home; static room QR → last-name verification → home; no stay → "please contact reception" [v0.2]
+- **Home**: welcome, room, stay dates, quick actions, language switch [v0.2]
+- **Room service**: menu (allergens, availability), cart, order, live order tracking [v0.2]
+- **Requests**: quick requests (towels, pillows, cleaning, maintenance issue) + free text in own language, live status [v0.2]
+- **Privacy**: DND / Make up room toggle [v0.2]
+- **My bill**: folio summary [v0.2]
+- **Concierge chat** with confirmation cards [v0.3]
+- **Preferences & consents** [v0.2]
+- **Hotel info** (FAQ, hours, Wi-Fi) [v0.2]
+
+## 3. Landing (`landing`)
+Hero with "Open live demo" · 90-second video · signature features · **Engineering Deep Dive** (architecture diagram, module map, multi-tenancy & RLS, concurrency & `EXCLUDE` constraint, outbox recovery, secure AI tool calling, automation loop protection, testing pyramid with live CI badges, ADR list) · tech stack · roadmap · about the author / contact · licence note (source-available) [v0.1, extended each release].
+
+## 4. Key user flows (E2E-tested)
+
+**F-1 Booking to check-in [v0.1]**
+Receptionist searches availability → creates reservation (BAR, 2 nights) → assigns room 214 → on arrival day checks in → QR shown → folio opened (event) → board shows 214 Occupied.
+
+**F-2 Check-out to clean room [v0.1]**
+Receptionist opens stay → folio shows room charges posted by night audit → records card payment → checks out (atomic close) → board: 214 Vacant/Dirty → housekeeper's phone receives departure task at top priority → starts → completes → supervisor inspects → board: 214 Inspected; front desk sees "room ready".
+
+**F-3 Out of order with conflict [v0.1]**
+Technician marks 305 OOO for 3 days (AC broken) → inventory drops → reservation assigned to 305 tomorrow is flagged → FDM notification → receptionist reassigns to 307.
+
+**F-4 Concurrent last room [v0.1]**
+Two receptionists book the last Deluxe for the same night simultaneously → one succeeds, the other gets "No availability — just sold" with alternatives. (Also shown in the Engineering Deep Dive as a test.)
+
+**F-5 Night audit [v0.1]**
+Receptionist runs night audit → no-shows marked → room charges posted → business date advances → KPIs snapshot; re-running is a no-op.
+
+**F-6 Room service [v0.2]**
+Guest (German) orders 2 items → KDS shows ticket with allergen note → kitchen accepts → preparing → ready → runner picks up → delivered → charge appears on guest bill and front desk folio, live.
+
+**F-7 Request with SLA and escalation [v0.2]**
+Guest (Russian) writes "the AC is not cooling" → technician sees Turkish/English translation → work order created → SLA 30 min passes → escalation to MTS → completed → guest sees "resolved".
+
+**F-8 Guest recovery [v0.3]**
+Second AC complaint within 24 h + SLA breach → recovery signals → risk above threshold → RecoveryCase opened → GM notified → GM logs a compensation action (complimentary dessert) → case resolved.
+
+**F-9 AI concierge order [v0.3]**
+Guest asks concierge "Can I get a club sandwich and two cokes?" → confirmation card with server-computed total → guest confirms → order executed via Dining → KDS shows it → concierge replies with ETA.
+
+**F-10 Automation with dry-run [v0.4]**
+GM enables template "repeat request → high priority + notify" → runs dry-run (12 matches last 30 days) → enables → next repeat request triggers it → task shows "created by automation …".
+
+**F-11 Demo first visit [v0.1]**
+Visitor clicks "Open live demo" → sandbox created → multi-panel preset opens → guided tour → switches roles → visits isolation playground.

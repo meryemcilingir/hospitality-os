@@ -1,0 +1,67 @@
+# Demo Experience and Simulation
+
+The demo is a product feature, not an afterthought: it is what a reviewer sees first. Decisions: ADR-0006 (sandbox as tenant), ADR-0007 (demo auth via real JWTs).
+
+## 1. Visitor journey (target: populated demo in ≤ 2 clicks, ≤ 5 s)
+
+1. Landing page → **"Open live demo"**.
+2. Backend creates a sandbox tenant cloned from the template hotel (< 2 s) and returns a demo session.
+3. Demo shell opens with the **role switcher** and the **multi-panel view** preset "Check-out → housekeeping" (front desk + housekeeper phone + live room board side by side). From v0.2 the default preset becomes "Guest orders room service" (guest phone + kitchen display + front desk).
+4. A guided tour (5–7 steps, skippable) suggests actions: check out a room and watch housekeeping react, mark a room out of order and see the conflict at the front desk, switch roles to see permissions change (v0.2+: place an order as guest, accept it in the kitchen, see the folio update).
+5. Banner shows sandbox expiry ("This hotel resets in 2 h 51 min") and a "Reset now" button.
+
+## 2. Sandbox tenants (ADR-0006)
+
+| Aspect | Design |
+|---|---|
+| Creation | `POST /api/demo/sandboxes` (anonymous, rate-limited per IP, CAPTCHA-free) |
+| Mechanism | Clone template tenant "Aurora Boutique Hotel" with id remapping, in one transaction, using set-based SQL (`INSERT … SELECT` with a mapping table) — not EF entity-by-entity |
+| Dates | Template data is stored relative to "day 0"; on clone, dates shift so that today is a realistic operating day (arrivals, departures, in-house guests) |
+| Flags | `Tenant.IsDemo = true`, `DemoExpiresAt = now + 3 h` |
+| Limits | Max 50 active sandboxes globally (oldest idle evicted), 3 per IP per hour |
+| AI | `SimulatedAiProvider` forced |
+| Email | Captured (Mailpit) or disabled; never sent externally |
+| Cleanup | `DemoSandboxCleanupService` deletes expired tenants (platform role, batched) |
+| Second hotel | Each sandbox also gets a sibling demo tenant "Harbor City Hotel" for the isolation playground |
+
+## 3. Demo authentication (ADR-0007)
+
+- The demo session holds a **demo session token** bound to the sandbox tenant.
+- `POST /api/demo/sandboxes/{id}/switch-role { role: "Receptionist" }` returns a **real staff JWT** for the seeded demo user with that role in that sandbox (and a guest access token for the guest role).
+- The endpoint is registered only when `Demo:Enabled = true` and refuses any tenant with `IsDemo = false` (T6). A test asserts both.
+- Result: reviewers exercise the **real** authentication and permission system; switching to Housekeeper genuinely hides folio data.
+
+## 4. Multi-panel view
+
+- Demo shell renders up to 3 panels; each panel is an `<iframe>` of the staff or guest app with its own token (same origin, separate storage partition via a `panelId` query param that namespaces local state).
+- Presets: "Check-out → housekeeping" and "Out-of-order conflict" (v0.1), "Room service flow" and "Guest request with SLA" (v0.2), "AI concierge order" (v0.3).
+- Panels are responsive: on mobile, the shell shows one panel with a tab bar.
+
+## 5. Tenant Isolation Playground
+
+A page that:
+1. Shows Aurora and Harbor side by side (counts of rooms, reservations, guests).
+2. Lets the visitor try to fetch a Harbor reservation while authenticated as Aurora's receptionist → shows the 404 and the (sanitised) request/response.
+3. Shows a "raw SQL without tenant context" demo result from a read-only diagnostic endpoint (demo-only): 0 rows — RLS explained in 3 lines with a link to the ADR.
+4. Shows the latest CI run of the tenant isolation test suite (badge + count of endpoints tested).
+
+## 6. Hotel Day Simulator (v0.2)
+
+A **deterministic scenario engine** that runs real application commands — not an animation.
+
+| Aspect | Design |
+|---|---|
+| Scenario | YAML/JSON script of timed steps: `at: "08:15", actor: Guest(room 214), command: PlaceOrder{…}` plus probabilistic generators with a fixed seed |
+| Clock | Simulator drives a per-tenant **virtual clock** (`IClock` resolves virtual time for demo tenants under simulation) |
+| Speed | 1×, 10×, 60× (1 simulated hour per real minute) |
+| Execution | Each step dispatches the real command through the dispatcher with the actor's principal; idempotency keys derived from seed + step |
+| Determinism | Same seed + same scenario → same sequence of commands; outcomes may differ only if a visitor interacts concurrently (by design) |
+| Controls | Play/pause/speed, scenario picker, "jump to night audit" |
+| Scope | Demo tenants only (T6); refused elsewhere |
+| Bonus | The same scenarios run in CI as end-to-end smoke tests and generate data for automation dry-runs and KPI screens |
+
+Scenarios (v0.2): "Busy morning" (departures, cleaning rush, early check-in), "Room service evening", "Broken AC" (repeat complaint → SLA breach → recovery signal; recovery in v0.3).
+
+## 7. Recording the demo
+
+Playwright scripts drive the presets and record videos/GIFs for README and landing page; re-run on each release so visuals never go stale.

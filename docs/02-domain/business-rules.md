@@ -1,0 +1,101 @@
+# Business Rules and Invariants
+
+Single source of truth for behaviour. Other docs and test names reference these IDs. Changing a rule = update here + tests in the same change.
+
+## T — Tenancy and security
+- **T1** Every tenant-scoped row has a non-null `TenantId`; every query runs under a tenant context; a missing context fails closed (never "all tenants").
+- **T2** RLS is enabled and forced on every tenant-scoped table; the application DB role is not the owner and cannot bypass RLS.
+- **T3** SignalR group membership is derived only from server-side claims.
+- **T4** Background jobs and event consumers run with the tenant context of the triggering message; tenant-scoped work without context fails.
+- **T5** Cache keys and file paths are tenant-prefixed; exports are produced per tenant and served via short-lived signed URLs.
+- **T6** Demo endpoints (sandbox, role switch, simulation, diagnostics) operate only on `IsDemo` tenants and are not registered unless demo mode is enabled.
+
+## G — Guest access
+- **G1** A guest access token is bound to one Stay and is valid only while the stay is `InHouse`; check-out revokes all its tokens.
+- **G2** Entry paths: (a) QR shown/printed at check-in → token directly; (b) static in-room QR → current stay of that room → verification with last name → token. No in-house stay → "contact reception" page.
+- **G3** Room move keeps the stay and its tokens; static-QR path resolves the new room's stay.
+- **G4** Guest tokens are rate-limited and hashed at rest; failed verifications are throttled per room and IP.
+
+## R — Inventory and reservations
+- **R1** For each (RoomType, Date): `Sold + Blocked ≤ PhysicalCount − OutOfOrder + OverbookingLimit`. Enforced in the reservation transaction with optimistic concurrency; conflicts retried up to 3 times, then `NoAvailability`.
+- **R2** A reservation consumes inventory for each night in `[Arrival, Departure)`; the departure night is not consumed. `Departure > Arrival`.
+- **R3** Nightly prices and the cancellation policy are snapshotted at booking; later rate/policy changes never alter existing reservations.
+- **R4** Cancellation releases inventory for all remaining nights in the same transaction; the penalty is computed from the snapshot policy and posted only if a folio exists or recorded as due otherwise.
+- **R5** Modification (dates, room type, occupancy) is an atomic release-and-reconsume; if the new request cannot be satisfied, the original reservation remains unchanged.
+- **R6** Two active room assignments never overlap for the same room (DB `EXCLUDE` constraint is the final guard).
+- **R7** A room can be assigned only if its type matches the line's room type, unless an upgrade/downgrade is explicitly recorded (inventory stays counted on the booked type).
+- **R8** Overbooking beyond `OverbookingLimit` requires `inventory.overbook` and is audited.
+- **R9** Occupancy (adults + children) must not exceed the room type's `MaxOccupancy`.
+
+## M — Operational status and availability changes
+- **M1** Setting a room OOO for a period increments `OutOfOrder` for those dates. If this violates R1 for any date, the change is still applied (reality wins) and `InventoryConflictDetected` is raised.
+- **M2** Active assignments of an OOO room inside the period are flagged as conflicts for the front desk; the system never silently reassigns guests.
+- **M3** OOS does not change inventory; it blocks new assignments and check-ins for that room until returned to service.
+- **M4** A room cannot be checked into while OOO or OOS.
+- **M5** Returning a room to service before `To` decrements `OutOfOrder` for the remaining dates.
+
+## F — Stays and front desk
+- **F1** Check-in requires: reservation `Confirmed`, arrival = current business date (earlier arrival dates allowed only as "late arrival" before night audit of that date), an active assignment to a room not OOO/OOS. A room not `Clean`/`Inspected` produces a warning; overriding is audited.
+- **F2** Check-in atomically creates the Stay, sets occupancy and reservation status `InHouse`; folio opening and guest token issuing follow via events, idempotently.
+- **F3** Walk-in = create reservation + assign + check in, in one command, obeying R1, R6, M4.
+- **F4** Extension consumes inventory for added nights (R1) and extends the assignment (R6); if the current room is not available, the response proposes a room move instead of failing silently.
+- **F5** Room move ends the current assignment segment and starts a new one from the move date; old room → Dirty; occupancy of both rooms updated. Transactional exception (ADR-0004).
+- **F6** Check-out requires folio balance = 0; closing the folio and checking out happen atomically (transactional exception). Closed folios reject new postings.
+- **F7** Early check-out releases inventory for the remaining nights.
+- **F8** The business date advances only through a completed night audit and never moves backward.
+- **F9** Night audit (minimal): lock business day → mark no-shows (reservations arriving that date, not checked in) and release their inventory → emit `RoomChargeDue` for each in-house stay for that business date → snapshot daily figures → advance business date. Each step is idempotent; a failed audit can be resumed.
+- **F10** No-show penalty follows the snapshot cancellation policy.
+
+## B — Billing
+- **B1** Folio entries are immutable; corrections are `Reversal` entries referencing the original. A reversal cannot exceed the original amount, and an entry can be reversed once.
+- **B2** Balance = Σ charges − Σ payments − Σ reversals of charges + Σ reversals of payments; always derivable from entries.
+- **B3** Each source posts at most once: unique (SourceType, SourceId). Room charge source = (StayId, BusinessDate).
+- **B4** Amounts are `decimal(19,4)` with currency; v1 rejects entries whose currency ≠ property currency.
+- **B5** Charge-to-room only for an open folio of an in-house stay with room charges allowed.
+- **B6** Reversals above the property's `ReversalLimit` require FDM/GM permission.
+
+## H — Housekeeping
+- **H1** Check-out → room `Dirty` + one Departure task per stay (idempotent).
+- **H2** Cleanliness transitions: Dirty → Cleaning → Clean → (Inspected if required). Any state → Dirty is allowed (e.g., guest re-entry, room move).
+- **H3** A housekeeper can start/complete only tasks assigned to them; supervisors can reassign. Claiming an unassigned task is atomic (first wins).
+- **H4** DND defers stayover cleaning (`Deferred`, not failed). DND for more than the property threshold (default 2 consecutive days) creates a welfare-check signal for the supervisor.
+- **H5** Priority score is deterministic from inputs: arrival today with ETA, VIP level, early check-in request, room type demand, task age. Recomputed on relevant events.
+
+## S — Guest services, SLA and recovery
+- **S1** Every request receives an SLA policy at creation; `DueAt` is computed in property local time.
+- **S2** The SLA clock stops when the executing entity completes; reopening restarts it with a new due time and increments `ReopenCount`.
+- **S3** Each escalation level fires at most once per request.
+- **S4** Recovery signals: SLA breach; ≥ 2 requests of the same category for the same stay within 24 h; a request unresolved for more than N hours; reopen; (later) negative sentiment.
+- **S5** When a stay's risk score exceeds the property threshold, exactly one active RecoveryCase exists for that stay; new signals update its score.
+- **S6** Requests are routed by category → department mapping (property-configurable); unknown categories go to the front desk.
+
+## D — Dining
+- **D1** Order placement is idempotent by `IdempotencyKey`.
+- **D2** Unavailable or out-of-stock items cannot be ordered. Stock decrements on `Accepted`; cancellation before `Preparing` restores stock.
+- **D3** A charge is posted to the folio only on `Delivered`; cancellation after posting creates a reversal.
+- **D4** Order status follows the state machine: Placed → Accepted/Rejected → Preparing → Ready → PickedUp → Delivered; Cancelled allowed until Preparing (staff) or until Accepted (guest).
+- **D5** Unit prices are snapshotted on the order line at placement.
+
+## A — AI concierge
+- **A1** Tenant, property, stay, room and user identifiers come from the authenticated session, never from model output.
+- **A2** Tools are a per-property allowlist; each tool maps to one public command/query and runs the same validation and authorization as the UI.
+- **A3** Tools that spend money or change bookings require explicit UI confirmation; proposals expire after 10 minutes.
+- **A4** Each tool execution uses idempotency key `concierge:{conversationId}:{toolInvocationId}`.
+- **A5** Per-stay limits (spend, tool calls/hour, messages/day) are enforced; exceeding them returns a "contact reception" response.
+- **A6** PII is redacted before leaving the system; demo tenants always use the simulated provider.
+- **A7** All proposals, confirmations, executions and rejections are persisted and visible to managers.
+
+## AU — Automation
+- **AU1** Triggers are whitelisted integration events; actions are whitelisted commands; no user-supplied code.
+- **AU2** Executions carry CorrelationId and Depth; Depth > 3 is stopped and logged.
+- **AU3** A rule fires at most N times per hour per property (default 30); excess is skipped and logged.
+- **AU4** Executions record the rule version; editing creates a new version.
+- **AU5** Dry-run evaluates conditions against stored events and never executes actions.
+- **AU6** A rule can only be saved by a user holding the permissions required by all its actions.
+
+## E — Messaging and idempotency
+- **E1** Integration events are written to the outbox in the same transaction as the state change.
+- **E2** Consumers are idempotent via the inbox (EventId + Consumer unique).
+- **E3** Messages failing after max attempts become `Failed`, visible and replayable; never dropped silently.
+- **E4** Every event carries EventId, TenantId, PropertyId, CorrelationId, CausationId, OccurredAt, SchemaVersion.
+- **E5** Idempotency records live 24 h; the same key with a different payload returns 422; a concurrent duplicate returns 409.

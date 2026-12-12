@@ -1,0 +1,87 @@
+# Modules, Boundaries and Dependencies
+
+15 business modules + Simulation. In a monolith a module is cheap (a schema and two projects); clear small modules are easier to keep clean than few large ones.
+
+## 1. Module catalogue
+
+| # | Module | Schema | Owns (source of truth) | Does NOT own | First release |
+|---|---|---|---|---|---|
+| 1 | **Platform** | `platform` | Tenants, property registry, plans/limits, feature flags, demo sandbox lifecycle | Users, room structure | v0.1 |
+| 2 | **Identity** | `identity` | Users, memberships, roles, permissions, scoped role assignments, invitations, guest access tokens, token issuing | Guest profile data | v0.1 |
+| 3 | **PropertySetup** | `property` | Property settings (timezone, currency, check-in/out times, policies), floors, room types, rooms, departments, outlets | Room status, prices | v0.1 |
+| 4 | **Reservations** | `reservations` | Rate plans, daily rates, room-type inventory, reservations, room assignments, cancellation policies, availability search | Stay lifecycle, money | v0.1 |
+| 5 | **FrontDesk** | `frontdesk` | Stays, check-in/out, walk-in, extension, room move, no-show, business date, night audit, **Occupancy dimension** | Folio entries | v0.1 |
+| 6 | **Billing** | `billing` | Folios, append-only folio entries, recorded payments, invoice requests (adapter) | Prices, orders | v0.1 |
+| 7 | **Guests** | `guests` | Guest profiles, preferences, stay history, consents, retention/erasure | ID document processing (adapter) | v0.1 (basic) / v0.2 |
+| 8 | **Housekeeping** | `housekeeping` | **Cleanliness dimension**, cleaning tasks, sequencing, inspections, assignments | Guest request intake | v0.1 |
+| 9 | **Maintenance** | `maintenance` | Work orders, **Operational dimension** (OOO/OOS with reason and period) | Inventory numbers (emits events) | v0.1 (basic) |
+| 10 | **GuestServices** | `guestservices` | Service requests (intake, routing, guest-visible status), **Privacy dimension** (DND/MUR), SLA policies, escalations, Guest Recovery signals and cases | Task execution | v0.2 |
+| 11 | **Dining** | `dining` | Menus, room-service orders, KDS tickets, simple stock | Charges (sends to Billing) | v0.2 |
+| 12 | **Concierge** | `concierge` | AI conversations, tool registry, AI provider abstraction, AI policies/limits, translation service | Business actions (calls contracts) | v0.2 (translation) / v0.3 |
+| 13 | **Automation** | `automation` | Rules (DSL), templates, executions, dry-runs | Business actions (calls contracts) | v0.4 |
+| 14 | **Notifications** | `notifications` | Notification center, delivery (SignalR, email adapter), shift handover notes | Business state | v0.1 (basic) / v0.2 |
+| 15 | **Insights** | `insights` | Read models: Live Room Board, Ops Timeline, KPIs, reports | Any write-side state | v0.1 (board, timeline) |
+| + | **Simulation** | `simulation` | Scenario definitions, deterministic runner (demo tenants only) | Everything else | v0.2 |
+
+### Why these boundaries
+
+- **Reservations vs FrontDesk**: a reservation is a future commitment; a stay is physical presence. Different lifecycles, rules and users — the industry splits them the same way.
+- **Room status split in four dimensions** (ADR-0005): each dimension is owned by the module that is the authority for it; the Live Room Board in Insights composes them. No module writes another module's dimension.
+- **GuestServices vs Housekeeping/Maintenance/Dining**: tracking a request (SLA, guest-visible status, recovery) is a different responsibility from executing it. "Bring towels" lives in GuestServices and becomes a task in Housekeeping; the task's completion closes the request. SLA is computed in one place.
+- **Concierge and Automation have no business logic**: they are orchestrators calling public contracts, so AI or automation can never do what a normal authorised user could not; the same validation and authorization run.
+- **Insights only reads**: CQRS where it pays off (dashboards, timeline), not everywhere.
+- **Billing depends on no business module**: money is the most stable, least coupled module; everyone sends events to it.
+
+## 2. Dependency rules
+
+1. A module calls another only through `X.Contracts`.
+2. Synchronous calls form an **acyclic** graph (architecture test).
+3. Synchronous calls are **queries**, except:
+   - **Transactional exceptions** (ADR-0004): `CheckOut` (FrontDesk → Billing) and `MoveRoom` (FrontDesk → Reservations) share one DB transaction.
+   - **Orchestrators** (Night Audit in FrontDesk, Concierge, Automation, Simulation) may call whitelisted public commands; each call is its own transaction and each step is idempotent and resumable.
+4. All other cross-module side effects are integration events through the outbox (eventual consistency).
+
+## 3. Synchronous dependency graph
+
+```
+Identity        → Platform
+PropertySetup   → Platform
+Reservations    → PropertySetup
+Billing         → PropertySetup
+Guests          → (none)
+FrontDesk       → Reservations, Billing*, Guests, PropertySetup
+Housekeeping    → PropertySetup
+Maintenance     → PropertySetup
+GuestServices   → FrontDesk (active stay lookup), PropertySetup
+Dining          → FrontDesk (charge-to-room eligibility), PropertySetup
+Notifications   → Identity (recipients by role/property)
+Concierge       → Dining, GuestServices, Reservations, FrontDesk, Guests
+Automation      → GuestServices, Housekeeping, Maintenance, Notifications
+Simulation      → public command contracts of all modules (demo tenants only)
+Insights        → (none; event-fed)
+
+* write call only inside the CheckOut transactional exception
+```
+
+## 4. Main asynchronous flows
+
+| Producer → Event | Consumers → Effect |
+|---|---|
+| FrontDesk → `StayCheckedIn` | Billing: open folio · Identity: issue guest access token · Guests: history · Insights: board/timeline |
+| FrontDesk → `StayCheckedOut` | Housekeeping: room → Dirty + departure task · Identity: revoke guest token · Guests: history · Insights |
+| FrontDesk → `RoomChargeDue` | Billing: post room charge (idempotent per stay + business date) |
+| FrontDesk → `StayRoomMoved` | Housekeeping: old room → Dirty · Insights |
+| FrontDesk → `NightAuditCompleted` | Insights: daily KPIs · Notifications |
+| Reservations → `ReservationCreated/Modified/Cancelled` | Guests: history · Housekeeping: sequencing inputs · Insights |
+| Maintenance → `RoomOperationalStatusChanged` | Reservations: adjust sellable inventory, raise conflicts · Housekeeping · Insights |
+| Reservations → `InventoryConflictDetected` | Notifications: front desk alert · Insights |
+| Housekeeping → `RoomCleanlinessChanged` | Insights: board · Notifications: "room ready" for waiting arrivals |
+| GuestServices → `ServiceRequestRouted` | Housekeeping / Maintenance / Dining: create task / work order / order |
+| Housekeeping/Maintenance/Dining → `*Completed` / `OrderDelivered` with `SourceRequestId` | GuestServices: close request, stop SLA clock |
+| GuestServices → `SlaBreached`, `RequestEscalated`, `RecoveryCaseOpened` | Notifications · Automation · Insights |
+| Dining → `OrderDelivered` | Billing: post charge · Insights |
+| Every integration event | Automation: triggers · Insights: Ops Timeline |
+
+## 5. Module documentation
+
+When a module is started, create `docs/03-modules/<module>.md` from `_template.md`. It holds module-specific details (aggregates, feature list, endpoints, consumed/published events, open issues) and links to rule IDs and the event catalog instead of duplicating them.

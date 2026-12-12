@@ -1,0 +1,144 @@
+# Roadmap: Phases, Tasks and Acceptance Criteria
+
+Capacity assumption: 15–20 h/week; about 2–3 h/week of that is reserved for showcase work (README, screenshots, articles, LinkedIn). Estimates are in weeks of that capacity.
+
+Status legend: ☐ todo · ◐ in progress · ☑ done. Update this file as work progresses.
+
+| Phase | Name | Weeks | Ends with |
+|---|---|---|---|
+| 0 | Foundations | 1–4 | Walking skeleton with isolation, auth, outbox |
+| 1 | Core PMS | 5–10 | Reservations → stay → folio → night audit |
+| 2 | Live Operations & Demo | 11–16 | **v0.1 release** |
+| 3 | Guest Experience | 17–25 | **v0.2 release** |
+| 4 | Secure AI & Recovery | 26–31 | **v0.3 release** |
+| 5 | Automation & Insights | 32–38 | **v0.4 release** |
+| 6 | SaaS Readiness | 39–50 | **v1.0 release** |
+
+---
+
+## Phase 0 — Foundations (weeks 1–4)
+
+Resolve first: open questions Q2–Q8.
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 0.1 | Repository, solution and Nx workspace | Structure matches `repository-structure.md`; `dotnet build` and `nx run-many -t build` succeed; `.editorconfig`, analyzers, nullable, warnings-as-errors |
+| 0.2 | Docker Compose | `docker compose up` starts PostgreSQL, API, staff app, observability UI; API health `/health/ready` is green |
+| 0.3 | CI pipeline | GitHub Actions runs backend build+tests, frontend lint+test+build on every push; status badge in README |
+| 0.4 | BuildingBlocks core | Dispatcher with pipeline (logging, validation, transaction, idempotency); `Result` → ProblemDetails mapping; `IClock`; `Money` with unit tests (currency mismatch throws) |
+| 0.5 | Module skeleton + architecture tests | Platform, Identity, PropertySetup modules registered; NetArchTest suite fails when a module references another module's internals (verified by a deliberate failing sample in a test) |
+| 0.6 | Tenant context + RLS | Tenant resolved from claims; `SET LOCAL app.tenant_id` interceptor; migration helper enabling/forcing RLS; tests: query without context returns 0 rows (T1, T2); migration test asserts every `tenant_id` table has forced RLS |
+| 0.7 | Identity | Login, refresh rotation with reuse detection, logout; system role templates; scoped role assignments; permission policy; startup check that every endpoint has a permission |
+| 0.8 | Outbox/inbox | Outbox write in same transaction; processor with backoff, `Failed` state, replay endpoint (`platform.outbox.manage`); inbox dedup; tests for crash-before-publish, duplicate delivery, poison message, parallel processors (E1–E3) |
+| 0.9 | Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests; audit interceptor writes before/after for `[Audited]` entities |
+| 0.10 | Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
+| 0.11 | Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
+| 0.12 | Frontend foundation | Staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
+| 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
+
+**Phase exit**: a logged-in user of tenant A sees an empty dashboard; all suites green; `docker compose up` works on a clean machine.
+
+## Phase 1 — Core PMS (weeks 5–10)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 1.1 | PropertySetup | CRUD for settings, floors, room types, rooms; seed template hotel "Aurora" (42 rooms); `property.room-changed` events |
+| 1.2 | Rates | Rate plans (BAR + derived percent-off), daily rate grid editing per room type × date range |
+| 1.3 | Inventory | Inventory rows generated for a 730-day horizon on property creation and extended daily; physical count follows room changes |
+| 1.4 | Availability search | Returns room types with availability and total price per rate plan for a date range; p95 < 300 ms on seed data (R1, R2) |
+| 1.5 | Create reservation | Idempotent command; price snapshot (R3); test: 20 parallel requests for the last room → exactly 1 success (R1) |
+| 1.6 | Modify / cancel | Atomic release-and-reconsume (R5); cancellation releases inventory and computes penalty (R4); tests for failure leaving original intact |
+| 1.7 | Room assignment | Manual assign + auto-suggest; `EXCLUDE` constraint; test: overlapping insert via raw SQL fails with 23P01 (R6); type match/upgrade recorded (R7) |
+| 1.8 | Check-in | F1, F2, M4; events consumed by Billing (folio) and Insights; warning + audited override for dirty room |
+| 1.9 | Walk-in, extension, room move | F3, F4 (proposes move when unavailable), F5 transactional exception with rollback test |
+| 1.10 | Billing core | Folio, charges, payments, reversals (B1–B6); DB grants make `folio_entries` insert-only (test) |
+| 1.11 | Check-out | F6 transactional exception: balance ≠ 0 rejected; failure in either module rolls back both (test) |
+| 1.12 | Minimal night audit | F8–F10; steps persisted; double start rejected; re-run posts each room charge once (B3) |
+| 1.13 | Front desk UI | Dashboard, availability calendar, reservation wizard, assignment, check-in/out, walk-in, extend, move dialogs, stay + folio, night audit wizard; flows F-1, F-4, F-5 pass in Playwright |
+| 1.14 | Showcase | Article: "Never double-sell a room: optimistic concurrency + PostgreSQL exclusion constraints" |
+
+**Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
+
+## Phase 2 — Live Operations & Demo → v0.1 (weeks 11–16)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 2.1 | Housekeeping core | Cleanliness dimension; H1–H3; departure tasks from `stay-checked-out` (idempotent); stayover tasks generated daily |
+| 2.2 | Housekeeping UI | Mobile "My tasks" with priority order, start/complete, supervisor assignment and inspection; works at 360 px width |
+| 2.3 | Maintenance core | Work orders; OOO/OOS with periods; M1–M5 incl. conflicts → `inventory-conflict-detected` |
+| 2.4 | Maintenance UI | My/all work orders; OOO management with conflict list |
+| 2.5 | Live Room Board | Insights projection from 4 dimensions; board UI with floor grid, filters, room drawer; remote change visible < 1 s (measured in Playwright) |
+| 2.6 | Ops Timeline (basic) | Projection + live feed for `TL` events; human-readable summaries in EN/TR |
+| 2.7 | Notifications (basic) | In-app notifications for assignments and conflicts; bell + panel |
+| 2.8 | Realtime resync | Reconnect → stores resync; test drops connection, publishes events, verifies state |
+| 2.9 | Demo sandboxes | Clone template + sibling in < 2 s (measured); TTL + cleanup; IP and global limits; T6 tests |
+| 2.10 | Demo auth & shell | Role switch issues real JWTs (ADR-0007); demo shell with role bar, multi-panel (presets: "Check-out → housekeeping", "Out-of-order conflict"), guided tour, expiry banner/reset |
+| 2.11 | Isolation playground | Cross-tenant attempt UI, RLS diagnostic (demo-only), CI badge with endpoint count |
+| 2.12 | Polish pass | Empty/loading/error states, dark mode check, accessibility check (axe) on key screens, TR translations complete |
+| 2.13 | Landing v1 | Prerendered landing with hero, video, features, Engineering Deep Dive, roadmap; Lighthouse ≥ 90/95 |
+| 2.14 | E2E + media | Playwright F-1…F-5, F-11 green; scripted GIF/video recording |
+| 2.15 | Release v0.1 | Tag, changelog, README complete, hosted demo or video-first fallback (Q10), article: "Multi-tenant isolation in depth: EF Core filters + PostgreSQL RLS" |
+
+**v0.1 exit**: start applying to companies.
+
+## Phase 3 — Guest Experience → v0.2 (weeks 17–25)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 3.1 | Guest access | G1–G4; check-in QR and static room QR with verification; revocation on check-out tested |
+| 3.2 | Guest app shell | Home, hotel info, language switch at runtime, RTL for Arabic; initial JS < 200 kB gzip |
+| 3.3 | GuestServices | Requests, routing (S6), SLA (S1–S3), escalations, privacy dimension (DND/MUR) with HK reactions (H4) |
+| 3.4 | Dining | Menus (i18n), orders (D1–D5), KDS, runner flow, stock with atomic decrement, low-stock events |
+| 3.5 | Billing integration | Charge on delivery, reversal on post-charge cancellation; live update on guest bill |
+| 3.6 | Translation | `IAiProvider.TranslateAsync`; simulated + Gemini; async fill-in; cache; original/translated toggle |
+| 3.7 | Guests | Preferences, consents, stay history; department-limited views (matrix note 7) |
+| 3.8 | Invitations & password reset | Email via adapter (Mailpit in dev); invitation acceptance flow |
+| 3.9 | Notifications & handover | Full notification center; shift handover with open items and acknowledgement |
+| 3.10 | Maintenance photos | `IFileStorage` with tenant prefixes (T5) and signed URLs |
+| 3.11 | Simulator v1 | Virtual clock, scenarios "Busy morning", "Room service evening", "Broken AC"; speed control; deterministic replay test; nightly CI run |
+| 3.12 | UI | Guest app pages, KDS, Service, F&B management, requests queue, new demo presets |
+| 3.13 | Release v0.2 | F-6, F-7 green; article: "Event-driven hotel: outbox, inbox and realtime without a broker" |
+
+## Phase 4 — Secure AI & Recovery → v0.3 (weeks 26–31)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 4.1 | Concierge core | Conversations, tool registry, ToolExecutor using session identifiers (A1, A2) |
+| 4.2 | Two-phase confirmation | A3, A4; proposals expire; confirmation endpoint idempotent |
+| 4.3 | Limits & redaction | A5, A6; redaction unit tests with multilingual PII samples |
+| 4.4 | Providers | Simulated provider covering scripted intents in 5 languages; Gemini provider with recorded-fixture contract tests |
+| 4.5 | Injection suite | ≥ 30 adversarial prompts; none results in an executed tool without confirmation or with foreign ids |
+| 4.6 | Manager logs | A7 screen with filters; token usage metrics |
+| 4.7 | Guest Recovery Engine | S4, S5; risk score; cases; GM workflow; F-8 green |
+| 4.8 | UI | Chat with confirmation cards, typing/streaming feel, recovery screens, demo preset |
+| 4.9 | Release v0.3 | F-9 green; landing deep-dive section; article: "Giving an LLM authority without trusting it" |
+
+## Phase 5 — Automation & Insights → v0.4 (weeks 32–38)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 5.1 | DSL + evaluator | Typed field schemas per trigger; pure evaluator with property-based/unit tests |
+| 5.2 | Execution engine | AU1–AU4, AU6; loop test (rule A triggers rule B triggers A) stops at depth 3 |
+| 5.3 | Builder UI + templates | Form builder offering only valid fields/operators; 6 templates |
+| 5.4 | Dry-run | AU5 on timeline payloads; report with chart and samples |
+| 5.5 | Explainability | "Created by automation" links on tasks/requests/notifications |
+| 5.6 | KPIs & reports | DailyKpi from night audit; dashboard; reports; numbers verified against hand-calculated fixtures |
+| 5.7 | Price suggestions | Rule-based suggestions with reasons; never auto-applied |
+| 5.8 | Smart HK sequencing | H5 full; deterministic scoring tests |
+| 5.9 | Feature flags, CSV | Flags UI; CSV import with validation report; export |
+| 5.10 | Release v0.4 | F-10 green; article on automation safety |
+
+## Phase 6 — SaaS Readiness → v1.0 (weeks 39–50)
+
+| # | Task | Acceptance criteria |
+|---|---|---|
+| 6.1 | Onboarding | Self-service tenant creation wizard → first property → owner → sample data option |
+| 6.2 | Custom roles & admin app | Clone/edit roles without escalation (tested); platform admin app; impersonation with reason + MFA, fully audited |
+| 6.3 | Privacy tools | Export, erasure/anonymisation across modules (`guests.guest-data-erased`), retention jobs |
+| 6.4 | Backup/restore | Runbook + successful restore drill documented |
+| 6.5 | Adapters | KBS, e-invoice, channel manager, payment interfaces with mocks and contract tests |
+| 6.6 | Night audit (full) | Configurable steps, reports, re-open rules |
+| 6.7 | Offline floor staff | Offline queue with idempotent replay for HK/maintenance |
+| 6.8 | Multi-currency & split folio | Exchange-rate snapshot per entry; routing rules |
+| 6.9 | Hardening | ASVS L1 checklist, load test (k6) report, dependency audit |
+| 6.10 | Release v1.0 | Pricing page draft, demo refresh, case study article |

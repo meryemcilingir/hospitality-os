@@ -1,0 +1,150 @@
+# Integration Event Catalog
+
+Integration events are public contracts (`<Module>.Contracts/IntegrationEvents`). Domain events internal to a module are not listed here. Update this file in the same change that adds or changes an event.
+
+## 1. Envelope
+
+```json
+{
+  "eventId": "0193b6e2-…",          // uuid v7
+  "type": "frontdesk.stay-checked-in",
+  "schemaVersion": 1,
+  "tenantId": "…",
+  "propertyId": "…",
+  "occurredAt": "2026-12-12T09:30:00Z",
+  "businessDate": "2026-12-12",      // when meaningful
+  "correlationId": "…",
+  "causationId": "…",
+  "actor": { "type": "Staff|Guest|System|Automation|Concierge|Simulation", "id": "…" },
+  "data": { }
+}
+```
+
+Naming: `<module>.<kebab-case-past-tense>`. Versioning: additive changes only within a version; breaking change → new type name (E4, ADR-0003).
+
+Column legend: **Rel** = first release · **Auto** = available as Automation trigger · **TL** = shown on Ops Timeline.
+
+## 2. Events
+
+### Platform
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `platform.tenant-created` | tenantId, name, isDemo | Identity (owner setup) | v0.1 | — | — |
+| `platform.property-created` | propertyId, name | PropertySetup (defaults), Reservations (inventory horizon) | v0.1 | — | — |
+| `platform.demo-sandbox-created` | tenantId, siblingTenantId, expiresAt | Insights | v0.1 | — | — |
+| `platform.feature-flag-changed` | key, scope, value | All (cache invalidation) | v0.4 | — | — |
+
+### Identity
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `identity.staff-invited` | email, roleCode, scope | Notifications (email) | v0.2 | — | ● |
+| `identity.staff-joined` | userId, roleCode | Notifications | v0.2 | — | ● |
+| `identity.user-access-changed` | userId | Realtime (force reconnect), permission cache | v0.1 | — | — |
+| `identity.guest-access-issued` | stayId, channel | Insights | v0.2 | — | — |
+
+### PropertySetup
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `property.room-type-changed` | roomTypeId, name, maxOccupancy | Reservations, Insights | v0.1 | — | — |
+| `property.room-changed` | roomId, number, roomTypeId, floor, isActive | Reservations (physical count), Housekeeping, Insights | v0.1 | — | — |
+| `property.settings-changed` | changed keys | All (cache) | v0.1 | — | — |
+
+### Reservations
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `reservations.reservation-created` | reservationId, confirmationNo, arrival, departure, roomTypes, guestId, source, vip | Guests, Housekeeping (sequencing), Insights | v0.1 | ● | ● |
+| `reservations.reservation-modified` | reservationId, changes | Guests, Housekeeping, Insights | v0.1 | ● | ● |
+| `reservations.reservation-cancelled` | reservationId, penalty | Guests, Insights | v0.1 | ● | ● |
+| `reservations.reservation-no-show` | reservationId, penalty | Billing (penalty if folio), Insights | v0.1 | ● | ● |
+| `reservations.room-assigned` | lineId, roomId, period | Insights (board flags), Housekeeping | v0.1 | — | ● |
+| `reservations.inventory-conflict-detected` | roomTypeId, dates, affected reservations | Notifications (FDM), Insights | v0.1 | ● | ● |
+| `reservations.rates-changed` | ratePlanId, roomTypeId, dateRange | Insights | v0.4 | — | — |
+
+### FrontDesk
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `frontdesk.stay-checked-in` | stayId, reservationLineId, roomId, guestIds, vip, expectedDeparture | Billing (open folio), Identity (guest token), Guests, Housekeeping, Insights | v0.1 | ● | ● |
+| `frontdesk.stay-checked-out` | stayId, roomId, early | Housekeeping (Dirty + task), Identity (revoke), Guests, GuestServices, Insights | v0.1 | ● | ● |
+| `frontdesk.stay-extended` | stayId, newDeparture | Housekeeping, Insights | v0.1 | ● | ● |
+| `frontdesk.stay-room-moved` | stayId, fromRoomId, toRoomId, reason | Housekeeping (old room Dirty), Insights | v0.1 | ● | ● |
+| `frontdesk.room-occupancy-changed` | roomId, state | Insights (board) | v0.1 | — | — |
+| `frontdesk.room-charge-due` | stayId, businessDate, amount, ratePlan | Billing (post charge) | v0.1 | — | — |
+| `frontdesk.night-audit-completed` | businessDate, summary | Insights (DailyKpi), Notifications | v0.1 | ● | ● |
+| `frontdesk.business-date-advanced` | newBusinessDate | All caches, Insights | v0.1 | — | ● |
+
+### Billing
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `billing.folio-opened` | folioId, stayId | Insights | v0.1 | — | — |
+| `billing.charge-posted` | folioId, stayId, amount, category, source | Insights (revenue), GuestHub | v0.1 | ● | ● |
+| `billing.payment-recorded` | folioId, amount, method | Insights | v0.1 | — | ● |
+| `billing.entry-reversed` | folioId, entryId, amount, reason | Insights, Notifications (if above limit) | v0.1 | ● | ● |
+| `billing.folio-closed` | folioId, stayId, total | Insights | v0.1 | — | — |
+
+### Guests
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `guests.preference-updated` | guestId, category | Housekeeping (sequencing notes), Dining (allergies) | v0.2 | ● | — |
+| `guests.guest-data-erased` | guestId | All modules holding guest copies (anonymise) | v1.0 | — | — |
+
+### Housekeeping
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `housekeeping.cleaning-task-created` | taskId, roomId, type, priority, sourceRequestId? | Insights, Notifications (assignee) | v0.1 | ● | ● |
+| `housekeeping.cleaning-task-assigned` | taskId, assigneeId | Notifications, Insights | v0.1 | — | ● |
+| `housekeeping.cleaning-task-completed` | taskId, roomId, durationMinutes, sourceRequestId? | GuestServices (close request), Insights | v0.1 | ● | ● |
+| `housekeeping.cleaning-task-deferred` | taskId, reason (DND) | GuestServices (welfare signal), Insights | v0.2 | ● | ● |
+| `housekeeping.room-cleanliness-changed` | roomId, state | Insights (board), Notifications (room ready), FrontDesk (UI hint) | v0.1 | ● | ● |
+
+### Maintenance
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `maintenance.work-order-created` | workOrderId, roomId?, category, priority, sourceRequestId? | Notifications (MTS), Insights | v0.1 | ● | ● |
+| `maintenance.work-order-completed` | workOrderId, roomId?, sourceRequestId? | GuestServices, Insights | v0.1 | ● | ● |
+| `maintenance.room-operational-status-changed` | roomId, state, from, to, reason | Reservations (inventory, conflicts), Housekeeping, Insights | v0.1 | ● | ● |
+
+### GuestServices
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `guestservices.service-request-created` | requestId, stayId, roomId, category, channel, language | Concierge (translate), Insights | v0.2 | ● | ● |
+| `guestservices.service-request-routed` | requestId, department, category, priority | Housekeeping / Maintenance / Dining | v0.2 | — | ● |
+| `guestservices.service-request-completed` | requestId, durationMinutes, withinSla | Insights, GuestHub | v0.2 | ● | ● |
+| `guestservices.service-request-reopened` | requestId, reopenCount | Insights | v0.2 | ● | ● |
+| `guestservices.sla-breached` | requestId, category, minutesLate | Notifications, Automation, Insights | v0.2 | ● | ● |
+| `guestservices.request-escalated` | requestId, level, roles | Notifications | v0.2 | ● | ● |
+| `guestservices.room-privacy-changed` | roomId, state | Housekeeping (defer/MUR task), Insights | v0.2 | ● | ● |
+| `guestservices.recovery-case-opened` | caseId, stayId, riskScore, signals | Notifications (GM/FDM), Insights | v0.3 | ● | ● |
+| `guestservices.recovery-case-resolved` | caseId, resolution | Insights | v0.3 | — | ● |
+
+### Dining
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `dining.order-placed` | orderId, stayId?, roomId?, total, channel | Insights, OperationsHub (KDS) | v0.2 | ● | ● |
+| `dining.order-status-changed` | orderId, status | GuestHub, Insights | v0.2 | — | ● |
+| `dining.order-delivered` | orderId, stayId, total, chargeToRoom, sourceRequestId? | Billing (post charge), GuestServices, Insights | v0.2 | ● | ● |
+| `dining.order-cancelled` | orderId, afterCharge | Billing (reversal if charged), Insights | v0.2 | ● | ● |
+| `dining.stock-low` | stockItemId, quantity | Notifications (FBM) | v0.2 | ● | ● |
+
+### Concierge
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `concierge.tool-executed` | conversationId, tool, resultRef | Insights | v0.3 | ● | ● |
+| `concierge.tool-rejected` | conversationId, tool, reason | Insights | v0.3 | — | ● |
+| `concierge.limit-reached` | stayId, limit | Notifications (FDM), Insights | v0.3 | ● | ● |
+| `concierge.translation-completed` | targetType, targetId, language | GuestServices (fill translation) | v0.2 | — | — |
+
+### Automation
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `automation.rule-executed` | ruleId, version, status | Insights | v0.4 | — (never, AU2) | ● |
+| `automation.loop-prevented` | ruleId, depth | Notifications (GM) | v0.4 | — | ● |
+
+### Notifications
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `notifications.handover-posted` | noteId, department, openItems | Insights | v0.2 | ● | ● |
+
+### Simulation
+| Event | Key data | Consumers | Rel | Auto | TL |
+|---|---|---|---|---|---|
+| `simulation.run-started` / `run-completed` | runId, scenario, seed | Insights | v0.2 | — | ● |
