@@ -142,7 +142,7 @@ Full list: `docs/05-delivery/conventions.md`.
 
 Backend (run in `backend/`):
 - `dotnet build` — build the solution (`HospitalityOS.slnx`); warnings are errors
-- `dotnet test` — backend tests (test projects arrive with task 0.5)
+- `dotnet test` — backend tests (xUnit v3 on Microsoft.Testing.Platform, opted in via `global.json`)
 
 Frontend (run in `frontend/`):
 - `npm ci` — install

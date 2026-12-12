@@ -132,3 +132,11 @@ dotnet_diagnostic.IDE1006.severity = warning
 dotnet_diagnostic.CA2007.severity = none
 # CA1515 (make public types internal): conflicts with *.Contracts public API surface; internal-by-default is a convention.
 dotnet_diagnostic.CA1515.severity = none
+
+# ---------------------------------------------------------------------------
+# Backend tests
+# ---------------------------------------------------------------------------
+[backend/tests/**.cs]
+# CA1707 (no underscores in identifiers): test names follow `RuleId_condition_expected`
+# (docs/05-delivery/conventions.md §2), e.g. `B4_amount_with_more_than_four_decimals_is_rejected_not_rounded`.
+dotnet_diagnostic.CA1707.severity = none

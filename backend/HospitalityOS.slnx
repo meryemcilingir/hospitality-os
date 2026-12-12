@@ -7,4 +7,7 @@
   <Folder Name="/src/Host/">
     <Project Path="src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HospitalityOS.BuildingBlocks.Tests/HospitalityOS.BuildingBlocks.Tests.csproj" />
+  </Folder>
 </Solution>

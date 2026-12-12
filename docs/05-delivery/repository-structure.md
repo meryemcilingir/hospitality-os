@@ -51,6 +51,7 @@ hospitality-os/
 │   │       ├── Insights/
 │   │       └── Simulation/
 │   └── tests/
+│       ├── HospitalityOS.BuildingBlocks.Tests/      unit tests for Result, Money, IClock
 │       ├── HospitalityOS.ArchitectureTests/
 │       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, auth helpers, tenant seeding
 │       ├── HospitalityOS.TenantIsolationTests/
