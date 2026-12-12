@@ -22,9 +22,19 @@
 | JSON | `jsonb` for flexible payloads (event payloads, automation DSL, audit before/after); not for queryable core data |
 | Concurrency token | PostgreSQL `xmin` mapped as row version on aggregates that can be edited concurrently |
 
+### 2.1 `Money` value object (BuildingBlocks)
+
+- `Money.Of(amount, currency)` is the only way to create a value; properties are get-only, so `with` cannot bypass validation.
+- **Currency**: three ASCII letters, normalised to upper case (`eur` → `EUR`). Whether it equals the property currency (B4) is checked by the owning feature and returned as a `Result` failure.
+- **Scale and range (B4)**: at most 4 decimal places and at most 15 integer digits, i.e. what fits `numeric(19,4)`. Values outside are **rejected, never silently rounded** (`ArgumentException`).
+- **Arithmetic**: `+`, `-`, unary `-`, comparisons. Mixing currencies throws `CurrencyMismatchException` — it is a bug, because foreign-currency input must have been rejected at the boundary.
+- **Rounding**: only `Multiply(factor)` rounds, half away from zero to 4 places (rate × nights, percent-off). Rounding to the currency's minor unit for display or invoices is a separate, explicit step.
+- **Negative amounts** are valid (reversals, refunds).
+- `ToString()` is invariant (`120.5000 EUR`) and for logs/debugging only; the API serialises amounts as strings (`conventions.md` §3).
+
 ## 3. Time and business date
 
-- `IClock` provides UTC now; tests and the simulator control it.
+- `IClock` (`UtcNow`, a `DateTimeOffset` with offset zero) provides UTC now; `SystemClock` wraps the BCL `TimeProvider`. Tests and the simulator control it with their own `IClock`.
 - Each property has a `TimeZoneId` (IANA). Conversions use NodaTime-free BCL `TimeZoneInfo` (no extra dependency).
 - **Business date** (`IBusinessDateProvider`) is stored per property in FrontDesk (`BusinessDay`) and changes only when night audit completes (F8). Folio entries, room charges, no-shows and KPIs use business date, not calendar date.
 - Check-in/out "times" are property policies (e.g. check-in 14:00, check-out 12:00) in property local time.

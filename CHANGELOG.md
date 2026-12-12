@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Aspire Dashboard image pinned to 13.6.5 instead of `latest`.
 
 ### Added
+- BuildingBlocks primitives (task 0.4a): `Result`/`Result<T>` and typed `Error` (`Validation`, `Forbidden`, `NotFound`, `Conflict`, `BusinessRule`; codes `<area>.<snake_case>`), `Money` value object (B4 scale and range, currency mismatch throws, half-away-from-zero `Multiply`), `IClock` with `SystemClock`.
+- First backend test project `HospitalityOS.BuildingBlocks.Tests` (xUnit v3 on Microsoft.Testing.Platform); runs in CI.
 - GitHub Actions CI (task 0.3): backend build + test and frontend lint + test + build on every push and pull request, with NuGet/npm caching and cancellation of superseded runs; CI badge in README. Formatting is checked in CI (`dotnet format --verify-no-changes`, `nx format:check`).
 - Repository skeleton (task 0.1): .NET 10 solution `backend/HospitalityOS.slnx` with Host and BuildingBlocks projects, common build settings (nullable, built-in analyzers, code style enforced in build, warnings as errors), central package management and pinned SDK.
 - Nx workspace `frontend/` with Angular apps `staff`, `guest`, `landing` (standalone, zoneless, strict) and Playwright e2e projects `staff-e2e`, `guest-e2e`; tag-based module boundary rules.
