@@ -32,12 +32,14 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.7 | ☑ Identity | Login, refresh rotation with reuse detection, logout; system role templates; scoped role assignments; permission policy; startup check that every endpoint has a permission |
 | 0.8 | Outbox/inbox | Outbox write in same transaction; processor with backoff, `Failed` state, replay endpoint (`platform.outbox.manage`); inbox dedup; tests for crash-before-publish, duplicate delivery, poison message, parallel processors (E1–E3) |
 | 0.9 | ☑ Idempotency + audit | `Idempotency-Key` behaviour per E5 with tests (dispatcher idempotency behaviour, moved from 0.4b); audit interceptor writes before/after for `[Audited]` entities |
-| 0.10 | Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
+| 0.10 | ☑ Tenant isolation suite | Generic test enumerating all endpoints with cross-tenant ids; runs in CI; reports endpoint count |
 | 0.11 | Realtime skeleton | `OperationsHub` with server-side groups; test proving tenant B never receives tenant A messages (T3) |
 | 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
 **Follow-up to 0.6 (owner, 2026-12-12):** a missing tenant context is refused at the HTTP edge — 401 without credentials, 403 `tenant.context_missing` when authenticated without a valid `tid`/`pid`; tenant-less database access inside the code stays a 500.
+
+**Note for 0.10 (2026-12-12):** the suite covers all 6 current endpoints (health and sign-in; no tenant-data endpoint exists yet). From phase 1 on, each new tenant resource with its own route parameter needs one line in `IsolationSeed.ForeignId` (and a seeded row of tenant B), otherwise the suite fails. The CI summary shows the report; the README badge with the endpoint count follows in 2.11.
 
 **Note for 0.9 (2026-12-12):** the idempotency behaviour runs *inside* the transaction (pipeline: logging → validation → transaction → idempotency → handler) so the stored result commits with the change; an advisory lock answers concurrent duplicates with 409. New infrastructure schemas `idempotency` and `audit` (monthly partitions + default, append-only). Open: scheduled partition creation and expired-record cleanup (with Q9), explicit audit calls for login/impersonation/export.
 
