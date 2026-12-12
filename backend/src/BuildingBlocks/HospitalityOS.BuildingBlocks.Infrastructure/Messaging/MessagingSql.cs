@@ -3,7 +3,8 @@ namespace HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 /// <summary>
 /// DDL of the per-module messaging tables (messaging-and-consistency.md §3–§4, ADR-0003), shared by the migration
 /// helpers and the tests. Both tables are tenant-scoped with forced RLS (T2). Only the outbox is readable by
-/// <c>hos_platform</c> (BYPASSRLS): the processor reads every tenant's messages with it, never their business data.
+/// <c>hos_platform</c> (BYPASSRLS): the processor reads every tenant's messages with it, never their business data; the
+/// maintenance service deletes processed rows (ADR-0014).
 /// </summary>
 public static class MessagingSql
 {
@@ -45,7 +46,7 @@ public static class MessagingSql
             ALTER TABLE {s}.outbox_messages FORCE ROW LEVEL SECURITY;
             CREATE POLICY tenant_isolation ON {s}.outbox_messages USING ({TenantPredicate}) WITH CHECK ({TenantPredicate});
             GRANT USAGE ON SCHEMA {s} TO hos_platform;
-            GRANT SELECT, UPDATE ON {s}.outbox_messages TO hos_platform;
+            GRANT SELECT, UPDATE, DELETE ON {s}.outbox_messages TO hos_platform;
             """;
     }
 

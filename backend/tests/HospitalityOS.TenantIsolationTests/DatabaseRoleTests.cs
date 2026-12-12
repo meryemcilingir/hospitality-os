@@ -116,7 +116,10 @@ public sealed class DatabaseRoleTests(PostgresFixture database)
     [InlineData("SELECT count(*) FROM identity.users")]
     [InlineData("SELECT count(*) FROM identity.memberships")]
     [InlineData("SELECT count(*) FROM audit.audit_logs")]
-    [InlineData("SELECT count(*) FROM idempotency.idempotency_records")]
+    [InlineData("UPDATE idempotency.idempotency_records SET key = key")]
+    [InlineData("INSERT INTO idempotency.idempotency_records (id) VALUES (gen_random_uuid())")]
+    [InlineData("CREATE TABLE audit.platform_role_probe (id int)")]
+    [InlineData("SELECT audit.secure_partition('audit_logs_default')")]
     [InlineData("CREATE TABLE platform.platform_role_probe (id int)")]
     public async Task Platform_role_cannot_touch_business_tables_or_create_objects(string sql)
     {
@@ -127,5 +130,27 @@ public sealed class DatabaseRoleTests(PostgresFixture database)
         var exception = await Assert.ThrowsAsync<PostgresException>(() => connection.ExecuteAsync(sql, null, Token));
 
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
+
+    [Fact]
+    public async Task Platform_role_maintenance_rights_are_exactly_partition_creation_and_idempotency_cleanup()
+    {
+        // ADR-0014: the maintenance service runs as hos_platform; DDL only through the SECURITY DEFINER function.
+        await using var connection = new NpgsqlConnection(database.PlatformConnectionString);
+        await connection.OpenAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+
+        await connection.ExecuteAsync("SELECT audit.create_monthly_partition(date '2035-05-01')", transaction, Token);
+        var owner = await connection.ScalarAsync<string>("SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'audit.audit_logs_2035_05'::regclass", transaction, Token);
+        var forced = await connection.ScalarAsync<bool>("SELECT relforcerowsecurity FROM pg_class WHERE oid = 'audit.audit_logs_2035_05'::regclass", transaction, Token);
+        var deleted = await connection.ScalarAsync<long>(
+            "WITH gone AS (DELETE FROM idempotency.idempotency_records WHERE expires_at < '-infinity' RETURNING 1) SELECT count(*) FROM gone",
+            transaction,
+            Token);
+
+        Assert.Equal(DatabaseRoles.Migrator, owner);
+        Assert.True(forced);
+        Assert.Equal(0L, deleted);
+        await transaction.RollbackAsync(Token);
     }
 }

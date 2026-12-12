@@ -11,7 +11,8 @@ namespace HospitalityOS.BuildingBlocks.IntegrationTests.Messaging;
 [CollectionDefinition(Name)]
 public sealed class MessagingTestGroup
 {
-    // Both messaging hosts process the same probe outbox; their test classes must not overlap.
+    // Both messaging hosts process the same probe outbox, and maintenance (run here and in MaintenanceTests with clocks
+    // far ahead) deletes idempotency records and outbox rows of every tenant: these classes must not overlap.
     public const string Name = "Messaging";
 }
 
@@ -254,6 +255,33 @@ public sealed class OutboxTests(PostgresFixture database, MessagingHost host) : 
         Assert.Equal(HttpStatusCode.Forbidden, byOwner.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, listByOwner.StatusCode);
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        await DrainAsync();
+    }
+
+    [Fact]
+    public async Task Maintenance_deletes_processed_messages_after_seven_days_and_keeps_the_rest()
+    {
+        var tenant = await database.CreateTenantAsync(Token);
+        var processed = await PublishAsync(tenant, new NoteRequested(Guid.CreateVersion7(), "old"));
+        await DrainAsync();
+        var failed = await PublishAsync(tenant, new NoteRequested(Guid.CreateVersion7(), "kept", AlwaysFail: true));
+        for (var attempt = 0; attempt < MessagingHost.MaxAttempts; attempt++)
+        {
+            await DrainAsync();
+            host.Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        var tasks = host.Api.Services.GetRequiredService<BuildingBlocks.Infrastructure.Maintenance.MaintenanceTasks>();
+        await tasks.RunAsync(Token);
+        var afterOneDay = await OutboxSql.FindAsync(database, processed, Token);
+        host.Clock.Advance(TimeSpan.FromDays(8));
+        var pending = await PublishAsync(tenant, new NoteRequested(Guid.CreateVersion7(), "new"));
+        await tasks.RunAsync(Token);
+
+        Assert.NotNull(afterOneDay);
+        Assert.Null(await OutboxSql.FindAsync(database, processed, Token));
+        Assert.Equal("Failed", (await OutboxSql.FindAsync(database, failed, Token))!.Status);
+        Assert.Equal("Pending", (await OutboxSql.FindAsync(database, pending, Token))!.Status);
         await DrainAsync();
     }
 

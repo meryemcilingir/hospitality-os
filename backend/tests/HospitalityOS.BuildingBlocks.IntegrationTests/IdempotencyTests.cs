@@ -7,6 +7,7 @@ using HospitalityOS.IntegrationTests;
 namespace HospitalityOS.BuildingBlocks.IntegrationTests;
 
 /// <summary>Rule E5 through the real pipeline: header → idempotency behaviour inside the unit of work → PostgreSQL.</summary>
+[Collection(Messaging.MessagingTestGroup.Name)]
 public sealed class IdempotencyTests(PostgresFixture database, ProbeHost host) : IClassFixture<ProbeHost>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

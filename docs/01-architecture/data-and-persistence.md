@@ -11,9 +11,9 @@
 
 - **Audit log (task 0.9):** `audit.audit_logs` is `PARTITION BY RANGE (occurred_at)` with primary key `(id, occurred_at)`,
   a default partition and monthly partitions `audit_logs_YYYY_MM` (2026-12 … 2027-12 created by the migration).
-  `audit.create_monthly_partition(date)` (migration role only) adds a month and secures it; a maintenance step must run
-  it ahead of time once scheduled jobs exist — rows of months without a partition land in the default partition, which
-  cannot be split later without moving them. Forced RLS on the parent and every partition (direct partition access uses
+  `audit.create_monthly_partition(date)` adds a month and secures it; since task 0.11b it is `SECURITY DEFINER` and the
+  maintenance service (`hos_platform`, ADR-0014) calls it hourly for the current and the next 3 months — rows of months
+  without a partition would land in the default partition, which cannot be split later without moving them. Forced RLS on the parent and every partition (direct partition access uses
   the partition's own policies); `hos_app` has no `UPDATE`/`DELETE` on any of them (append-only, tested).
 
 ## 2. Conventions

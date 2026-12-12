@@ -85,11 +85,12 @@ Table per module schema: `outbox_messages`
   `MaxBackoff`, `MaxLag`).
 - Failed events: `GET /api/outbox-messages` (failed, oldest first) and `POST /api/outbox-messages/{id}/replay`
   (`Failed` → `Pending`, attempts reset; 404 unknown, 409 not failed), permission `platform.outbox.manage`, served with
-  `hos_platform` (no tenant unit of work). Dismiss (audited) and the cleanup of processed rows (7 days) are not built yet.
+  `hos_platform` (no tenant unit of work). Dismiss (audited) is not built yet. Processed rows older than 7 days are
+  deleted by the maintenance service (task 0.11b, ADR-0014).
 - Readiness check `outbox`: `Degraded` (HTTP 200) when a due message waits longer than `MaxLag` or failed messages
   exist; never `Unhealthy`.
-- `sequence` is an identity column **per outbox table** (not one sequence per database): monotonic per module; the
-  realtime resync (task 2.8) orders by module and sequence.
+- `sequence` is an identity column **per outbox table** (not one sequence per database; owner decision 2026-12-12):
+  monotonic per module. Realtime catch-up does not use it — the Ops Timeline assigns its own sequence (realtime.md §4).
 - No module publishes yet; the first event adds `CreateOutbox` to its module's migration.
 
 **Versioning**: `schema_version` on every event; only additive, backward-compatible changes; a breaking change means a new event type name (e.g. `…-v2`) published in parallel until consumers move. No upcasting framework.
@@ -133,8 +134,8 @@ The consumer's work and the inbox insert happen in **one transaction**; a duplic
   stores nothing, so the key may be retried.
 - Table `idempotency.idempotency_records (id, tenant_id, key, request_type, request_hash, response jsonb, created_at,
   expires_at)`, unique `(tenant_id, key)`, forced RLS. There is no `status` column: a record exists only for a
-  committed command, and "in flight" is the advisory lock. Deleting expired rows in bulk is left to the scheduled-job
-  infrastructure (Q9); until then they are removed lazily when their key is reused.
+  committed command, and "in flight" is the advisory lock. Expired rows are deleted hourly by the maintenance service
+  (task 0.11b) and lazily when their key is reused.
 - The result value must round-trip through System.Text.Json (it is stored as JSON and deserialised on replay).
 
 ## 7. Failure scenarios (designed and tested)
