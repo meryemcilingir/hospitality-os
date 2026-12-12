@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 using HospitalityOS.IntegrationTests;
 using HospitalityOS.TenantIsolationTests.Probes;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,7 @@ namespace HospitalityOS.TenantIsolationTests;
 /// <summary>
 /// Claims → tenant context → authorization → unit of work → RLS, through HTTP and the full middleware pipeline. A caller
 /// without credentials gets 401, one without a valid tenant 403 <c>tenant.context_missing</c>; tenant-less database
-/// access inside the code stays a 500 (it is a bug). The fake authentication handler stands in for JWT until task 0.7.
+/// access inside the code stays a 500 (it is a bug). Callers carry real JWTs signed with the host's key.
 /// </summary>
 public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFixture probe) : IClassFixture<ProbeApiFixture>
 {
@@ -21,7 +22,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     {
         var tenantA = await database.CreateTenantAsync(Token);
         var tenantB = await database.CreateTenantAsync(Token);
-        using var client = probe.Api.CreateClient().AsTenant(tenantA.TenantId, tenantA.PropertyId);
+        using var client = probe.Api.CreateClientAsTenant(tenantA.TenantId, tenantA.PropertyId);
 
         var snapshot = await client.GetFromJsonAsync<SessionSnapshot>(ProbeApi.SessionRoute, Token);
 
@@ -37,7 +38,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     public async Task Tenant_without_property_claim_is_an_organisation_level_caller()
     {
         var tenant = await database.CreateTenantAsync(Token);
-        using var client = probe.Api.CreateClient().AsTenant(tenant.TenantId);
+        using var client = probe.Api.CreateClientAsTenant(tenant.TenantId);
 
         var snapshot = await client.GetFromJsonAsync<SessionSnapshot>(ProbeApi.SessionRoute, Token);
 
@@ -49,7 +50,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     [Fact]
     public async Task T1_anonymous_request_is_rejected_with_401()
     {
-        using var client = probe.Api.CreateClient();
+        using var client = probe.Api.CreateHttpsClient();
 
         await AssertRejectedAsync(client, HttpStatusCode.Unauthorized, "auth.unauthenticated");
     }
@@ -63,17 +64,15 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     public async Task T1_authenticated_request_without_a_valid_tenant_claim_is_rejected_with_403(string? tenantClaim, string? propertyClaim)
     {
         var tenant = await database.CreateTenantAsync(Token);
-        using var client = probe.Api.CreateClient();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, "test-user");
-        foreach (var value in tenantClaim?.Split(',') ?? [])
-        {
-            client.DefaultRequestHeaders.Add(TestAuthHandler.TenantHeader, value == "valid" ? tenant.TenantId.ToString() : value);
-        }
-
+        var claims = (tenantClaim?.Split(',') ?? [])
+            .Select(value => (TenantClaimTypes.TenantId, value == "valid" ? tenant.TenantId.ToString() : value))
+            .ToList();
         if (propertyClaim is not null)
         {
-            client.DefaultRequestHeaders.Add(TestAuthHandler.PropertyHeader, propertyClaim);
+            claims.Add((TenantClaimTypes.PropertyId, propertyClaim));
         }
+
+        using var client = probe.Api.CreateClientWithClaims([.. claims]);
 
         await AssertRejectedAsync(client, HttpStatusCode.Forbidden, "tenant.context_missing");
     }
@@ -82,8 +81,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     public async Task Tenant_ids_in_the_url_are_not_used_for_the_tenant_context()
     {
         var tenant = await database.CreateTenantAsync(Token);
-        using var client = probe.Api.CreateClient();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, "test-user");
+        using var client = probe.Api.CreateClientWithClaims();
 
         using var response = await client.GetAsync($"{ProbeApi.SessionRoute}?tid={tenant.TenantId}&tenantId={tenant.TenantId}", Token);
         var body = await response.Content.ReadAsStringAsync(Token);
@@ -97,7 +95,7 @@ public sealed class TenantContextHttpTests(PostgresFixture database, ProbeApiFix
     {
         // The caller is fine; the code is not: it dispatches in a scope without tenant. That is a bug, not a client error.
         var tenant = await database.CreateTenantAsync(Token);
-        using var client = probe.Api.CreateClient().AsTenant(tenant.TenantId, tenant.PropertyId);
+        using var client = probe.Api.CreateClientAsTenant(tenant.TenantId, tenant.PropertyId);
 
         using var response = await client.GetAsync(ProbeApi.TenantlessScopeRoute, Token);
         var body = await response.Content.ReadAsStringAsync(Token);

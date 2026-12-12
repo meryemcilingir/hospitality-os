@@ -1,25 +1,43 @@
 # Identity Module
 
-Status: In progress (skeleton, task 0.5) · Schema: `identity` · Owner docs: `modules.md` row #2 · First release: v0.1
+Status: In progress (sign-in, sessions, role templates and permissions, task 0.7) · Schema: `identity` · Owner docs: `modules.md` row #2 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for users, memberships, roles, permissions, scoped role assignments, invitations, guest access tokens and token issuing. It does **not** own guest profile data (Guests).
 
 ## 2. Aggregates and key entities
-None yet. See `02-domain/entities.md` for the planned model.
+| Entity | Scope | Notes |
+|---|---|---|
+| `User` | global (no tenant, no RLS) | E-mail (normalised, unique), display name, locale, status, ASP.NET Core Identity password hash, failed-login count + lockout end (Identity defaults: 5 attempts → 5 min), `IsPlatformAdmin` (role PA) |
+| `Membership` | tenant (RLS + own-rows read) | User N—N Tenant; `Active`/`Suspended` |
+| `RoleAssignment` | tenant (RLS + own-rows read) | `(User, RoleCode, ScopeType Organization/Property, ScopeId)`; organisation scope id = tenant id (check constraint); role = system template code until custom roles (v1.0) |
+| `UserSession` | global | One sign-in (`sid`); selected tenant/property; revoked by logout, refresh-token reuse or a disabled user |
+| `RefreshToken` | global | SHA-256 hash of a 256-bit token, single use (`used_at`), 7-day lifetime per rotation |
+| `SystemRoleTemplates` | code | PA, OW, GM, FDM, REC, HKS, HK, MTS, TEC, FBM, KIT, SRV transcribed from the permission matrix; `night-audit.run` for REC and `audit.view` for PA are conditional (◐⁴, ◐¹⁰) and not granted by the template |
+
+Tenant-less access is decided in ADR-0013 (rule T7).
 
 ## 3. Features (vertical slices)
 | Feature | Type | Endpoint | Permission | Rules | Release | Status |
 |---|---|---|---|---|---|---|
-| — | | | | | | |
+| `Login` | Command, tenant-less | `POST /api/sessions` | exempt (anonymous, sign-in flow) | T7 | v0.1 | Done (0.7) |
+| `RefreshSession` | Command, tenant-less | `POST /api/sessions/current/refresh` | exempt (anonymous, cookie) | T7 | v0.1 | Done (0.7) |
+| `Logout` | Command, tenant-less | `DELETE /api/sessions/current` | exempt (anonymous, cookie or `sid`) | T7 | v0.1 | Done (0.7) |
+| `SelectProperty` | Command, tenant-less | `POST /api/sessions/current/select-property` | exempt (authenticated, no tenant needed) | T7 | v0.1 | Done (0.7) |
+| `GetEffectivePermissions` | Query, tenant | — (used by the permission policy) | — | T1, T2 | v0.1 | Done (0.7) |
 
-Task 0.7 adds login, refresh rotation with reuse detection, logout, system role templates, scoped role assignments, the permission policy and the startup check that every endpoint declares a permission.
+- **Login** (`{ email, password }`): unknown e-mail, wrong password, disabled or locked-out user → 401 `auth.invalid_credentials` (one answer; unknown e-mails still pay for a hash check). No active membership and not a platform admin → 403 `auth.no_active_membership`. Success → 200 `SessionResponse` + refresh cookie. The session starts in the only tenant (if exactly one) and the only property-scoped property there (if exactly one); otherwise the client calls `SelectProperty`.
+- **RefreshSession**: consumes the cookie's token with an atomic conditional update and issues the next one. Unknown/expired token or ended session → 401 `auth.invalid_refresh_token`; a consumed token → session revoked, 401 `auth.refresh_token_reused` (of parallel refreshes with one token exactly one wins). A suspended membership or removed role drops the selection to what the user still has.
+- **Logout**: revokes the session of the cookie (or of the access token's `sid`), clears the cookie, always 204.
+- **SelectProperty** (`{ tenantId, propertyId? }`): needs a live session (`sid` of the access token) → else 401 `auth.session_invalid`; an active membership → else 403 `auth.not_a_member`; for a property, an assignment covering it → else 403 `auth.property_not_assigned`. Returns a new access token; the refresh token is kept and later refreshes continue in the new context.
+- `SessionResponse`: `accessToken`, `accessTokenExpiresAt`, `user { id, email, displayName, locale, isPlatformAdmin }`, `tenantId`, `propertyId`, `roleAssignments [{ tenantId, roleCode, scopeType, scopeId }]` (only tenants with an active membership). Responses are `Cache-Control: no-store`. Permissions are not included.
+- Rejections that must be stored (failed-login count, revocation on reuse) are returned as a successful command whose `SessionOutcome` carries the error, so the unit of work commits them (ADR-0013 §6).
 
 ## 4. Contracts exposed (`Identity.Contracts`)
-- Queries: none yet.
+- Queries: none yet. The module implements `BuildingBlocks.Authorization.IPermissionResolver` (platform permissions from the `platform` claim; tenant permissions via `GetEffectivePermissions`, cached per request scope).
 - Commands (only for orchestrators / transactional exceptions): none yet.
 
-Sync dependencies: `Platform.Contracts` (modules.md §3). Notifications depends on `Identity.Contracts`.
+Sync dependencies: `Platform.Contracts` (`IPropertyRegistry`: is the active `pid` an active property of the tenant). Notifications depends on `Identity.Contracts`.
 
 ## 5. Events
 - Published: none yet.
@@ -29,10 +47,21 @@ Sync dependencies: `Platform.Contracts` (modules.md §3). Notifications depends 
 None yet.
 
 ## 7. Data
-No tables yet; the `identity` schema is created with the module's first DbContext.
+Schema `identity` (migration `InitialIdentity`):
+- `users` (unique `normalized_email`), `sessions` (`selected_tenant_id`, `selected_property_id`, `revoked_at`, `revocation_reason`), `refresh_tokens` (unique `token_hash`, `used_at`, cascade with the session) — global tables, listed in the tenant-less allow list of the isolation tests.
+- `memberships` (unique `(tenant_id, user_id)`), `role_assignments` (unique `(tenant_id, user_id, role_code, scope_type, scope_id)`, check `scope_type <> 'Organization' OR scope_id = tenant_id`) — `EnableTenantRowLevelSecurity` + `EnableOwnRowsRead` (`own_rows_read FOR SELECT` on `app.user_id`).
+- New migration: `dotnet ef migrations add <Name> --project src/Modules/Identity/HospitalityOS.Modules.Identity --startup-project src/Modules/Identity/HospitalityOS.Modules.Identity --output-dir Infrastructure/Migrations` (make it `internal`).
+
+Tokens: access token HS256 from `Auth:Jwt` (`Issuer`, `Audience`, `SigningKey` base64 ≥ 256 bits — secret, `Auth__Jwt__SigningKey`; `AccessTokenLifetime` 15 min; `RefreshTokenLifetime` 7 days). Refresh cookie `hos_refresh`: `HttpOnly; Secure; SameSite=Strict; Path=/api/sessions/current`.
 
 ## 8. Tests
-- Architecture tests (`HospitalityOS.ArchitectureTests`) cover the module automatically: no dependency on other modules' internals, only `IdentityModule` is public, Contracts free of EF Core/ASP.NET Core/infrastructure, acyclic sync graph.
+- `HospitalityOS.Modules.Identity.Tests` (real API, JWT, Testcontainers): login (claims, cookie attributes, generic failures, memberships, multi-tenant, organisation level, platform admin, own assignments only — T7), lockout with a fake clock, refresh rotation, reuse detection, parallel refresh, expiry, logout, property selection, the permission policy over test endpoints with `RequirePermission`, the role templates against the matrix parsed from `security-and-authorization.md`, and the endpoint catalogue (all endpoints declare a permission; the exemptions are pinned).
+- `HospitalityOS.TenantIsolationTests`: `own_rows_read` with raw SQL (A cannot see B's memberships, own rows are read-only, no insert without tenant), the tenant-less unit of work, the table classification.
+- `HospitalityOS.ArchitectureTests`: only the four sign-in requests implement `ITenantlessRequest`.
 
 ## 9. Open issues / decisions
-- Composition: `IdentityModule.AddIdentityModule()` registers handlers and validators of the module assembly; `IdentityModule.MapIdentityEndpoints()` maps its endpoints (REST resource routes, conventions.md §3; none yet).
+- Composition: `IdentityModule.AddIdentityModule()` registers the module; `MapIdentityEndpoints()` maps `/api/sessions`.
+- Permission cache per user + property (security-and-authorization.md §1) is not implemented yet: one read-only unit of work per permission-protected request. Add together with the tenant-prefixed cache wrapper (T5).
+- User creation (invitations, v0.2) and seed users (task 1.1 / demo) do not exist yet; tests seed users with SQL.
+- Rate limiting of login and refresh (security-and-authorization.md §6) is not in place yet; the lockout is the only brute-force protection.
+- The audit log entry for logins (security-and-authorization.md §7) follows with the audit interceptor (task 0.9) — today logins are only logged.

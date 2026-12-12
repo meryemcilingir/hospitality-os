@@ -13,8 +13,10 @@ Tenant 1—N Property.
 ## Identity
 - **User** (Id, Email, DisplayName, Locale, Status)
 - Membership (UserId, TenantId, Status)
-- **Role** (Id, TenantId?, Name, IsSystemTemplate, Permissions[])
-- RoleAssignment (UserId, RoleId, ScopeType: Organization/Property, ScopeId)
+- **Role** (Id, TenantId?, Name, IsSystemTemplate, Permissions[]) — system templates are code (`SystemRoleTemplates`, keyed by role code) until custom roles (v1.0)
+- RoleAssignment (UserId, TenantId, RoleCode, ScopeType: Organization/Property, ScopeId)
+- **UserSession** (Id = `sid`, UserId, SelectedTenantId?, SelectedPropertyId?, CreatedAt, RevokedAt?, RevocationReason?) — global, ADR-0013
+- RefreshToken (SessionId, TokenHash, CreatedAt, ExpiresAt, UsedAt?) — global, single use
 - **Invitation** (Email, RoleId, ScopeType, ScopeId, TokenHash, ExpiresAt, Status)
 - **GuestAccessToken** (Id, StayId, TokenHash, Channel: CheckInQr/RoomQrVerified, IssuedAt, ExpiresAt, RevokedAt)
 

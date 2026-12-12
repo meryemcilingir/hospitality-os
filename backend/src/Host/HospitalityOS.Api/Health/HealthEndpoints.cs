@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -10,6 +11,8 @@ namespace HospitalityOS.Api.Health;
 internal static class HealthEndpoints
 {
     public const string ReadyTag = "ready";
+
+    private const string InfrastructureProbe = "Infrastructure probe: status only, no tenant data (security-and-authorization.md §6).";
 
     /// <summary>Readiness uses the application-role <c>NpgsqlDataSource</c> registered by <c>AddPersistence()</c>.</summary>
     public static IServiceCollection AddHealthProbes(this IServiceCollection services)
@@ -24,11 +27,11 @@ internal static class HealthEndpoints
     {
         // Liveness: the process answers HTTP. No dependency checks, so a database outage never restarts the API.
         endpoints.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
-            .AllowAnonymous();
+            .AllowAnonymousWithoutPermission(InfrastructureProbe);
 
         // Readiness: dependencies needed to serve traffic (database now; outbox lag in task 0.8).
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) })
-            .AllowAnonymous();
+            .AllowAnonymousWithoutPermission(InfrastructureProbe);
 
         return endpoints;
     }

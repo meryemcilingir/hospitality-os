@@ -1,11 +1,6 @@
-using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authorization.Policy;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 
@@ -49,51 +44,5 @@ internal sealed class TenantContextAuthorizationHandler(ITenantContext tenantCon
         }
 
         return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// Answers authorization failures with the API's ProblemDetails shape: a missing tenant becomes 403
-/// <c>tenant.context_missing</c>; everything else (challenge → 401, other forbids) keeps the default behaviour, whose
-/// empty responses are turned into ProblemDetails by the status code pages.
-/// </summary>
-internal sealed class ProblemDetailsAuthorizationResultHandler : IAuthorizationMiddlewareResultHandler
-{
-    private readonly AuthorizationMiddlewareResultHandler _default = new();
-
-    public Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(authorizeResult);
-
-        if (authorizeResult.Forbidden
-            && authorizeResult.AuthorizationFailure?.FailedRequirements.OfType<TenantContextRequirement>().Any() == true)
-        {
-            return TenantErrors.ContextMissing.ToProblem().ExecuteAsync(context);
-        }
-
-        return _default.HandleAsync(next, context, policy, authorizeResult);
-    }
-}
-
-public static class TenantAuthorizationServiceCollectionExtensions
-{
-    /// <summary>
-    /// Authorization with a fail-closed fallback policy: an endpoint without its own authorization metadata requires an
-    /// authenticated caller (else 401) with a tenant context (else 403 <c>tenant.context_missing</c>). Infrastructure
-    /// probes opt out with <c>AllowAnonymous()</c>. Pair with <c>UseAuthorization()</c> right after <c>UseTenantContext()</c>.
-    /// </summary>
-    public static IServiceCollection AddTenantAuthorization(this IServiceCollection services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.AddAuthorization(options => options.FallbackPolicy = new AuthorizationPolicyBuilder()
-            .RequireAuthenticatedUser()
-            .AddRequirements(TenantContextRequirement.Instance)
-            .Build());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, TenantContextAuthorizationHandler>());
-        services.Replace(ServiceDescriptor.Singleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationResultHandler>());
-
-        return services;
     }
 }

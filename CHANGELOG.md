@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Identity (task 0.7, ADR-0013): login (`POST /api/sessions`), refresh-token rotation with reuse detection (`POST /api/sessions/current/refresh`), logout (`DELETE /api/sessions/current`) and property selection (`POST /api/sessions/current/select-property`); JWT access tokens (HS256, 15 min, `sub`/`sid`/`tid`/`pid`/`platform`), refresh token in an httpOnly Secure SameSite=Strict cookie, stored hashed, single use; ASP.NET Core Identity password hasher and default lockout.
+- `identity` schema: global `users`, `sessions`, `refresh_tokens`; tenant-scoped `memberships` and `role_assignments` with forced RLS plus the read-only `own_rows_read` policy on `app.user_id` (migration helper `EnableOwnRowsRead`).
+- `ITenantlessRequest` dispatcher marker and tenant-less unit of work (`DbSession.BeginTenantlessAsync`, `ActAsUserAsync`), rule T7; architecture test limiting it to the four sign-in requests.
+- Permission catalog (`BuildingBlocks.Authorization.Permissions`), system role templates for the 12 roles (tested against the documented matrix), scoped role assignments, `RequirePermission` endpoint policy with per-request permission resolution, and a startup check that every endpoint declares a permission or a pinned exemption.
+- `Platform.Contracts.IPropertyRegistry` (is a property an active property of the current tenant).
+- `ErrorType.Unauthorized` (401); ProblemDetails codes `auth.unauthenticated`, `auth.permission_denied`, `auth.invalid_credentials` and the other sign-in codes.
+- `UserId` in the log scope and request span.
+- Test infrastructure: real JWT in integration tests (`TestTokens`), `TestEndpoints`, `IdentitySeed`; new test project `HospitalityOS.Modules.Identity.Tests`; table classification test (tenant-scoped or explicitly tenant-less).
+
+### Changed
+- New required secret `HOS_JWT_SIGNING_KEY` in `.env` (`Auth__Jwt__SigningKey`); the API refuses to start without a key of at least 256 bits.
+- `Microsoft.Bcl.Cryptography` pinned to 10.0.16 (transitive via JwtBearer; advisory GHSA-jhxf-6qff-p2jg on 10.0.2).
+
+### Removed
+- The test-only authentication handler of task 0.6.
+
 ### Fixed
 - A request without a tenant context no longer ends in HTTP 500: the fallback authorization policy answers 401 `auth.unauthenticated` without credentials and 403 `tenant.context_missing` when the token carries no valid tenant; tenant-less database access inside the code stays a 500 `server.unexpected_error`.
 

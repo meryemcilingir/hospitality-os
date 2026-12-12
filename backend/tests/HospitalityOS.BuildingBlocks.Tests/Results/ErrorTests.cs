@@ -7,6 +7,7 @@ public sealed class ErrorTests
     public static TheoryData<Func<string, string, Error>, ErrorType> Factories => new()
     {
         { Error.Validation, ErrorType.Validation },
+        { Error.Unauthorized, ErrorType.Unauthorized },
         { Error.Forbidden, ErrorType.Forbidden },
         { Error.NotFound, ErrorType.NotFound },
         { Error.Conflict, ErrorType.Conflict },

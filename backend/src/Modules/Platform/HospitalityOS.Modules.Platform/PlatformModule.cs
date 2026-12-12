@@ -1,5 +1,7 @@
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.Modules.Platform.Contracts;
+using HospitalityOS.Modules.Platform.Features.PropertyRegistry;
 using HospitalityOS.Modules.Platform.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,12 +15,14 @@ namespace HospitalityOS.Modules.Platform;
 public static class PlatformModule
 {
     /// <summary>
-    /// Registers the module's handlers, validators and <c>PlatformDbContext</c> (schema <c>platform</c>). Requires
+    /// Registers the module's handlers, validators, <c>PlatformDbContext</c> (schema <c>platform</c>) and the
+    /// <c>IPropertyRegistry</c> contract. Requires
     /// <c>AddPersistence()</c>. Consumers follow in later tasks.
     /// </summary>
     public static IServiceCollection AddPlatformModule(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<IPropertyRegistry, PropertyRegistry>();
         return services
             .AddModuleDbContext<PlatformDbContext>(PlatformDbContext.Schema)
             .AddRequestHandlers(typeof(PlatformModule).Assembly);

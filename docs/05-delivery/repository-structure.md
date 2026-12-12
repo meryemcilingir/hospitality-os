@@ -57,7 +57,7 @@ hospitality-os/
 │       ├── HospitalityOS.BuildingBlocks.Tests/      unit tests for Result, Money, IClock
 │       ├── HospitalityOS.ArchitectureTests/         NetArchTest rules; references the host, discovers modules by name
 │       ├── HospitalityOS.Testing/                   shared test helpers without infrastructure (FakeClock, …)
-│       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, ApiFactory, test auth handler, tenant seeding (namespace HospitalityOS.IntegrationTests)
+│       ├── HospitalityOS.IntegrationTests.Shared/   Testcontainers fixture, ApiFactory, test tokens/endpoints, tenant + user seeding (namespace HospitalityOS.IntegrationTests)
 │       ├── HospitalityOS.TenantIsolationTests/      roles, forced RLS, migration test, unit of work, pool leakage; endpoint suite from 0.10
 │       └── Modules/
 │           ├── HospitalityOS.Modules.Reservations.Tests/   unit + integration for the module

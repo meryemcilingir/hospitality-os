@@ -47,10 +47,15 @@ The HTTP edge refuses such callers before any handler runs (`UseAuthorization()`
 fallback authorization policy requires an authenticated user **and** a tenant context (`TenantContextRequirement`).
 No or invalid credentials → **401** `auth.unauthenticated`; authenticated without a valid tenant → **403**
 `tenant.context_missing`. Both are ProblemDetails with `traceId`. Only endpoints that opt out explicitly (infrastructure
-probes with `AllowAnonymous()`; tenant-less identity endpoints from task 0.7) skip the requirement. Code that still
+probes and the sign-in endpoints, see below) skip the requirement. Code that still
 reaches the database without a tenant — e.g. a job that forgot to restore the context — is a bug: `DbSession` throws
-`MissingTenantContextException` before a connection is opened, answered as **500** `server.unexpected_error`. Until JWT
-exists (task 0.7) the integration tests authenticate with a test-only handler that issues the same claims.
+`MissingTenantContextException` before a connection is opened, answered as **500** `server.unexpected_error`. Since task 0.7 the claims come from real JWT access tokens (security-and-authorization.md §1);
+integration tests sign tokens with the test host's key.
+
+**Sign-in without a tenant (task 0.7, ADR-0013, rule T7):** requests marked `ITenantlessRequest` — only `Login`,
+`RefreshSession`, `Logout` and `SelectProperty`, pinned by an architecture test — run in a unit of work **without**
+`app.tenant_id` (`DbSession.BeginTenantlessAsync`), even when the caller's token has a tenant. After verifying the user,
+the handler calls `DbSession.ActAsUserAsync(userId)`, which sets the transaction-local `app.user_id` once.
 
 ## 4. Isolation layers
 
@@ -87,8 +92,18 @@ switches it off and proves `SET LOCAL` alone does not leak; a companion test pro
 - `TenantTransactionInterceptor` (EF Core) applies the same `SET LOCAL` when a module DbContext starts its own transaction
   outside the dispatcher (seeding, jobs); module DbContexts use `AutoTransactionBehavior.Always`, so even a single-row
   `SaveChanges` gets one. `TransactionRequiredInterceptor` rejects any module DbContext command without a transaction.
-- Open for task 0.7: requests that legitimately run before a tenant exists (login) need an explicit tenant-less path;
-  today every dispatched request requires a tenant.
+- `ITenantlessRequest` (ADR-0013): the same behaviours open the unit of work with `BeginTenantlessAsync` (no
+  `app.tenant_id`; read-only for queries); `ActAsUserAsync` is rejected outside it, and twice within it. Every other
+  request still requires a tenant.
+
+### Tenant-less tables and user-owned rows (ADR-0013)
+- **Global tables** (no `tenant_id`, no RLS, one module only): `identity.users`, `identity.sessions`,
+  `identity.refresh_tokens`. A database test classifies every table as tenant-scoped (forced RLS) or listed as
+  tenant-less; an unlisted global table fails it.
+- **User-owned tenant tables** `identity.memberships`, `identity.role_assignments`: `tenant_isolation` as usual plus
+  `own_rows_read` (`FOR SELECT USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid)`), added by the
+  migration helper `EnableOwnRowsRead`. Reads see `tenant OR own user`; writes still need the tenant. `app.user_id` is
+  never set in tenant units of work.
 
 ### RLS policy shape
 ```sql

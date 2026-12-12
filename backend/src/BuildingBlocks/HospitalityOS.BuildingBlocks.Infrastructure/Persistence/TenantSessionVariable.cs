@@ -32,6 +32,15 @@ internal static class TenantSessionVariable
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Only <c>SET TRANSACTION READ ONLY</c> (tenant-less units of work set no tenant).</summary>
+    public static async Task ApplyReadOnlyAsync(DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SET TRANSACTION READ ONLY";
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public static void Apply(DbConnection connection, DbTransaction transaction, TenantId tenantId, TransactionMode mode)
     {
         using var command = CreateCommand(connection, transaction, tenantId, mode);

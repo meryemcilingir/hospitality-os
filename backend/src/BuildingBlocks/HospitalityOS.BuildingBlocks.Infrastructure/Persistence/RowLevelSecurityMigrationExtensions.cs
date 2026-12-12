@@ -10,6 +10,9 @@ public static class RowLevelSecurityMigrationExtensions
 {
     public const string PolicyName = "tenant_isolation";
 
+    /// <summary>The additional read-only policy of user-owned tenant tables (ADR-0013).</summary>
+    public const string OwnRowsReadPolicyName = "own_rows_read";
+
     /// <summary>
     /// <c>ENABLE</c> + <c>FORCE ROW LEVEL SECURITY</c> and the policy <c>tenant_isolation</c> for reads and writes.
     /// </summary>
@@ -40,6 +43,29 @@ public static class RowLevelSecurityMigrationExtensions
         migrationBuilder.Sql($"ALTER TABLE {qualified} ENABLE ROW LEVEL SECURITY;");
         migrationBuilder.Sql($"ALTER TABLE {qualified} FORCE ROW LEVEL SECURITY;");
         migrationBuilder.Sql($"CREATE POLICY {PolicyName} ON {qualified} USING ({predicate}) WITH CHECK ({predicate});");
+    }
+
+    /// <summary>
+    /// Adds the permissive policy <c>own_rows_read</c> (<c>FOR SELECT</c>) to a tenant table whose rows belong to a user
+    /// (memberships, role assignments): a tenant-less unit of work that has verified the user (<c>app.user_id</c>) can
+    /// read that user's rows in every tenant — and nothing else. Writes still need <c>tenant_isolation</c>, so a
+    /// tenant-less caller can neither insert, update nor delete them (ADR-0013). Call after
+    /// <see cref="EnableTenantRowLevelSecurity"/>.
+    /// </summary>
+    public static void EnableOwnRowsRead(this MigrationBuilder migrationBuilder, string table, string schema, string userColumn = "user_id")
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        var qualified = Qualify(schema, table);
+        var predicate = $"{Quote(userColumn)} = NULLIF(current_setting('{UserSessionVariable.Name}', true), '')::uuid";
+
+        migrationBuilder.Sql($"CREATE POLICY {OwnRowsReadPolicyName} ON {qualified} FOR SELECT USING ({predicate});");
+    }
+
+    /// <summary>Reverts <see cref="EnableOwnRowsRead"/> (for <c>Down</c> migrations).</summary>
+    public static void DisableOwnRowsRead(this MigrationBuilder migrationBuilder, string table, string schema)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        migrationBuilder.Sql($"DROP POLICY IF EXISTS {OwnRowsReadPolicyName} ON {Qualify(schema, table)};");
     }
 
     /// <summary>Reverts <see cref="EnableTenantRowLevelSecurity"/> (for <c>Down</c> migrations).</summary>

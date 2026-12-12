@@ -13,7 +13,7 @@ internal sealed class CommandTransactionBehavior<TRequest, TResult>(DbSession se
     where TResult : Result
 {
     public Task<TResult> HandleAsync(TRequest request, Func<CancellationToken, Task<TResult>> continuation, CancellationToken cancellationToken) =>
-        UnitOfWork.RunAsync(session, TransactionMode.ReadWrite, continuation, cancellationToken);
+        UnitOfWork.RunAsync(session, TransactionMode.ReadWrite, UnitOfWork.IsTenantless<TRequest>.Value, continuation, cancellationToken);
 }
 
 /// <summary>
@@ -25,7 +25,7 @@ internal sealed class QueryTransactionBehavior<TRequest, TResult>(DbSession sess
     where TResult : Result
 {
     public Task<TResult> HandleAsync(TRequest request, Func<CancellationToken, Task<TResult>> continuation, CancellationToken cancellationToken) =>
-        UnitOfWork.RunAsync(session, TransactionMode.ReadOnly, continuation, cancellationToken);
+        UnitOfWork.RunAsync(session, TransactionMode.ReadOnly, UnitOfWork.IsTenantless<TRequest>.Value, continuation, cancellationToken);
 }
 
 internal static class UnitOfWork
@@ -33,13 +33,17 @@ internal static class UnitOfWork
     public static async Task<TResult> RunAsync<TResult>(
         DbSession session,
         TransactionMode mode,
+        bool tenantless,
         Func<CancellationToken, Task<TResult>> continuation,
         CancellationToken cancellationToken)
         where TResult : Result
     {
         ArgumentNullException.ThrowIfNull(continuation);
 
-        await using var transaction = await session.BeginAsync(mode, cancellationToken).ConfigureAwait(false);
+        // ITenantlessRequest (ADR-0013): no app.tenant_id; the handler may ActAsUserAsync after verifying the caller.
+        await using var transaction = tenantless
+            ? await session.BeginTenantlessAsync(mode, cancellationToken).ConfigureAwait(false)
+            : await session.BeginAsync(mode, cancellationToken).ConfigureAwait(false);
         var result = await continuation(cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess)
         {
@@ -48,5 +52,11 @@ internal static class UnitOfWork
 
         // Not committed → rolled back when the handle is disposed.
         return result;
+    }
+
+    /// <summary>Per request type, computed once.</summary>
+    public static class IsTenantless<TRequest>
+    {
+        public static readonly bool Value = typeof(ITenantlessRequest).IsAssignableFrom(typeof(TRequest));
     }
 }

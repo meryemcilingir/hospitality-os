@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Infrastructure for integration tests (repository-structure.md): one PostgreSQL container per test run created
-       with the production init script, the in-process API host (WebApplicationFactory), a fake authentication handler
-       until JWT arrives (task 0.7), and raw SQL helpers per database role. Not a test project itself. -->
+       with the production init script, the in-process API host (WebApplicationFactory) with real JWT validation, test
+       tokens signed with the host's key, tenant/user seeds and raw SQL helpers per database role. Not a test project itself. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <IsTestProject>false</IsTestProject>

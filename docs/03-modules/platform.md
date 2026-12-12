@@ -18,10 +18,12 @@ the injected clock.
 |---|---|---|---|---|---|---|
 | — | | | | | | |
 
-No endpoints yet (every endpoint needs a permission, task 0.7). Task 0.8 adds the outbox replay endpoint (`platform.outbox.manage`); task 2.9 the demo sandboxes.
+No endpoints yet (every endpoint declares a permission with `RequirePermission`, checked at startup since 0.7). Task 0.8 adds the outbox replay endpoint (`platform.outbox.manage`); task 2.9 the demo sandboxes.
 
 ## 4. Contracts exposed (`Platform.Contracts`)
-- Queries: none yet.
+- Queries: `IPropertyRegistry.IsActivePropertyAsync(PropertyId)` (task 0.7) — runs in the caller's unit of work and
+  tenant context, so a property of another tenant is reported as absent. Used by Identity's permission resolution to
+  reject a `pid` that is not an active property of the token's tenant.
 - Commands (only for orchestrators / transactional exceptions): none yet.
 
 Sync dependencies: None (bottom of the sync graph). Identity and PropertySetup depend on `Platform.Contracts`.

@@ -59,6 +59,35 @@ public sealed class RowLevelSecurityTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task T2_every_table_is_a_tenant_table_or_explicitly_tenantless()
+    {
+        await using var connection = new NpgsqlConnection(database.SuperuserConnectionString);
+        await connection.OpenAsync(Token);
+
+        Assert.Empty(await RlsCatalog.FindUnclassifiedTablesAsync(connection, null, Token));
+        Assert.Empty(await RlsCatalog.FindMisclassifiedTenantlessTablesAsync(connection, Token));
+    }
+
+    [Fact]
+    public async Task Classification_test_reports_a_new_table_without_tenant()
+    {
+        // Rule verification: a new global table must be added to the tenant-less list consciously.
+        await using var connection = new NpgsqlConnection(database.MigratorConnectionString);
+        await connection.OpenAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await connection.ExecuteAsync(
+            """
+            CREATE SCHEMA classification_probe;
+            CREATE TABLE classification_probe.global_things (id uuid PRIMARY KEY);
+            """,
+            transaction,
+            Token);
+
+        Assert.Equal(["classification_probe.global_things"], await RlsCatalog.FindUnclassifiedTablesAsync(connection, transaction, Token));
+        await transaction.RollbackAsync(Token);
+    }
+
+    [Fact]
     public async Task T2_app_role_without_tenant_setting_sees_no_row_in_any_tenant_table()
     {
         await database.CreateTenantAsync(Token);
