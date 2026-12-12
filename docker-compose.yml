@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
 
   aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:${ASPIRE_DASHBOARD_TAG:-latest}
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:${ASPIRE_DASHBOARD_TAG:-13.6.5}
     environment:
       # UI login with a token from .env (instead of a random token printed to the container log).
       DASHBOARD__FRONTEND__AUTHMODE: BrowserToken

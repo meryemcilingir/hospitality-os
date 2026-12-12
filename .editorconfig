@@ -98,6 +98,14 @@ dotnet_naming_rule.types_and_members_pascal.symbols = types_and_members
 dotnet_naming_rule.types_and_members_pascal.style = pascal
 dotnet_naming_rule.types_and_members_pascal.severity = warning
 
+# Constants are PascalCase at any accessibility. A rule with required_modifiers is more specific,
+# so it wins over the private-field rule below.
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_rule.constants_pascal.severity = warning
+
 dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private, private_protected
 dotnet_naming_style.underscore_camel.required_prefix = _
@@ -113,6 +121,11 @@ dotnet_naming_style.async_suffix.capitalization = pascal_case
 dotnet_naming_rule.async_methods_end_with_async.symbols = async_methods
 dotnet_naming_rule.async_methods_end_with_async.style = async_suffix
 dotnet_naming_rule.async_methods_end_with_async.severity = suggestion
+
+# All naming rules above report as IDE1006. The per-rule ":warning" severity only affects the IDE;
+# this line makes the build (EnforceCodeStyleInBuild + warnings as errors) fail on naming violations.
+# Rules marked "suggestion" (Async suffix) stay suggestions and do not break the build.
+dotnet_diagnostic.IDE1006.severity = warning
 
 # Analyzer tuning
 # CA2007 (ConfigureAwait): ASP.NET Core has no sync context; not enforced.

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Naming rules now fail the build (IDE1006 enforced); constants are PascalCase.
+- Aspire Dashboard image pinned to 13.6.5 instead of `latest`.
+
 ### Added
 - Repository skeleton (task 0.1): .NET 10 solution `backend/HospitalityOS.slnx` with Host and BuildingBlocks projects, common build settings (nullable, built-in analyzers, code style enforced in build, warnings as errors), central package management and pinned SDK.
 - Nx workspace `frontend/` with Angular apps `staff`, `guest`, `landing` (standalone, zoneless, strict) and Playwright e2e projects `staff-e2e`, `guest-e2e`; tag-based module boundary rules.

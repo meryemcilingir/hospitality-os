@@ -36,6 +36,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 0.12 | Frontend foundation | Staff app container in Docker Compose (moved from 0.2); staff app shell, login, token refresh, generated API client, permission directive, design tokens (light/dark), i18n EN/TR, SignalR service with reconnect indicator |
 | 0.13 | Showcase | README skeleton (vision, stack, architecture diagram, how to run); ADRs 0001–0011 committed |
 
+**Note for 0.6 — database roles (open, discuss with the owner before starting 0.6):** since task 0.2 the API connects as the PostgreSQL superuser from `.env` (`POSTGRES_USER`). Superusers (and roles with `BYPASSRLS`) bypass row-level security, so RLS would not protect anything with this setup. Task 0.6 must introduce a non-superuser application role (`NOSUPERUSER NOBYPASSRLS`, not the table owner) for the API, decide which role owns the schema and runs migrations, and add both to `.env.example` and Docker Compose. The T1/T2 tests must run with the application role.
+
 **Phase exit**: a logged-in user of tenant A sees an empty dashboard; all suites green; `docker compose up` works on a clean machine.
 
 ## Phase 1 — Core PMS (weeks 5–10)
