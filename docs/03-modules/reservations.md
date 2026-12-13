@@ -65,7 +65,7 @@ None yet.
 
 **Personal data:** `reservations.reservations.booker_*` (names, e-mail, phone, language) is the v0.1 guest profile (owner decision 2026-12-13). It is never logged, never put into events and not audited. **GDPR erasure and retention (task 6.3) must anonymise these columns as well** — not only the Guests module (data-and-persistence.md §9). Forced RLS and EF tenant query filters on every table. Migration: `dotnet ef migrations add <Name> --project src/Modules/Reservations/HospitalityOS.Modules.Reservations --startup-project src/Modules/Reservations/HospitalityOS.Modules.Reservations --output-dir Infrastructure/Migrations`.
 
-Seed (`scripts/seed/dev-seed.sql`): policies FLEX (48 h, first night), ADV (7 days, 50 %), NRF (100 %); plans BAR (base), ADV (−10 %), NRF (−15 %); BAR prices per room type for 730 days from the hotel's date (STD/TWN 110, DLX 150, FAM 180, STE 260 EUR; Fri/Sat +20 %); inventory for 730 nights with the active room counts (42 rooms).
+Seed (`scripts/seed/dev-seed.sql`): policies FLEX (48 h, first night), ADV (7 days, 50 %), NRF (100 %); plans BAR (base), ADV (−10 %), NRF (−15 %); BAR prices per room type for 730 days from the hotel's date, flat (STD 110, SUP 125, DLX 142, FAM 180, STE 260 EUR — design brief); inventory for 730 nights with the active room counts (42 rooms).
 
 ## 8. Tests
 `HospitalityOS.Modules.Reservations.Tests` (HTTP with real sessions, Testcontainers):

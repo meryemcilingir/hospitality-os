@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Template hotel aligned with the design brief: STD ×16, SUP ×10, DLX ×10, FAM ×4, STE ×2 (204 Deluxe at EUR 142 per night, 207 Superior); flat BAR prices; the seed upserts structure, prices and inventory so older local databases converge.
+- `main` is protected: pull request required, CI checks Backend, Frontend and Staff E2E must pass, admins included, linear history, no force pushes.
+- Roadmap 1.8 and 1.12: Reservations switches from the property's calendar date to the business date once FrontDesk has it.
+
 ### Added
 - Create reservation (task 1.5): `POST /api/reservations` (Idempotency-Key) with R1 optimistic concurrency on `xmin` (savepoint per attempt, 3 retries, then `reservations.no_availability`), price and cancellation-policy snapshots (R3), R9 check, booker snapshot on the reservation (owner decision; personal data, not audited, not in events), `reservations.reservation-created`; `GET /api/reservations/{id}`. Test: 20 parallel requests for the last room → exactly one success.
 

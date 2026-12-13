@@ -4,7 +4,7 @@ namespace HospitalityOS.Modules.PropertySetup.Tests;
 
 /// <summary>
 /// The development seed (scripts/seed/dev-seed.sql) against the migrated schema: the template hotel "Aurora Boutique
-/// Hotel" has 3 floors, 42 rooms and 5 room types (task 1.1), read through the API as its owner.
+/// Hotel" has 3 floors, 42 rooms and 5 room types (task 1.1; layout of the design brief), read through the API as its owner.
 /// </summary>
 public sealed class DevSeedTests(PostgresFixture database)
 {
@@ -25,9 +25,14 @@ public sealed class DevSeedTests(PostgresFixture database)
         Assert.Equal([14, 14, 14], floors.Body.EnumerateArray().Select(floor => floor.GetProperty("roomCount").GetInt32()));
         Assert.Equal(42, rooms.Body.GetArrayLength());
         Assert.Equal(
-            ["DLX:10", "FAM:6", "STD:14", "STE:4", "TWN:8"],
+            ["DLX:10", "FAM:4", "STD:16", "STE:2", "SUP:10"],
             types.Body.EnumerateArray().Select(type => $"{type.GetProperty("code").GetString()}:{type.GetProperty("activeRoomCount").GetInt32()}"));
         Assert.Equal("EUR", settings.Body.GetProperty("currency").GetString());
+
+        // Design brief: 204 is a Deluxe, 207 a Superior.
+        var byNumber = rooms.Body.EnumerateArray().ToDictionary(room => room.GetProperty("number").GetString()!, room => room.GetProperty("roomTypeCode").GetString());
+        Assert.Equal("DLX", byNumber["204"]);
+        Assert.Equal("SUP", byNumber["207"]);
         Assert.Equal("Europe/Istanbul", settings.Body.GetProperty("timeZoneId").GetString());
     }
 }

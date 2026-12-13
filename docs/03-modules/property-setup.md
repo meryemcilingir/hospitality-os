@@ -43,7 +43,7 @@ None yet.
 ## 7. Data
 `property.property_settings` (PK `property_id`, `reversal_limit_amount numeric(19,4)` + `reversal_limit_currency char(3)` as an EF complex type), `property.floors` (unique `tenant_id, property_id, number`), `property.room_types` (unique `tenant_id, property_id, code`, check constraint on occupancy), `property.rooms` (unique `tenant_id, property_id, number`; FKs to floor and room type with `RESTRICT`; global unique `static_qr_code` — the guest app resolves it before a tenant is known). Every table has forced RLS (`EnableTenantRowLevelSecurity`) and an EF tenant query filter. Migration: `dotnet ef migrations add <Name> --project src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup --startup-project src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup --output-dir Infrastructure/Migrations`.
 
-Seed: `scripts/seed/dev-seed.sql` creates the template hotel **Aurora Boutique Hotel** (Europe/Istanbul, EUR, floors 1–3 with rooms x01–x14: STD ×14, TWN ×8, DLX ×10, FAM ×6, STE ×4 = 42) and settings for **Aurora Bodrum** (no rooms). Seeded rows publish no events.
+Seed: `scripts/seed/dev-seed.sql` creates the template hotel **Aurora Boutique Hotel** (Europe/Istanbul, EUR, floors 1–3 with rooms x01–x14; design brief: STD ×16 (101–114, 201–202), SUP ×10 (207–214, 301–302), DLX ×10 (203–206, 303–308), FAM ×4 (309–312), STE ×2 (313–314) = 42; upserts, so older local layouts converge) and settings for **Aurora Bodrum** (no rooms). Seeded rows publish no events.
 
 ## 8. Tests
 `HospitalityOS.Modules.PropertySetup.Tests` (HTTP with real sessions, Testcontainers):
