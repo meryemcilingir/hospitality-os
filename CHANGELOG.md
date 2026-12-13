@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Create reservation (task 1.5): `POST /api/reservations` (Idempotency-Key) with R1 optimistic concurrency on `xmin` (savepoint per attempt, 3 retries, then `reservations.no_availability`), price and cancellation-policy snapshots (R3), R9 check, booker snapshot on the reservation (owner decision; personal data, not audited, not in events), `reservations.reservation-created`; `GET /api/reservations/{id}`. Test: 20 parallel requests for the last room → exactly one success.
+
+### Changed
+- Roadmap 6.3 and the retention policy: erasure must also anonymise the booker snapshot on reservations.
+
+### Added
 - Availability search (task 1.4): `GET /api/availability` — room types fitting the party (R9) with rooms left over all nights (R1, R2) and total + nightly price per sellable rate plan with its cancellation policy; p95 < 300 ms test on the template hotel (measured 31 ms).
 
 ### Added

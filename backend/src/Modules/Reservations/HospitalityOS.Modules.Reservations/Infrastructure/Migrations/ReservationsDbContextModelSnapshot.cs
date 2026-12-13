@@ -278,6 +278,258 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Arrival")
+                        .HasColumnType("date")
+                        .HasColumnName("arrival");
+
+                    b.Property<Guid?>("BookerGuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("booker_guest_id");
+
+                    b.Property<string>("ConfirmationNumber")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("confirmation_number");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateOnly>("Departure")
+                        .HasColumnType("date")
+                        .HasColumnName("departure");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Booker", "HospitalityOS.Modules.Reservations.Domain.Reservations.Reservation.Booker#Booker", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Email")
+                                .HasMaxLength(254)
+                                .HasColumnType("character varying(254)")
+                                .HasColumnName("booker_email");
+
+                            b1.Property<string>("FirstName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("booker_first_name");
+
+                            b1.Property<string>("Language")
+                                .IsRequired()
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("booker_language");
+
+                            b1.Property<string>("LastName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("booker_last_name");
+
+                            b1.Property<string>("Phone")
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("booker_phone");
+
+                            b1.Property<int>("VipLevel")
+                                .HasColumnType("integer")
+                                .HasColumnName("booker_vip_level");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservations");
+
+                    b.HasIndex("TenantId", "ConfirmationNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reservations_tenant_id_confirmation_number");
+
+                    b.HasIndex("TenantId", "PropertyId", "Arrival")
+                        .HasDatabaseName("ix_reservations_tenant_id_property_id_arrival");
+
+                    b.ToTable("reservations", "reservations", t =>
+                        {
+                            t.HasCheckConstraint("ck_reservations_departure_after_arrival", "departure > arrival");
+                        });
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Adults")
+                        .HasColumnType("integer")
+                        .HasColumnName("adults");
+
+                    b.Property<int>("Children")
+                        .HasColumnType("integer")
+                        .HasColumnName("children");
+
+                    b.Property<string>("MealPlan")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("meal_plan");
+
+                    b.Property<string>("RatePlanCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("rate_plan_code");
+
+                    b.Property<Guid>("RatePlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rate_plan_id");
+
+                    b.Property<string>("RatePlanName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rate_plan_name");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<Guid>("RoomTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("room_type_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Policy", "HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationLine.Policy#CancellationPolicySnapshot", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Code")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)")
+                                .HasColumnName("policy_code");
+
+                            b1.Property<int>("FreeUntilHoursBeforeArrival")
+                                .HasColumnType("integer")
+                                .HasColumnName("policy_free_until_hours_before_arrival");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("policy_name");
+
+                            b1.Property<string>("PenaltyType")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("policy_penalty_type");
+
+                            b1.Property<decimal>("PenaltyValue")
+                                .HasColumnType("numeric(19,4)")
+                                .HasColumnName("policy_penalty_value");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservation_lines");
+
+                    b.HasIndex("ReservationId")
+                        .HasDatabaseName("ix_reservation_lines_reservation_id");
+
+                    b.HasIndex("TenantId", "ReservationId")
+                        .HasDatabaseName("ix_reservation_lines_tenant_id_reservation_id");
+
+                    b.ToTable("reservation_lines", "reservations", t =>
+                        {
+                            t.HasCheckConstraint("ck_reservation_lines_party", "adults >= 1 AND children >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationNight", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationNight.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("numeric(19,4)")
+                                .HasColumnName("amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasColumnType("char(3)")
+                                .HasColumnName("currency");
+                        });
+
+                    b.HasKey("TenantId", "LineId", "Date")
+                        .HasName("pk_reservation_nights");
+
+                    b.HasIndex("LineId")
+                        .HasDatabaseName("ix_reservation_nights_line_id");
+
+                    b.ToTable("reservation_nights", "reservations");
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Rates.DailyRate", b =>
                 {
                     b.HasOne("HospitalityOS.Modules.Reservations.Domain.Rates.RatePlan", null)
@@ -302,6 +554,36 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                         .HasForeignKey("ParentRatePlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_rate_plans_rate_plans_parent_rate_plan_id");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationLine", b =>
+                {
+                    b.HasOne("HospitalityOS.Modules.Reservations.Domain.Reservations.Reservation", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservation_lines_reservations_reservation_id");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationNight", b =>
+                {
+                    b.HasOne("HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationLine", null)
+                        .WithMany("Nights")
+                        .HasForeignKey("LineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservation_nights_reservation_lines_line_id");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.Reservation", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Reservations.ReservationLine", b =>
+                {
+                    b.Navigation("Nights");
                 });
 #pragma warning restore 612, 618
         }

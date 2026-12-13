@@ -63,3 +63,7 @@ export type { GetRateGrid$Params as GetRateGrid$Params } from './fn/rate-plans/g
 export { getRateGrid as getRateGrid } from './fn/rate-plans/get-rate-grid';
 export type { SetDailyRates$Params as SetDailyRates$Params } from './fn/rate-plans/set-daily-rates';
 export { setDailyRates as setDailyRates } from './fn/rate-plans/set-daily-rates';
+export type { CreateReservation$Params as CreateReservation$Params } from './fn/reservations/create-reservation';
+export { createReservation as createReservation } from './fn/reservations/create-reservation';
+export type { GetReservation$Params as GetReservation$Params } from './fn/reservations/get-reservation';
+export { getReservation as getReservation } from './fn/reservations/get-reservation';

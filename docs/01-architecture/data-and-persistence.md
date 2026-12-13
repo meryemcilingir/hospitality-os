@@ -99,4 +99,4 @@ ALTER TABLE reservations.room_assignments
 - Production (v1.0): nightly `pg_dump` + WAL archiving to off-site storage; documented restore drill; per-tenant export as JSON for portability (not as backup).
 
 ## 9. Data retention (v1.0)
-Per-tenant policy: guest PII anonymised N months after last stay (default 24), ID documents deleted after legal minimum, audit logs kept per policy, processed outbox rows 7 days, demo tenants deleted at expiry.
+Per-tenant policy: guest PII anonymised N months after last stay (default 24) — in the Guests module **and in the booker snapshot of reservations** (`reservations.reservations.booker_*`, since task 1.5; erasure and retention jobs of task 6.3 must include it), ID documents deleted after legal minimum, audit logs kept per policy, processed outbox rows 7 days, demo tenants deleted at expiry.
