@@ -4288,6 +4288,36 @@
           }
         }
       }
+    },
+    "/api/insights/room-board": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "operationId": "GetRoomBoard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomBoardResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6428,6 +6458,119 @@
           }
         }
       },
+      "RoomBoardEntry": {
+        "required": [
+          "roomId",
+          "number",
+          "floor",
+          "roomTypeId",
+          "roomTypeCode",
+          "occupancy",
+          "cleanliness",
+          "operational",
+          "privacy",
+          "stayId",
+          "arrivalToday",
+          "departureToday",
+          "flags",
+          "sequence"
+        ],
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "floor": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "roomTypeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roomTypeCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occupancy": {
+            "type": "string"
+          },
+          "cleanliness": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operational": {
+            "type": "string"
+          },
+          "privacy": {
+            "type": "string"
+          },
+          "stayId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "arrivalToday": {
+            "type": "boolean"
+          },
+          "departureToday": {
+            "type": "boolean"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RoomBoardResponse": {
+        "required": [
+          "businessDate",
+          "sequence",
+          "rooms"
+        ],
+        "type": "object",
+        "properties": {
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomBoardEntry"
+            }
+          }
+        }
+      },
       "RoomBody": {
         "required": [
           "number",
@@ -7321,6 +7464,9 @@
     },
     {
       "name": "Maintenance"
+    },
+    {
+      "name": "Insights"
     }
   ]
 }

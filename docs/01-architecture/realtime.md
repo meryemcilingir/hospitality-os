@@ -76,6 +76,11 @@ Realtime notifications are sent **after** read models are updated, so a client t
 
 Single instance in all v0.x releases. For multiple instances: Redis backplane (`AddStackExchangeRedis`) and sticky sessions or Azure SignalR-like service. Nothing in the design depends on in-memory connection state beyond the hub itself.
 
+**After the commit (task 2.5):** `SignalRRealtimeNotifier` hands every message sent inside a unit of work to
+`DbSession.AfterCommitAsync`: it leaves after the commit, never after a rollback; outside a unit of work it leaves at once.
+A failing send does not fail the committed work (hints are best effort). The first stream is the Live Room Board:
+`insights.room-board-changed` `{rooms: [entry…]}` to the board group, `sequence` = the board's own sequence (insights.md §6).
+
 Client method: `message`, payload `RealtimeEnvelope` (`type`, `sequence`, `occurredAt`, `correlationId`, `data`).
 Authentication: the staff JWT in the `Authorization` header, or as `access_token` query parameter for WebSockets —
 accepted only on `/hubs/*`. The hub endpoints declare `RequireTenantWithoutPermission` (pinned exemption).

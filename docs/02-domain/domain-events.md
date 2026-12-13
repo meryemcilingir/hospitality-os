@@ -56,7 +56,8 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `reservations.reservation-modified` | reservationId, changes (`dates`, `roomTypes`, `ratePlans`, `occupancy`) | Guests, Housekeeping, Insights | v0.1 | ● | ● |
 | `reservations.reservation-cancelled` | reservationId, penaltyAmount, currency (recorded as due, R4) | Guests, Insights | v0.1 | ● | ● |
 | `reservations.reservation-no-show` | reservationId, businessDate, penaltyAmount, currency (recorded as due, F10) | Billing (penalty if folio), Insights | v0.1 | ● | ● |
-| `reservations.room-assigned` | reservationId, lineId, roomId, from, to, isTypeChange | Insights (board flags), Housekeeping | v0.1 | — | ● |
+| `reservations.room-assigned` | reservationId, lineId, roomId, from, to, isTypeChange (also when a modification reschedules a kept segment) | Insights (board flags), Housekeeping | v0.1 | — | ● |
+| `reservations.room-unassigned` | reservationId, lineId, roomId, from, to — a segment cancelled by unassignment, reassignment, modification, cancellation or no-show (task 2.5, owner) | Insights (arrival flags), Housekeeping (arrival priority, 2.2) | v0.1 | — | — |
 | `reservations.inventory-conflict-detected` | roomTypeId, dates, reason (`PhysicalCountReduced`; `RoomOutOfOrder` critical / `RoomOutOfService` warning, M2), affectedReservationIds, roomId? (M2) | Notifications (FDM), Insights | v0.1 | ● | ● |
 | `reservations.rates-changed` | ratePlanId, roomTypeId, dateRange | Insights | v0.4 | — | — |
 

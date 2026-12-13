@@ -141,3 +141,5 @@ export type { StartOperationalPeriod$Params as StartOperationalPeriod$Params } f
 export { startOperationalPeriod as startOperationalPeriod } from './fn/maintenance/start-operational-period';
 export type { ReturnRoomToService$Params as ReturnRoomToService$Params } from './fn/maintenance/return-room-to-service';
 export { returnRoomToService as returnRoomToService } from './fn/maintenance/return-room-to-service';
+export type { GetRoomBoard$Params as GetRoomBoard$Params } from './fn/insights/get-room-board';
+export { getRoomBoard as getRoomBoard } from './fn/insights/get-room-board';

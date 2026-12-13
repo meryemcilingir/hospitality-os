@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Public surface of the Insights module: the only project other modules may reference. Insights only reads
+       (modules.md §1): it publishes no integration events and offers no synchronous API yet. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+</Project>

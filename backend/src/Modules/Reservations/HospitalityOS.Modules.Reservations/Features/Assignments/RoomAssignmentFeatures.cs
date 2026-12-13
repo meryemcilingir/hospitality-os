@@ -65,7 +65,7 @@ internal sealed class AssignRoomHandler(
         var current = (await assignments.ActiveOfAsync(reservation, cancellationToken)).Where(segment => segment.LineId == line.Id).ToList();
         foreach (var segment in current)
         {
-            segment.Cancel();
+            await assignments.ReleaseAsync(segment, cancellationToken);
         }
 
         var assigned = await assignments.AssignAsync(
@@ -118,7 +118,7 @@ internal sealed class UnassignRoomHandler(ReservationsDbContext db, ITenantConte
 
         foreach (var segment in (await assignments.ActiveOfAsync(reservation, cancellationToken)).Where(segment => segment.LineId == line.Id))
         {
-            segment.Cancel();
+            await assignments.ReleaseAsync(segment, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);

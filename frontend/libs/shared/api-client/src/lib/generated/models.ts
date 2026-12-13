@@ -73,6 +73,8 @@ export type { ReservationSource } from './models/reservation-source';
 export type { ReservationStatus } from './models/reservation-status';
 export type { ReverseEntryBody } from './models/reverse-entry-body';
 export type { RoomAssignmentDto } from './models/room-assignment-dto';
+export type { RoomBoardEntry } from './models/room-board-entry';
+export type { RoomBoardResponse } from './models/room-board-response';
 export type { RoomBody } from './models/room-body';
 export type { RoomCleanlinessResponse } from './models/room-cleanliness-response';
 export type { RoomCleanlinessState } from './models/room-cleanliness-state';
