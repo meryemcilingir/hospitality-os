@@ -66,7 +66,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | # | Task | Acceptance criteria |
 |---|---|---|
 | 1.1 | ☑ PropertySetup | CRUD for settings, floors, room types, rooms; seed template hotel "Aurora" (42 rooms); `property.room-changed` events |
-| 1.2 | Rates | Rate plans (BAR + derived percent-off), daily rate grid editing per room type × date range |
+| 1.2 | ☑ Rates | Rate plans (BAR + derived percent-off), daily rate grid editing per room type × date range |
 | 1.3 | Inventory | Inventory rows generated for a 730-day horizon on property creation and extended daily; physical count follows room changes |
 | 1.4 | Availability search | Returns room types with availability and total price per rate plan for a date range; p95 < 300 ms on seed data (R1, R2) |
 | 1.5 | Create reservation | Idempotent command; price snapshot (R3); test: 20 parallel requests for the last room → exactly 1 success (R1) |
@@ -81,6 +81,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 1.14 | Showcase | Article: "Never double-sell a room: optimistic concurrency + PostgreSQL exclusion constraints" |
 
 **Note for 1.1 (2026-12-13):** settings, floors, room types and rooms for the property selected in the session (403 `tenant.property_context_missing` without one); reads also need `property.setup.manage`. The currency is fixed after the first configuration (B4). Room types are deletable only if no room ever used them; rooms are deactivated, never deleted. Template hotel in `scripts/seed/dev-seed.sql` (owner decisions 2026-12-13): "Aurora Istanbul" became **Aurora Boutique Hotel** (Europe/Istanbul, EUR, 3 floors, 42 rooms, STD/TWN/DLX/FAM/STE), "Aurora Bodrum" stays with settings only; a test loads the seed against the migrated schema.
+
+**Note for 1.2 (2026-12-13):** Reservations module created (schema `reservations`). One base plan (BAR) per property, derived plans by percent off only (release-scope.md); derived prices are computed, not stored. Rate grid edits are one set-based upsert (≤ 731 days). Reservations uses the property's local calendar date as "today": it cannot read FrontDesk's business date (sync graph FrontDesk → Reservations). JSON enums are serialised as names (`JsonStringEnumConverter`); OpenAPI descriptions have normalised line endings. Dev seed: 3 policies, BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days.
 
 **Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
 

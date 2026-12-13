@@ -1,0 +1,43 @@
+using HospitalityOS.BuildingBlocks.Results;
+
+namespace HospitalityOS.Modules.Reservations.Features.Common;
+
+/// <summary>Expected failures of the Reservations features (codes <c>reservations.*</c>).</summary>
+internal static class ReservationsErrors
+{
+    public static readonly Error PropertyNotConfigured = Error.BusinessRule(
+        "reservations.property_not_configured",
+        "The property's settings (time zone, currency) must be configured first.");
+
+    public static readonly Error CancellationPolicyNotFound =
+        Error.NotFound("reservations.cancellation_policy_not_found", "The cancellation policy does not exist.");
+
+    public static readonly Error CancellationPolicyCodeTaken =
+        Error.Conflict("reservations.cancellation_policy_code_taken", "Another cancellation policy of the property has this code.");
+
+    public static readonly Error RatePlanNotFound = Error.NotFound("reservations.rate_plan_not_found", "The rate plan does not exist.");
+
+    public static readonly Error RatePlanCodeTaken = Error.Conflict("reservations.rate_plan_code_taken", "Another rate plan of the property has this code.");
+
+    public static readonly Error BaseRatePlanExists = Error.Conflict(
+        "reservations.base_rate_plan_exists",
+        "The property already has its base rate plan (BAR); further plans derive from it.");
+
+    public static readonly Error BaseRatePlanMissing = Error.BusinessRule(
+        "reservations.base_rate_plan_missing",
+        "Create the base rate plan (BAR) before derived plans.");
+
+    public static readonly Error RatePlanIsDerived = Error.BusinessRule(
+        "reservations.rate_plan_derived",
+        "A derived plan has no daily rates of its own; edit the base plan's rates.");
+
+    public static readonly Error RoomTypeNotFound = Error.NotFound("reservations.room_type_not_found", "The room type does not exist.");
+
+    public static readonly Error RatesInThePast = Error.BusinessRule(
+        "reservations.rates_in_the_past",
+        "Daily rates can only be set from the property's current date on.");
+
+    public static readonly Error CurrencyMismatch = Error.BusinessRule(
+        "reservations.currency_mismatch",
+        "Amounts must be in the property currency (B4).");
+}

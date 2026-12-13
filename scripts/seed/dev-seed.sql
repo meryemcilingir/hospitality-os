@@ -3,6 +3,7 @@
 -- Tenant "Aurora Hotels" with two properties:
 --   Aurora Boutique Hotel  the template hotel (data-and-persistence.md §7, fictional): Europe/Istanbul, EUR, 3 floors,
 --                          42 rooms, 5 room types — STD ×14, TWN ×8, DLX ×10, FAM ×6, STE ×4
+--                          rates: BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days (task 1.2)
 --   Aurora Bodrum          a second property with settings only (no rooms), for the property picker
 --
 -- Idempotent (fixed ids, upserts): run it as often as you like with scripts/seed-dev.sh or scripts/seed-dev.ps1.
@@ -110,5 +111,47 @@ FROM (
   FROM (SELECT f * 100 + r AS number FROM generate_series(1, 3) AS f, generate_series(1, 14) AS r) AS numbers
 ) AS rooms
 ON CONFLICT (id) DO NOTHING;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Reservations rates (task 1.2): 3 cancellation policies, 3 rate plans — BAR (base) and two derived plans — and BAR
+-- prices per room type for 730 days from the hotel's current date (Fri/Sat +20 %). Existing prices are kept.
+-- ---------------------------------------------------------------------------------------------------------------------
+INSERT INTO reservations.cancellation_policies (id, tenant_id, property_id, code, name, free_until_hours_before_arrival,
+                                                penalty_type, penalty_value, created_at, updated_at)
+VALUES
+  ('0193c000-0000-7000-8000-000000000601', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
+   'FLEX', 'Flexible: free until 48 h before arrival, then first night', 48, 'FirstNight', 0, now(), now()),
+  ('0193c000-0000-7000-8000-000000000602', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
+   'ADV', 'Advance: free until 7 days before arrival, then 50 %', 168, 'Percent', 50, now(), now()),
+  ('0193c000-0000-7000-8000-000000000603', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
+   'NRF', 'Non-refundable', 0, 'Percent', 100, now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO reservations.rate_plans (id, tenant_id, property_id, code, name, meal_plan, cancellation_policy_id, is_derived,
+                                     parent_rate_plan_id, derivation, derivation_value, is_active, created_at, updated_at)
+VALUES
+  ('0193c000-0000-7000-8000-000000000701', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
+   'BAR', 'Best available rate', 'RoomOnly', '0193c000-0000-7000-8000-000000000601', false, NULL, NULL, NULL, true, now(), now()),
+  ('0193c000-0000-7000-8000-000000000702', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
+   'ADV', 'Advance purchase', 'RoomOnly', '0193c000-0000-7000-8000-000000000602', true,
+   '0193c000-0000-7000-8000-000000000701', 'PercentOff', 10, true, now(), now()),
+  ('0193c000-0000-7000-8000-000000000703', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
+   'NRF', 'Non-refundable', 'RoomOnly', '0193c000-0000-7000-8000-000000000603', true,
+   '0193c000-0000-7000-8000-000000000701', 'PercentOff', 15, true, now(), now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO reservations.daily_rates (tenant_id, rate_plan_id, room_type_id, date, property_id, amount, currency)
+SELECT '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000701', types.id, day::date,
+       '0193c000-0000-7000-8000-000000000011',
+       CASE WHEN extract(isodow FROM day) IN (5, 6) THEN types.price * 1.2 ELSE types.price END, 'EUR'
+FROM (VALUES ('0193c000-0000-7000-8000-000000000501'::uuid, 110.00),   -- STD
+             ('0193c000-0000-7000-8000-000000000502'::uuid, 110.00),   -- TWN
+             ('0193c000-0000-7000-8000-000000000503'::uuid, 150.00),   -- DLX
+             ('0193c000-0000-7000-8000-000000000504'::uuid, 180.00),   -- FAM
+             ('0193c000-0000-7000-8000-000000000505'::uuid, 260.00))   -- STE
+     AS types(id, price),
+     generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
+                     (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
+ON CONFLICT (tenant_id, rate_plan_id, room_type_id, date) DO NOTHING;
 
 COMMIT;

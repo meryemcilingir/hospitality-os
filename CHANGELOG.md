@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Reservations module (task 1.2): cancellation policies, rate plans (one base plan BAR per property + derived percent-off plans), daily rate grid per room type × date range with weekday selection (`/api/cancellation-policies`, `/api/rate-plans`, `/api/rate-plans/{id}/daily-rates`, permission `rates.manage`); dev seed with 3 policies, 3 plans and 730 days of BAR prices.
+
+### Changed
+- API JSON serialises enums as their names; OpenAPI descriptions use LF line endings on every platform.
+- Tenant isolation suite: request bodies fill lists, nested records and money fields with valid values; tenant A is a configured hotel.
+
+### Added
 - PropertySetup (task 1.1): property settings (time zone, currency fixed after first configuration, check-in/out, languages, inspection, charge-to-room, reversal limit as `Money`), floors, room types and rooms (`/api/property-settings`, `/api/floors`, `/api/room-types`, `/api/rooms`, permission `property.setup.manage`), soft deactivation of rooms, static in-room QR codes; events `property.room-type-changed`, `property.room-changed`, `property.settings-changed` through the module's outbox; `IPropertySetupApi` for other modules; `MoneyDto` (amount as string) and `TenancyErrors.PropertyContextMissing` in BuildingBlocks.
 - Template hotel **Aurora Boutique Hotel** in the dev seed (3 floors, 42 rooms, 5 room types); a test loads the seed against the migrated schema.
 
