@@ -39,3 +39,11 @@ is cross-tenant, so `hos_app` (subject to RLS) cannot do it. ADR-0012 offers two
   jobs; reconsider with a production deployment (roadmap 2.15).
 - **Create partitions only in migrations**: needs a release every month; forgotten releases silently fill the default.
 - **`pg_partman` / `pg_cron` extensions**: extra extensions on the database image for a problem solved in ~150 lines.
+
+## Note (2026-12-13, task 1.3, owner decision)
+Scheduled **per-property** commands follow the same split: `hos_platform` only *lists* `(tenant_id, property_id)` pairs —
+through a **column-level** grant on exactly those two columns of the module table (today
+`reservations.room_type_inventory`, `SELECT (tenant_id, property_id)`) — and every command then runs as `hos_app` in that
+tenant's context (rule T4), like an event consumer. The platform role gains no write right and no access to business
+figures; a test lists its column privileges. Mechanism: `AddPropertyJobs()` / `AddPropertyJob<TCommand>()`
+(BuildingBlocks.Infrastructure, `Scheduling` settings).

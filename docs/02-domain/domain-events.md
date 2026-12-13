@@ -57,7 +57,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `reservations.reservation-cancelled` | reservationId, penalty | Guests, Insights | v0.1 | ● | ● |
 | `reservations.reservation-no-show` | reservationId, penalty | Billing (penalty if folio), Insights | v0.1 | ● | ● |
 | `reservations.room-assigned` | lineId, roomId, period | Insights (board flags), Housekeeping | v0.1 | — | ● |
-| `reservations.inventory-conflict-detected` | roomTypeId, dates, affected reservations | Notifications (FDM), Insights | v0.1 | ● | ● |
+| `reservations.inventory-conflict-detected` | roomTypeId, dates, reason (`PhysicalCountReduced`; OOO from 2.3), affectedReservationIds | Notifications (FDM), Insights | v0.1 | ● | ● |
 | `reservations.rates-changed` | ratePlanId, roomTypeId, dateRange | Insights | v0.4 | — | — |
 
 ### FrontDesk

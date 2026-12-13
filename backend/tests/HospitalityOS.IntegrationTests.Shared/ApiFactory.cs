@@ -76,6 +76,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         // Maintenance deletes rows by time and creates partitions; tests run it explicitly (settings can turn it on).
         builder.UseSetting("Maintenance:Enabled", "false");
+
+        // Scheduled property jobs touch every tenant's inventory (xmin changes would make booking tests retry); tests run
+        // them explicitly through PropertyJobRunner.
+        builder.UseSetting("Scheduling:Enabled", "false");
         foreach (var (key, value) in _settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(key, value);

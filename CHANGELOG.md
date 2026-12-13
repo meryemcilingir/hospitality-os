@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Room-type inventory (task 1.3): `reservations.room_type_inventory` with `xmin` concurrency token for R1; 730-night horizon created and recounted from PropertySetup's events (Reservations inbox), conflicts published as `reservations.inventory-conflict-detected`; `GET /api/room-type-inventory`; dev seed inventory for 42 rooms.
+- Scheduled per-property commands (`AddPropertyJobs`, `AddPropertyJob<TCommand>`, settings `Scheduling`): the daily inventory horizon job; `hos_platform` reads only `tenant_id, property_id` of the inventory (column-level grant, tested).
+
+### Added
 - Reservations module (task 1.2): cancellation policies, rate plans (one base plan BAR per property + derived percent-off plans), daily rate grid per room type × date range with weekday selection (`/api/cancellation-policies`, `/api/rate-plans`, `/api/rate-plans/{id}/daily-rates`, permission `rates.manage`); dev seed with 3 policies, 3 plans and 730 days of BAR prices.
 
 ### Changed

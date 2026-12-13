@@ -24,6 +24,62 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Inventory.RoomTypeInventory", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RoomTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("room_type_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("Blocked")
+                        .HasColumnType("integer")
+                        .HasColumnName("blocked");
+
+                    b.Property<int>("OutOfOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("out_of_order");
+
+                    b.Property<int>("OverbookingLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("overbooking_limit");
+
+                    b.Property<int>("PhysicalCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("physical_count");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Sold")
+                        .HasColumnType("integer")
+                        .HasColumnName("sold");
+
+                    b.HasKey("TenantId", "RoomTypeId", "Date")
+                        .HasName("pk_room_type_inventory");
+
+                    b.HasIndex("TenantId", "PropertyId", "Date")
+                        .HasDatabaseName("ix_room_type_inventory_tenant_id_property_id_date");
+
+                    b.ToTable("room_type_inventory", "reservations", t =>
+                        {
+                            t.HasCheckConstraint("ck_room_type_inventory_counts_not_negative", "physical_count >= 0 AND out_of_order >= 0 AND sold >= 0 AND blocked >= 0 AND overbooking_limit >= 0");
+                        });
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Rates.CancellationPolicy", b =>
                 {
                     b.Property<Guid>("Id")
