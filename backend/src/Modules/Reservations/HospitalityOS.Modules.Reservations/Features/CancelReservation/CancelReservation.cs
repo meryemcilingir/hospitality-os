@@ -33,6 +33,7 @@ internal sealed class CancelReservationHandler(
     ITenantContext tenant,
     IPropertySetupApi setup,
     InventoryConsumption inventory,
+    Assignments.RoomAssignments assignments,
     IIntegrationEventPublisher publisher,
     IClock clock)
     : ICommandHandler<CancelReservation, Result<ReservationResponse>>
@@ -69,11 +70,11 @@ internal sealed class CancelReservationHandler(
         }
 
         reservation.Cancel(penalty.Amount, now);
+        await assignments.CancelAllAsync(reservation, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await publisher.PublishAsync(new ReservationCancelled(reservation.Id.Value, penalty.Amount, penalty.Currency), cancellationToken);
 
-        var codes = (await setup.GetRoomTypesAsync(scope.PropertyId, cancellationToken)).ToDictionary(type => type.Id.Value, type => type.Code);
-        return ReservationResponse.From(reservation, codes);
+        return await Assignments.ReservationViews.DescribeAsync(reservation, setup, assignments, cancellationToken);
     }
 }
 

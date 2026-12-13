@@ -28,4 +28,20 @@ internal sealed class PropertySetupApi(PropertySetupDbContext db) : IPropertySet
                 type.MaxOccupancy,
                 db.Rooms.Count(room => room.RoomTypeId == type.Id && room.IsActive)))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<RoomInfo>> GetRoomsAsync(PropertyId propertyId, CancellationToken cancellationToken)
+    {
+        var rooms = await (
+            from room in db.Rooms.AsNoTracking()
+            join floor in db.Floors.AsNoTracking() on room.FloorId equals floor.Id
+            where room.PropertyId == propertyId
+            select new { room.Id, room.Number, Floor = floor.Number, room.RoomTypeId, room.IsActive })
+            .ToListAsync(cancellationToken);
+        return rooms
+            .OrderBy(room => room.Floor)
+            .ThenBy(room => room.Number.Length)
+            .ThenBy(room => room.Number, StringComparer.Ordinal)
+            .Select(room => new RoomInfo(room.Id, room.Number, room.Floor, room.RoomTypeId, room.IsActive))
+            .ToList();
+    }
 }

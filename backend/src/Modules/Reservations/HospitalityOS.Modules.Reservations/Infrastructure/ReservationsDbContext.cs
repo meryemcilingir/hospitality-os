@@ -2,6 +2,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.Modules.PropertySetup.Contracts;
 using HospitalityOS.Modules.Reservations.Contracts;
+using HospitalityOS.Modules.Reservations.Domain.Assignments;
 using HospitalityOS.Modules.Reservations.Domain.Inventory;
 using HospitalityOS.Modules.Reservations.Domain.Rates;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
@@ -26,6 +27,8 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
 
+    public DbSet<RoomAssignment> Assignments => Set<RoomAssignment>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -48,6 +51,7 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
         modelBuilder.Entity<Reservation>().HasQueryFilter(reservation => reservation.TenantId == CurrentTenantId);
         modelBuilder.Entity<ReservationLine>().HasQueryFilter(line => line.TenantId == CurrentTenantId);
         modelBuilder.Entity<ReservationNight>().HasQueryFilter(night => night.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RoomAssignment>().HasQueryFilter(assignment => assignment.TenantId == CurrentTenantId);
     }
 
     private sealed class RoomTypeIdConverter() : ValueConverter<RoomTypeId, Guid>(id => id.Value, value => new RoomTypeId(value));

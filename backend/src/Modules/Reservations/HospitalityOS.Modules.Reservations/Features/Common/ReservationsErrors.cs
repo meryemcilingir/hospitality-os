@@ -69,6 +69,18 @@ internal static class ReservationsErrors
 
     public static readonly Error LineNotFound = Error.NotFound("reservations.line_not_found", "The reservation line does not exist.");
 
+    public static readonly Error RoomNotFound = Error.NotFound("reservations.room_not_found", "The room does not exist.");
+
+    public static readonly Error RoomInactive = Error.BusinessRule("reservations.room_inactive", "The room is not in use (deactivated).");
+
+    public static readonly Error RoomTypeMismatch = Error.BusinessRule(
+        "reservations.room_type_mismatch",
+        "The room is of another type than booked; assign it as an explicit upgrade or downgrade (R7).");
+
+    public static readonly Error RoomAlreadyAssigned = Error.Conflict(
+        "reservations.room_already_assigned",
+        "The room is already assigned to another reservation for these nights (R6).");
+
     public static readonly Error CurrencyMismatch = Error.BusinessRule(
         "reservations.currency_mismatch",
         "Amounts must be in the property currency (B4).");

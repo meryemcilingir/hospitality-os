@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Room assignment (task 1.7): assign/unassign/suggest per reservation line (`reservations.assign-room`), R6 exclusion constraint on `reservations.room_assignments` (btree_gist) translated to 409, R7 recorded type changes, `reservations.room-assigned`; modification and cancellation keep or release rooms; `IPropertySetupApi.GetRoomsAsync`.
+
+### Added
 - Modify and cancel reservations (task 1.6): `PUT /api/reservations/{id}` (row version, net release-and-reconsume R5, pricing rule R10), `POST /api/reservations/{id}/cancellation` (R4 penalty from the snapshot policy, recorded as due); events `reservations.reservation-modified` and `reservations.reservation-cancelled`; rule R10 in business-rules.md.
 
 ### Changed

@@ -1,4 +1,5 @@
 using HospitalityOS.BuildingBlocks.Api;
+using HospitalityOS.Modules.Reservations.Domain.Assignments;
 using HospitalityOS.Modules.Reservations.Domain.Rates;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
 
@@ -20,9 +21,17 @@ internal sealed record ReservationResponse(
     uint Version,
     IReadOnlyList<ReservationLineResponse> Lines)
 {
-    public static ReservationResponse From(Reservation reservation, IReadOnlyDictionary<Guid, string> roomTypeCodes)
+    public static ReservationResponse From(
+        Reservation reservation,
+        IReadOnlyDictionary<Guid, string> roomTypeCodes,
+        IEnumerable<RoomAssignment>? assignments = null,
+        IReadOnlyDictionary<Guid, string>? roomNumbers = null)
     {
         ArgumentNullException.ThrowIfNull(reservation);
+        var active = (assignments ?? [])
+            .Where(assignment => assignment.Status == AssignmentStatus.Active)
+            .GroupBy(assignment => assignment.LineId)
+            .ToDictionary(group => group.Key, group => group.OrderBy(assignment => assignment.From).ToList());
         return new(
             reservation.Id.Value,
             reservation.ConfirmationNumber,
@@ -60,7 +69,16 @@ internal sealed record ReservationResponse(
                         line.Policy.PenaltyType,
                         line.Policy.PenaltyValue),
                     MoneyDto.From(line.Total),
-                    [.. line.Nights.OrderBy(night => night.Date).Select(night => new NightDto(night.Date, MoneyDto.From(night.Amount)))])),
+                    [.. line.Nights.OrderBy(night => night.Date).Select(night => new NightDto(night.Date, MoneyDto.From(night.Amount)))],
+                    [
+                        .. (active.TryGetValue(line.Id, out var segments) ? segments : []).Select(segment => new RoomAssignmentDto(
+                            segment.Id,
+                            segment.RoomId.Value,
+                            roomNumbers is not null && roomNumbers.TryGetValue(segment.RoomId.Value, out var number) ? number : null,
+                            segment.From,
+                            segment.To,
+                            segment.IsTypeChange)),
+                    ])),
             ]);
     }
 }
@@ -80,7 +98,11 @@ internal sealed record ReservationLineResponse(
     int Children,
     CancellationPolicySnapshotDto CancellationPolicy,
     MoneyDto Total,
-    IReadOnlyList<NightDto> Nights);
+    IReadOnlyList<NightDto> Nights,
+    IReadOnlyList<RoomAssignmentDto> Rooms);
+
+/// <summary>An active room assignment segment of a line (<c>to</c> exclusive); <c>isTypeChange</c>: recorded upgrade/downgrade (R7).</summary>
+internal sealed record RoomAssignmentDto(Guid Id, Guid RoomId, string? RoomNumber, DateOnly From, DateOnly To, bool IsTypeChange);
 
 internal sealed record CancellationPolicySnapshotDto(string Code, string Name, int FreeUntilHoursBeforeArrival, PenaltyType PenaltyType, decimal PenaltyValue);
 

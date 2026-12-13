@@ -14,7 +14,13 @@ public interface IPropertySetupApi
 
     /// <summary>The property's room types with the number of active rooms of each, ordered by code.</summary>
     Task<IReadOnlyList<RoomTypeInfo>> GetRoomTypesAsync(PropertyId propertyId, CancellationToken cancellationToken);
+
+    /// <summary>The property's rooms (active and inactive) with floor and room type, ordered by floor and number.</summary>
+    Task<IReadOnlyList<RoomInfo>> GetRoomsAsync(PropertyId propertyId, CancellationToken cancellationToken);
 }
+
+/// <summary>A physical room as other modules see it (assignment, occupancy, boards).</summary>
+public sealed record RoomInfo(RoomId Id, string Number, int Floor, RoomTypeId RoomTypeId, bool IsActive);
 
 /// <summary>What other modules need of the property settings: time zone, currency and the check-in/out policy.</summary>
 /// <remarks><c>TimeZoneId</c>: IANA time zone, e.g. <c>Europe/Istanbul</c>.</remarks>

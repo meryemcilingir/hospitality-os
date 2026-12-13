@@ -2,6 +2,7 @@ using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Infrastructure.Scheduling;
+using HospitalityOS.Modules.Reservations.Features.Assignments;
 using HospitalityOS.Modules.Reservations.Features.CancelReservation;
 using HospitalityOS.Modules.Reservations.Features.CreateReservation;
 using HospitalityOS.Modules.Reservations.Features.Inventory;
@@ -35,6 +36,7 @@ public static class ReservationsModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<InventorySync>();
         services.AddScoped<InventoryConsumption>();
+        services.AddScoped<RoomAssignments>();
         return services
             .AddModuleDbContext<ReservationsDbContext>(ReservationsDbContext.Schema)
             .AddModuleMessaging(ReservationsDbContext.Schema, hasOutbox: true, consumerAssembly: typeof(ReservationsModule).Assembly)
@@ -63,6 +65,7 @@ public static class ReservationsModule
         GetReservationEndpoint.Map(reservations);
         ModifyReservationEndpoint.Map(reservations);
         CancelReservationEndpoint.Map(reservations);
+        RoomAssignmentEndpoints.Map(reservations);
         return endpoints;
     }
 }
