@@ -25,13 +25,15 @@ public sealed record RoomInfo(RoomId Id, string Number, int Floor, RoomTypeId Ro
 /// <summary>What other modules need of the property settings: time zone, currency and the check-in/out policy.</summary>
 /// <remarks><c>TimeZoneId</c>: IANA time zone, e.g. <c>Europe/Istanbul</c>.</remarks>
 /// <remarks><c>Currency</c>: ISO 4217 code; every amount of the property uses it (rule B4).</remarks>
+/// <remarks><c>InspectionRequired</c>: cleaned rooms wait for a supervisor's inspection (H2, Housekeeping, task 2.1).</remarks>
 public sealed record PropertySettingsInfo(
     PropertyId PropertyId,
     string TimeZoneId,
     string Currency,
     TimeOnly CheckInTime,
     TimeOnly CheckOutTime,
-    decimal ReversalLimit = 0m)
+    decimal ReversalLimit = 0m,
+    bool InspectionRequired = false)
 {
     /// <summary>The property's local calendar date at <paramref name="utcNow"/>.</summary>
     public DateOnly LocalDate(DateTimeOffset utcNow) =>

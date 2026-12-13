@@ -56,9 +56,9 @@ fault injection from both sides).
 A failing step rolls back its own work, is recorded as `Failed` and stops the run; the business day stays `Auditing` (check-ins, walk-ins, check-outs and a second start answer 409). `resume` runs the steps that are not completed; a completed run is left as it is (re-running is a no-op).
 
 **Room readiness port** (`IRoomReadiness`): the operational (Maintenance) and cleanliness (Housekeeping) dimensions are
-queried synchronously (ADR-0005). Those modules come in phase 2; until then `NoRoomReadinessData` answers "in service,
-cleanliness unknown" (no block, no warning). Tasks 2.1 and 2.3 replace it and add the sync dependencies
-FrontDesk → Housekeeping/Maintenance (modules.md §3) (owner decision 2026-12-13). The check logic is tested now with a fake.
+queried synchronously (ADR-0005). `ModuleRoomReadiness` asks `IHousekeepingApi.GetCleanlinessAsync` in the caller's unit
+of work (task 2.1, sync dependency FrontDesk → Housekeeping); a room Housekeeping has no record of is "unknown" (no
+warning). The operational dimension answers "in service" until Maintenance (task 2.3). Module tests keep the fake port.
 
 ## 4. Contracts exposed (`FrontDesk.Contracts`)
 - Integration events only (below). Queries for GuestServices and Dining (active stay lookup) follow in v0.2.

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Public surface of the Housekeeping module: the only project other modules may reference (sync API, DTOs, integration events). -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+    <!-- Room ids in the sync API (Housekeeping → PropertySetup, modules.md §3). -->
+    <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

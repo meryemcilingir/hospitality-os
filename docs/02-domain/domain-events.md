@@ -46,7 +46,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
 | `property.room-type-changed` | roomTypeId, code, name, maxOccupancy, isDeleted | Reservations (inventory rows), Insights | v0.1 | — | — |
-| `property.room-changed` | roomId, number, roomTypeId, previousRoomTypeId?, floor, isActive | Reservations (physical count), Housekeeping, Insights | v0.1 | — | — |
+| `property.room-changed` | roomId, number, roomTypeId, previousRoomTypeId?, floor, isActive | Reservations (physical count), Housekeeping (a new room starts Clean), Insights | v0.1 | — | — |
 | `property.settings-changed` | changedKeys | All (cache) | v0.1 | — | — |
 
 ### Reservations
@@ -63,14 +63,14 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 ### FrontDesk
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
-| `frontdesk.stay-checked-in` | stayId, reservationId, reservationLineId, roomId, guestIds (empty until Guests), vip, businessDate, expectedDeparture, isWalkIn | Billing (open folio), Identity (guest token), Guests, Housekeeping, Insights | v0.1 | ● | ● |
+| `frontdesk.stay-checked-in` | stayId, reservationId, reservationLineId, roomId, guestIds (empty until Guests), vip, businessDate, expectedDeparture, isWalkIn | Billing (open folio), Identity (guest token), Guests, Housekeeping (in-house copy for stayovers), Insights | v0.1 | ● | ● |
 | `frontdesk.stay-checked-out` | stayId, reservationId, reservationLineId, roomId, businessDate, expectedDeparture, early | Housekeeping (Dirty + task), Identity (revoke), Guests, GuestServices, Insights | v0.1 | ● | ● |
-| `frontdesk.stay-extended` | stayId, roomId, previousDeparture, newDeparture | Housekeeping, Insights | v0.1 | ● | ● |
-| `frontdesk.stay-room-moved` | stayId, fromRoomId, toRoomId, businessDate, reason | Housekeeping (old room Dirty), Insights | v0.1 | ● | ● |
+| `frontdesk.stay-extended` | stayId, roomId, previousDeparture, newDeparture | Housekeeping (stayovers until the new departure), Insights | v0.1 | ● | ● |
+| `frontdesk.stay-room-moved` | stayId, fromRoomId, toRoomId, businessDate, reason | Housekeeping (old room Dirty + departure clean), Insights | v0.1 | ● | ● |
 | `frontdesk.room-occupancy-changed` | roomId, state (`Occupied`/`Vacant`), stayId | Insights (board) | v0.1 | — | — |
 | `frontdesk.room-charge-due` | stayId, businessDate, amount, currency, ratePlan (snapshot price, R3) | Billing (post charge) | v0.1 | — | — |
 | `frontdesk.night-audit-completed` | runId, businessDate, roomsOccupied, noShows, roomChargesPosted, roomRevenue, currency | Insights (DailyKpi), Notifications | v0.1 | ● | ● |
-| `frontdesk.business-date-advanced` | previousBusinessDate, newBusinessDate | Reservations and Billing (local copy for their own reads), Insights | v0.1 | — | ● |
+| `frontdesk.business-date-advanced` | previousBusinessDate, newBusinessDate | Reservations and Billing (local copy for their own reads), Housekeeping (daily stayover tasks), Insights | v0.1 | — | ● |
 
 ### Billing
 | Event | Key data | Consumers | Rel | Auto | TL |
@@ -91,7 +91,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
 | `housekeeping.cleaning-task-created` | taskId, roomId, type, priority, sourceRequestId? | Insights, Notifications (assignee) | v0.1 | ● | ● |
-| `housekeeping.cleaning-task-assigned` | taskId, assigneeId | Notifications, Insights | v0.1 | — | ● |
+| `housekeeping.cleaning-task-assigned` | taskId, roomId, assigneeId | Notifications, Insights | v0.1 | — | ● |
 | `housekeeping.cleaning-task-completed` | taskId, roomId, durationMinutes, sourceRequestId? | GuestServices (close request), Insights | v0.1 | ● | ● |
 | `housekeeping.cleaning-task-deferred` | taskId, reason (DND) | GuestServices (welfare signal), Insights | v0.2 | ● | ● |
 | `housekeeping.room-cleanliness-changed` | roomId, state | Insights (board), Notifications (room ready), FrontDesk (UI hint) | v0.1 | ● | ● |

@@ -1,0 +1,43 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.Modules.Housekeeping.Domain;
+using HospitalityOS.Modules.PropertySetup.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace HospitalityOS.Modules.Housekeeping.Infrastructure;
+
+/// <summary>Housekeeping module persistence, schema <c>housekeeping</c> (docs/03-modules/housekeeping.md §7).</summary>
+internal sealed class HousekeepingDbContext(DbContextOptions<HousekeepingDbContext> options, ITenantContext tenantContext)
+    : ModuleDbContext(options, tenantContext)
+{
+    public const string Schema = "housekeeping";
+
+    public DbSet<RoomCleanliness> Rooms => Set<RoomCleanliness>();
+
+    public DbSet<CleaningTask> Tasks => Set<CleaningTask>();
+
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<InHouseStay> InHouseStays => Set<InHouseStay>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<RoomId>().HaveConversion<RoomIdConverter>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(HousekeepingDbContext).Assembly);
+
+        // T1, application layer: a caller only ever sees its own tenant. RLS repeats this in the database (T2).
+        modelBuilder.Entity<RoomCleanliness>().HasQueryFilter(room => room.TenantId == CurrentTenantId);
+        modelBuilder.Entity<CleaningTask>().HasQueryFilter(task => task.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Inspection>().HasQueryFilter(inspection => inspection.TenantId == CurrentTenantId);
+        modelBuilder.Entity<InHouseStay>().HasQueryFilter(stay => stay.TenantId == CurrentTenantId);
+    }
+
+    private sealed class RoomIdConverter() : ValueConverter<RoomId, Guid>(id => id.Value, value => new RoomId(value));
+}
