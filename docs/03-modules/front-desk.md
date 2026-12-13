@@ -1,6 +1,6 @@
 # FrontDesk Module
 
-Status: In progress (tasks 1.8–1.11 done) · Schema: `frontdesk` · Owner docs: `modules.md` row #5 · First release: v0.1
+Status: In progress (tasks 1.8–1.12 done) · Schema: `frontdesk` · Owner docs: `modules.md` row #5 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for stays, check-in/out, walk-in, extension, room move, no-show handling in the night audit, the
@@ -26,6 +26,7 @@ session (403 `tenant.property_context_missing` without one).
 | ExtendStay | Command | `POST /api/stays/{id}/extension` `{departure}` | `stays.extend` | F4, R1, R6, ADR-0016 | v0.1 | ☑ |
 | MoveRoom | Command | `POST /api/stays/{id}/room-move` `{roomId, reason, allowTypeChange, overrideReason?}` | `stays.move` | F5, R6, R7, M4, F1, ADR-0016 | v0.1 | ☑ |
 | CheckOutGuest | Command, idempotent | `POST /api/stays/{id}/check-out` + `Idempotency-Key` | `stays.check-out` | F6, F7, ADR-0016 | v0.1 | ☑ |
+| StartNightAudit / ResumeNightAudit / GetNightAudit | Orchestrator + commands | `POST /api/night-audits`, `POST /api/night-audits/{id}/resume`, `GET /api/night-audits/{id}` | `night-audit.run` | F8, F9, F10, B3 | v0.1 | ☑ |
 | GetStay | Query | `GET /api/stays/{id}` | `reservations.view` | — | v0.1 | ☑ |
 | GetBusinessDay | Query | `GET /api/business-day` | `reservations.view` | F8 | v0.1 | ☑ |
 
@@ -45,6 +46,15 @@ fault injection from both sides).
 
 **Check-out** (F6): open business day → in-house stay → `IBillingApi.CloseFolioForCheckOutAsync` (balance must be 0, else 422 `billing.balance_not_zero`; a folio still in flight is opened empty and closed) → stay `CheckedOut` on the business date, room vacant, `frontdesk.stay-checked-out` with `early` (business date < expected departure). One transaction (ADR-0016): a failure in FrontDesk leaves the folio open, one in Billing leaves the stay in house. Eventual effects (event): Reservations checks the line out, ends its room segment and, for an early departure, **releases the remaining nights (F7)**; Housekeeping (2.1) sets the room dirty and creates the departure task.
 
+**Night audit** (F9, minimal; messaging-and-consistency.md §1): an orchestrator (`NightAuditRunner`) runs five persisted steps, **each a command in its own DI scope and transaction** with the caller's tenant, property and correlation:
+1. `LockBusinessDay` — `Open → Auditing` with the row version (a concurrent second start loses: 409 `frontdesk.night_audit_running`); refused when the business date is ahead of the property's calendar date (422 `frontdesk.night_audit_too_early`); creates the run (unique per property and date).
+2. `MarkNoShows` — `IReservationsApi.MarkNoShowsAsync(businessDate)` (public orchestrated command): confirmed reservations arriving on or before that date become `NoShow`, inventory and rooms are released, the penalty from the snapshot policy is recorded (F10), `reservations.reservation-no-show`.
+3. `PostRoomCharges` — `frontdesk.room-charge-due` for every in-house stay with a night on that date, at the snapshot price (`GetNightPricesAsync`); a marker per (stay, date) is written in the same transaction (idempotent in FrontDesk); Billing posts each charge once (source `RoomCharge` + `stay:date`, unique — B3).
+4. `SnapshotDailyFigures` — occupied rooms, arrivals, departures, no-shows, charges, room revenue per business date (`frontdesk.daily_figures`, replaced on re-run).
+5. `AdvanceBusinessDate` — date + 1, `Open` (F8: only forward, only here); `frontdesk.business-date-advanced`, `frontdesk.night-audit-completed`.
+
+A failing step rolls back its own work, is recorded as `Failed` and stops the run; the business day stays `Auditing` (check-ins, walk-ins, check-outs and a second start answer 409). `resume` runs the steps that are not completed; a completed run is left as it is (re-running is a no-op).
+
 **Room readiness port** (`IRoomReadiness`): the operational (Maintenance) and cleanliness (Housekeeping) dimensions are
 queried synchronously (ADR-0005). Those modules come in phase 2; until then `NoRoomReadinessData` answers "in service,
 cleanliness unknown" (no block, no warning). Tasks 2.1 and 2.3 replace it and add the sync dependencies
@@ -57,7 +67,7 @@ Sync dependencies: `Reservations.Contracts` (`IReservationsApi`; writes only in 
 (settings for the first business date, room numbers).
 
 ## 5. Events
-- Published (outbox `frontdesk.outbox_messages`): `frontdesk.stay-checked-out` (stay, reservation, line, room, business date, expected departure, early), `frontdesk.stay-extended` (stay, room, previous and new departure), `frontdesk.stay-room-moved` (stay, from, to, business date, reason), `frontdesk.stay-checked-in` (stay, reservation, line, room, `guestIds` empty until Guests, vip, business date, expected departure, walk-in), `frontdesk.room-occupancy-changed`.
+- Published (outbox `frontdesk.outbox_messages`): `frontdesk.room-charge-due`, `frontdesk.business-date-advanced`, `frontdesk.night-audit-completed` (task 1.12), `frontdesk.stay-checked-out` (stay, reservation, line, room, business date, expected departure, early), `frontdesk.stay-extended` (stay, room, previous and new departure), `frontdesk.stay-room-moved` (stay, from, to, business date, reason), `frontdesk.stay-checked-in` (stay, reservation, line, room, `guestIds` empty until Guests, vip, business date, expected departure, walk-in), `frontdesk.room-occupancy-changed`.
 - Consumed: none yet. Billing opens the folio from `stay-checked-in` (task 1.10); Insights follows in 2.5.
 
 ## 6. Realtime
@@ -65,7 +75,7 @@ None yet (board updates come with Insights, 2.5).
 
 ## 7. Data
 `frontdesk.business_days` (PK `property_id`), `frontdesk.stays` (unique `tenant_id, line_id`), `frontdesk.room_occupancy`
-(PK `tenant_id, room_id`; unique partial `tenant_id, stay_id`), `frontdesk.check_in_overrides`, outbox. Migration:
+(PK `tenant_id, room_id`; unique partial `tenant_id, stay_id`), `frontdesk.check_in_overrides`, `frontdesk.night_audit_runs` (unique `tenant_id, property_id, business_date`) with `night_audit_steps`, `frontdesk.room_charges_emitted` (PK `tenant_id, stay_id, business_date`), `frontdesk.daily_figures`, outbox. Migration:
 `dotnet ef migrations add <Name> --project src/Modules/FrontDesk/HospitalityOS.Modules.FrontDesk --startup-project src/Modules/FrontDesk/HospitalityOS.Modules.FrontDesk --output-dir Infrastructure/Migrations`.
 
 ## 8. Tests
@@ -78,6 +88,7 @@ None yet (board updates come with Insights, 2.5).
 - Walk-in, extension, room move (`StayOperationTests`): F3 happy path; R6 (assigned room) and R1 (type sold out) — the failed walk-in leaves inventory unchanged; M4 with the fake; F4 extension consumes, prices (300 total) and extends the segment; F4 taken room → `extended: false` with the two free rooms, nothing changed; F4 no inventory → 422; F5 move: one active segment on the new room from today, occupancy swapped, event; R6 taken target 409, R7 other type 422, recorded upgrade 200 with inventory on DBL.
 - **ADR-0016 rollback for walk-in, extension and room move from both sides**: fault on `frontdesk.stays` INSERT/UPDATE → no reservation/assignment/inventory change survives; fault on `reservations.room_assignments` INSERT/UPDATE → stay and occupancy unchanged.
 - Deliberate break: not ending the old segment on a move fails the move test.
+- Night audit (`NightAuditTests`): **F9** full run — all steps completed, date + 1, the no-show released and charged its first night (F10), tonight's room charge on the in-house folio (100), completion event with figures, and Reservations' copy makes the audited day "in the past" for availability; **F8** a second audit of the next day waits for the calendar (422); **resume** — a fault on step 4 leaves steps 1–3 completed and the run `Failed`, a second start and a walk-in answer 409 `night_audit_running`, step 3's bookkeeping is wiped to force a second emission, `resume` completes the run and **each room charge is posted once (B3)** although two `room-charge-due` events were processed; resuming a completed run changes nothing; REC 403 (the template does not grant `night-audit.run`). Deliberate break: without Billing's source check and unique index the charge is posted twice.
 - Check-out (`CheckOutTests`): F6 balance ≠ 0 → 422, stay and folio unchanged; paid stay → checked out, folio closed and rejecting postings, room vacant, events; **F7** early departure (3-night stay left on day 1) → reservation `CheckedOut`, segment ended, all three nights released; **ADR-0016 rollback** — fault on `frontdesk.stays` UPDATE → folio still open and no `folio-closed`; fault on `billing.folios` UPDATE → stay in house, room occupied; HKS 403. Deliberate break: closing without the balance check fails the F6 test.
 - Deliberate break: letting a reason bypass M4 fails both M4 cases.
 

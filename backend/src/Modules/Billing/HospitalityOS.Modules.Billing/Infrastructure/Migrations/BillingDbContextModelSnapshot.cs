@@ -24,6 +24,30 @@ namespace HospitalityOS.Modules.Billing.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("HospitalityOS.Modules.Billing.Domain.BillingBusinessDate", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("PropertyId")
+                        .HasName("pk_business_dates");
+
+                    b.HasIndex("TenantId", "PropertyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_business_dates_tenant_id_property_id");
+
+                    b.ToTable("business_dates", "billing");
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Billing.Domain.Folio", b =>
                 {
                     b.Property<Guid>("Id")

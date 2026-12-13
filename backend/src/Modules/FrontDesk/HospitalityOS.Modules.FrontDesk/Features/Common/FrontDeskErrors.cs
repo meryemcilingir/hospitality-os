@@ -29,5 +29,11 @@ internal static class FrontDeskErrors
 
     public static readonly Error StaleVersion = Error.Conflict("frontdesk.stale_version", "The stay was changed by someone else; reload it and try again.");
 
+    public static readonly Error NightAuditTooEarly = Error.BusinessRule(
+        "frontdesk.night_audit_too_early",
+        "The business date is ahead of the property's calendar date; audit it when that day has come (F8).");
+
+    public static readonly Error NightAuditNotFound = Error.NotFound("frontdesk.night_audit_not_found", "The night audit does not exist.");
+
     public static readonly Error StayNotFound = Error.NotFound("frontdesk.stay_not_found", "The stay does not exist.");
 }

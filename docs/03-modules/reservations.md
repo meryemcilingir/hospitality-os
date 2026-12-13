@@ -7,7 +7,7 @@ Source of truth for rate plans, daily rates, room-type inventory, reservations, 
 
 All rows are tenant- and property-scoped (`tenant_id`, `property_id`, forced RLS); every feature works on the property selected in the session (403 `tenant.property_context_missing` without one) and needs its settings (422 `reservations.property_not_configured` before PropertySetup has them).
 
-**"Today" of the property.** Reservations cannot read FrontDesk's business date: the sync graph is FrontDesk → Reservations (modules.md §3), never the reverse. Features use the property's **local calendar date** (`IClock` + the property time zone from `IPropertySetupApi`). When FrontDesk introduces the business date (1.8, 1.12) it passes it to the commands that need it (late arrivals before night audit, F1).
+**"Today" of the property.** Reservations cannot call FrontDesk (modules.md §3). Since task 1.12 (owner decisions 2026-12-13): FrontDesk-initiated operations (check-in, walk-in, extension, room move, no-shows, night prices) receive FrontDesk's business date as a parameter; Reservations' own reads and HTTP features (availability, booking, modification, rates, inventory view) use a local copy (`reservations.business_dates`, from `frontdesk.business-date-advanced`) and the property's local calendar date before the first audit.
 
 ## 2. Aggregates and key entities
 
@@ -55,13 +55,13 @@ Rate grid rules: inclusive `[from, to]`, at most 731 days per edit and 366 per r
 - Ids: `ReservationId`, `RatePlanId`.
 - Queries / commands: none yet (FrontDesk needs them from 1.8).
 
-Contract for FrontDesk (`IReservationsApi`, tasks 1.8–1.9; writes only inside ADR-0016 operations, business date always a parameter): `GetLineAsync`, `CheckInAsync`, `CreateWalkInAsync` (shared `ReservationBooking` with `POST /api/reservations`), `ExtendStayAsync` (one-room reservations; returns proposals when the room is taken), `MoveRoomAsync`.
+Contract for FrontDesk (`IReservationsApi`, tasks 1.8–1.12: also `MarkNoShowsAsync(businessDate)` — the night audit's public orchestrated command (F9, F10) — and `GetNightPricesAsync`; writes only inside ADR-0016 operations, business date always a parameter): `GetLineAsync`, `CheckInAsync`, `CreateWalkInAsync` (shared `ReservationBooking` with `POST /api/reservations`), `ExtendStayAsync` (one-room reservations; returns proposals when the room is taken), `MoveRoomAsync`.
 
 Sync dependencies: `PropertySetup.Contracts` (`IPropertySetupApi`: settings, room types, rooms).
 
 ## 5. Events
 - Published: `reservations.room-assigned` (task 1.7). `reservations.reservation-created` (task 1.5; no personal data — `vip` is a flag, `guestId` null). `reservations.inventory-conflict-detected` (reason `PhysicalCountReduced`) when a recount leaves `sold + blocked` above the sellable count; `affectedReservationIds` is filled from task 1.5 on. `reservations.rates-changed` is v0.4.
-- Consumed (inbox `reservations.inbox_messages`): `property.room-type-changed`, `property.room-changed`, `property.settings-changed` → **InventorySync** of the event's property; `frontdesk.stay-checked-out` (task 1.11) → the line departs on FrontDesk's business date, its room segment ends there, the reservation is `CheckedOut` once every line has, and an early departure releases the remaining nights (F7).
+- Consumed (inbox `reservations.inbox_messages`): `property.room-type-changed`, `property.room-changed`, `property.settings-changed` → **InventorySync** of the event's property; `frontdesk.business-date-advanced` (task 1.12) → local business date copy (only forward); `frontdesk.stay-checked-out` (task 1.11) → the line departs on FrontDesk's business date, its room segment ends there, the reservation is `CheckedOut` once every line has, and an early departure releases the remaining nights (F7).
 
 ### Inventory sync and daily job (task 1.3)
 `InventorySync.SyncAsync(property)` is set-based and idempotent: (1) inserts the missing rows of `[today, today + 729]` for every room type with its active room count (`ON CONFLICT DO NOTHING`); (2) sets `physical_count` from today on where it differs (`UPDATE … RETURNING` whether R1 now fails); (3) deletes future rows of deleted room types holding nothing; (4) publishes one conflict event per room type whose recount broke R1 — reality wins (M1 analogy), nothing is reassigned or cancelled. Past nights are never touched. A property without settings has no "today" and is skipped; configuring it (`property.settings-changed`) creates its inventory.

@@ -15,6 +15,8 @@ internal sealed class BillingDbContext(DbContextOptions<BillingDbContext> option
 
     public DbSet<FolioEntry> Entries => Set<FolioEntry>();
 
+    public DbSet<BillingBusinessDate> BusinessDates => Set<BillingBusinessDate>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -23,5 +25,13 @@ internal sealed class BillingDbContext(DbContextOptions<BillingDbContext> option
         // T1, application layer: a caller only ever sees its own tenant. RLS repeats this in the database (T2).
         modelBuilder.Entity<Folio>().HasQueryFilter(folio => folio.TenantId == CurrentTenantId);
         modelBuilder.Entity<FolioEntry>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BillingBusinessDate>().HasQueryFilter(copy => copy.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BillingBusinessDate>(builder =>
+        {
+            builder.ToTable("business_dates");
+            builder.HasKey(copy => copy.PropertyId);
+            builder.Property(copy => copy.PropertyId).ValueGeneratedNever();
+            builder.HasIndex(copy => new { copy.TenantId, copy.PropertyId }).IsUnique();
+        });
     }
 }

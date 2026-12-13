@@ -1,6 +1,6 @@
 # Billing Module
 
-Status: In progress (tasks 1.10–1.11 done) · Schema: `billing` · Owner docs: `modules.md` row #6 · First release: v0.1
+Status: In progress (tasks 1.10–1.12 done) · Schema: `billing` · Owner docs: `modules.md` row #6 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for folios, append-only folio entries, recorded payments and (later) invoice requests. It does **not**
@@ -25,7 +25,7 @@ folio at check-out inside the atomic stay operation (ADR-0016).
 `folio.reverse-above-limit` (FDM, GM), checked in the handler (resource-based); otherwise 403 `billing.reversal_above_limit`.
 The approval flow (pending reversal approved by FDM/GM) is planned for v1.0 (roadmap 6.2).
 
-Business date of manual postings: the property's local date until the night audit publishes the business date (task 1.12).
+Business date of manual postings: Billing's local copy of FrontDesk's business date (`billing.business_dates`, from `business-date-advanced`), the property's local date before the first audit.
 
 ## 4. Contracts exposed (`Billing.Contracts`)
 - `IBillingApi.CloseFolioForCheckOutAsync(property, stay)` (task 1.11): the Billing part of the atomic check-out (ADR-0016) — balance must be 0 (`billing.balance_not_zero`), the folio closes and `billing.folio-closed` is published; a folio that was not opened yet is opened empty and closed. Runs in FrontDesk's unit of work.
@@ -36,7 +36,7 @@ Sync dependencies: `PropertySetup.Contracts` (currency, reversal limit). Consume
 
 ## 5. Events
 - Published (outbox `billing.outbox_messages`): `billing.folio-opened`, `billing.charge-posted`, `billing.payment-recorded`, `billing.entry-reversed` (with `aboveLimit`), `billing.folio-closed` (check-out, 1.11).
-- Consumed (inbox `billing.inbox_messages`): `frontdesk.stay-checked-in` → open the stay's folio (idempotent; one per stay).
+- Consumed (inbox `billing.inbox_messages`): `frontdesk.stay-checked-in` → open the stay's folio (idempotent; one per stay); `frontdesk.room-charge-due` (task 1.12) → room charge with source `RoomCharge` / `stayId:businessDate` and the event's business date — skipped when already posted, the unique source index refuses a concurrent duplicate (B3); `frontdesk.business-date-advanced` → local business date for manual postings.
 
 ## 6. Realtime
 None yet (guest bill live update with the guest hub, v0.2).

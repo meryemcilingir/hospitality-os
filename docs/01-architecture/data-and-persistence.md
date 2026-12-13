@@ -45,7 +45,7 @@
 
 - `IClock` (`UtcNow`, a `DateTimeOffset` with offset zero) provides UTC now; `SystemClock` wraps the BCL `TimeProvider`. Tests and the simulator control it with their own `IClock`.
 - Each property has a `TimeZoneId` (IANA). Conversions use NodaTime-free BCL `TimeZoneInfo` (no extra dependency).
-- **Business date** (`IBusinessDateProvider`) is stored per property in FrontDesk (`BusinessDay`) and changes only when night audit completes (F8). Folio entries, room charges, no-shows and KPIs use business date, not calendar date.
+- **Business date** is stored per property in FrontDesk (`frontdesk.business_days`) and changes only when night audit completes (F8). Folio entries, room charges, no-shows and KPIs use business date, not calendar date. **Current state (task 1.12, owner decisions 2026-12-13):** the first business date is the property's local calendar date; FrontDesk passes it as a parameter to every Reservations/Billing operation it starts (check-in, walk-in, extension, room move, check-out, no-shows, room charges); Reservations and Billing keep a local copy from `frontdesk.business-date-advanced` only for their own reads and HTTP features (availability, booking, manual postings) and fall back to the calendar date before the first audit. A business date ahead of the calendar date cannot be audited.
 - Check-in/out "times" are property policies (e.g. check-in 14:00, check-out 12:00) in property local time.
 
 ## 4. Concurrency — never double-sell

@@ -113,4 +113,33 @@ public static class ReservationSeed
         await transaction.CommitAsync(cancellationToken);
         return (folioId, entryId);
     }
+
+    /// <summary>A completed night audit run with its five steps (raw SQL as <c>hos_app</c>), for tests needing another tenant's run.</summary>
+    public static async Task<Guid> SeedNightAuditAsync(this PostgresFixture database, SeededHotel hotel, DateOnly businessDate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(hotel);
+        var runId = Guid.CreateVersion7();
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await HotelSeed.ExecuteAsync(connection, transaction, "SELECT set_config('app.tenant_id', @tenant_id::text, true)", cancellationToken, ("tenant_id", hotel.Tenant.TenantId.Value));
+        await HotelSeed.ExecuteAsync(
+            connection,
+            transaction,
+            """
+            INSERT INTO frontdesk.night_audit_runs (id, tenant_id, property_id, business_date, status, started_by, started_at, completed_at, last_error)
+            VALUES (@run, @tenant_id, @property_id, @date, 'Completed', NULL, now(), now(), NULL);
+            INSERT INTO frontdesk.night_audit_steps (tenant_id, run_id, number, name, status, result, completed_at)
+            SELECT @tenant_id, @run, n, name, 'Completed', 'seeded', now()
+            FROM (VALUES (1, 'LockBusinessDay'), (2, 'MarkNoShows'), (3, 'PostRoomCharges'), (4, 'SnapshotDailyFigures'), (5, 'AdvanceBusinessDate')) AS steps(n, name);
+            """,
+            cancellationToken,
+            ("run", runId),
+            ("tenant_id", hotel.Tenant.TenantId.Value),
+            ("property_id", hotel.Tenant.PropertyId.Value),
+            ("date", businessDate));
+        await transaction.CommitAsync(cancellationToken);
+        return runId;
+    }
 }

@@ -43,6 +43,12 @@ internal sealed class Folios(BillingDbContext db, ITenantContext tenant, IProper
     /// <summary>The business date for manual postings: the local copy of FrontDesk's date (task 1.12), else the property's local date.</summary>
     public async Task<DateOnly> BusinessDateAsync(PropertyId propertyId, CancellationToken cancellationToken)
     {
+        var copy = await db.BusinessDates.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.PropertyId == propertyId, cancellationToken);
+        if (copy is not null)
+        {
+            return copy.Date;
+        }
+
         var settings = await setup.GetSettingsAsync(propertyId, cancellationToken);
         return settings?.LocalDate(clock.UtcNow) ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
     }

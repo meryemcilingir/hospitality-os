@@ -206,6 +206,16 @@ internal sealed class Reservation
         UpdatedAt = now;
     }
 
+    /// <summary>F9: the guest did not arrive; the penalty (F10) is recorded as due. The caller released inventory and rooms.</summary>
+    public void MarkNoShow(decimal penalty, DateTimeOffset now)
+    {
+        EnsureConfirmed();
+        Status = ReservationStatus.NoShow;
+        CancellationPenalty = penalty;
+        CancelledAt = now;
+        UpdatedAt = now;
+    }
+
     public ReservationLine? Line(Guid lineId) => _lines.SingleOrDefault(line => line.Id == lineId);
 
     private void EnsureConfirmed()

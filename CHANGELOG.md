@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Minimal night audit (task 1.12): `POST /api/night-audits` (+ `resume`, `GET`), five persisted steps each in its own transaction — lock the business day, mark no-shows with the snapshot penalty (F10), emit room charges (posted once by Billing, B3), snapshot daily figures, advance the business date (F8); events `frontdesk.room-charge-due`, `business-date-advanced`, `night-audit-completed`, `reservations.reservation-no-show`; local business date copies in Reservations and Billing.
+
+### Fixed
+- PostgreSQL errors wrapped by Npgsql's execution strategy (e.g. a deadlock between conflicting room assignments) are recognised: a lost race answers 409 instead of 500.
+
+### Added
 - Check-out (task 1.11): `POST /api/stays/{id}/check-out` (idempotent) closing the folio with balance 0 atomically (ADR-0016, `IBillingApi`); `frontdesk.stay-checked-out`; Reservations checks the line out and releases the remaining nights of an early departure (F7).
 
 ### Added

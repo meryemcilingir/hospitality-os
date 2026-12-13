@@ -91,6 +91,12 @@ export type { CheckOutGuest$Params as CheckOutGuest$Params } from './fn/stays/ch
 export { checkOutGuest as checkOutGuest } from './fn/stays/check-out-guest';
 export type { GetStay$Params as GetStay$Params } from './fn/stays/get-stay';
 export { getStay as getStay } from './fn/stays/get-stay';
+export type { StartNightAudit$Params as StartNightAudit$Params } from './fn/night-audit/start-night-audit';
+export { startNightAudit as startNightAudit } from './fn/night-audit/start-night-audit';
+export type { ResumeNightAudit$Params as ResumeNightAudit$Params } from './fn/night-audit/resume-night-audit';
+export { resumeNightAudit as resumeNightAudit } from './fn/night-audit/resume-night-audit';
+export type { GetNightAudit$Params as GetNightAudit$Params } from './fn/night-audit/get-night-audit';
+export { getNightAudit as getNightAudit } from './fn/night-audit/get-night-audit';
 export type { GetFolio$Params as GetFolio$Params } from './fn/folios/get-folio';
 export { getFolio as getFolio } from './fn/folios/get-folio';
 export type { FindFolioByStay$Params as FindFolioByStay$Params } from './fn/folios/find-folio-by-stay';
