@@ -9,6 +9,7 @@ import { ReservationStatus } from '../models/reservation-status';
 export interface ReservationResponse {
   arrival: string;
   booker: BookerDto;
+  cancellationPenalty: (null | MoneyDto);
   confirmationNumber: string;
   createdAt: string;
   departure: string;
@@ -18,4 +19,5 @@ export interface ReservationResponse {
   source: ReservationSource;
   status: ReservationStatus;
   total: MoneyDto;
+  version: number;
 }

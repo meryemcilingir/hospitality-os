@@ -59,6 +59,16 @@ internal static class ReservationsErrors
 
     public static readonly Error ReservationNotFound = Error.NotFound("reservations.not_found", "The reservation does not exist.");
 
+    public static readonly Error StaleVersion = Error.Conflict(
+        "reservations.stale_version",
+        "The reservation was changed by someone else; reload it and try again.");
+
+    public static readonly Error NotConfirmed = Error.BusinessRule(
+        "reservations.not_confirmed",
+        "Only a confirmed reservation can be modified or cancelled.");
+
+    public static readonly Error LineNotFound = Error.NotFound("reservations.line_not_found", "The reservation line does not exist.");
+
     public static readonly Error CurrencyMismatch = Error.BusinessRule(
         "reservations.currency_mismatch",
         "Amounts must be in the property currency (B4).");

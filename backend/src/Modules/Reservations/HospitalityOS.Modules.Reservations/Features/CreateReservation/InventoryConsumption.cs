@@ -11,7 +11,7 @@ namespace HospitalityOS.Modules.Reservations.Features.CreateReservation;
 
 /// <summary>
 /// Rule R1 (data-and-persistence.md §4.1): consumes rooms per (room type, night) inside the command's transaction with
-/// optimistic concurrency on <c>xmin</c>. A concurrent writer makes <c>SaveChanges</c> fail with a concurrency
+/// optimistic concurrency on <c>xmin</c>, and releases rooms (R4, R5, F7) the same way. A concurrent writer makes <c>SaveChanges</c> fail with a concurrency
 /// exception; the attempt is rolled back to a savepoint (its row locks released), the rows are re-read and checked
 /// again — up to <see cref="MaxRetries"/> retries with small jitter — then <c>reservations.no_availability</c>.
 /// </summary>
@@ -26,9 +26,22 @@ internal sealed partial class InventoryConsumption(ReservationsDbContext db, ILo
 
     private const string Savepoint = "r1_inventory";
 
-    public async Task<Result> ConsumeAsync(PropertyId propertyId, IReadOnlyDictionary<(RoomTypeId RoomType, DateOnly Night), int> demand, CancellationToken cancellationToken)
+    public Task<Result> ConsumeAsync(PropertyId propertyId, IReadOnlyDictionary<(RoomTypeId RoomType, DateOnly Night), int> demand, CancellationToken cancellationToken) =>
+        ApplyAsync(propertyId, demand, cancellationToken);
+
+    /// <summary>
+    /// Applies a change per (room type, night): positive values consume (checked against R1), negative values release
+    /// (R4, R5, F7). All or nothing: one failed night writes nothing (R5 "the original remains unchanged").
+    /// </summary>
+    public async Task<Result> ApplyAsync(PropertyId propertyId, IReadOnlyDictionary<(RoomTypeId RoomType, DateOnly Night), int> delta, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(demand);
+        ArgumentNullException.ThrowIfNull(delta);
+        var demand = delta.Where(pair => pair.Value != 0).ToDictionary(pair => pair.Key, pair => pair.Value);
+        if (demand.Count == 0)
+        {
+            return Result.Success();
+        }
+
         var transaction = db.Database.CurrentTransaction ?? throw new InvalidOperationException("Inventory is consumed inside a unit of work.");
         var types = demand.Keys.Select(key => key.RoomType).Distinct().ToList();
         var first = demand.Keys.Min(key => key.Night);
@@ -44,7 +57,15 @@ internal sealed partial class InventoryConsumption(ReservationsDbContext db, ILo
 
             foreach (var ((roomType, night), rooms) in demand)
             {
-                if (!byKey.TryGetValue((roomType, night), out var row) || !row.CanSell(rooms))
+                byKey.TryGetValue((roomType, night), out var row);
+                if (rooms < 0)
+                {
+                    // A released night without an inventory row (outside the horizon) has nothing to give back.
+                    row?.Release(-rooms);
+                    continue;
+                }
+
+                if (row is null || !row.CanSell(rooms))
                 {
                     Detach(rows);
                     await transaction.RollbackToSavepointAsync(Savepoint, cancellationToken);

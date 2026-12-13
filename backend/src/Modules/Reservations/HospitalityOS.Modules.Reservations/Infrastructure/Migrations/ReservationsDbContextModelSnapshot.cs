@@ -292,6 +292,14 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("booker_guest_id");
 
+                    b.Property<decimal?>("CancellationPenalty")
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("cancellation_penalty");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
                     b.Property<string>("ConfirmationNumber")
                         .IsRequired()
                         .HasMaxLength(8)
@@ -345,6 +353,10 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Booker", "HospitalityOS.Modules.Reservations.Domain.Reservations.Reservation.Booker#Booker", b1 =>
                         {

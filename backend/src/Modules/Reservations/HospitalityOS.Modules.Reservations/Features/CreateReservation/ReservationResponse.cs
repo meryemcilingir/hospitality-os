@@ -4,6 +4,7 @@ using HospitalityOS.Modules.Reservations.Domain.Reservations;
 
 namespace HospitalityOS.Modules.Reservations.Features.CreateReservation;
 
+/// <remarks><c>version</c> is the row version (<c>xmin</c>): send it back to modify (409 when stale).</remarks>
 internal sealed record ReservationResponse(
     Guid Id,
     string ConfirmationNumber,
@@ -14,7 +15,9 @@ internal sealed record ReservationResponse(
     BookerDto Booker,
     string? Notes,
     MoneyDto Total,
+    MoneyDto? CancellationPenalty,
     DateTimeOffset CreatedAt,
+    uint Version,
     IReadOnlyList<ReservationLineResponse> Lines)
 {
     public static ReservationResponse From(Reservation reservation, IReadOnlyDictionary<Guid, string> roomTypeCodes)
@@ -36,7 +39,9 @@ internal sealed record ReservationResponse(
                 reservation.Booker.VipLevel),
             reservation.Notes,
             MoneyDto.From(reservation.Total),
+            reservation.CancellationPenalty is { } penalty ? MoneyDto.From(BuildingBlocks.Domain.Money.Of(penalty, reservation.Currency)) : null,
             reservation.CreatedAt,
+            reservation.RowVersion,
             [
                 .. reservation.Lines.Select(line => new ReservationLineResponse(
                     line.Id,

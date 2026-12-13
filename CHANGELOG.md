@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Modify and cancel reservations (task 1.6): `PUT /api/reservations/{id}` (row version, net release-and-reconsume R5, pricing rule R10), `POST /api/reservations/{id}/cancellation` (R4 penalty from the snapshot policy, recorded as due); events `reservations.reservation-modified` and `reservations.reservation-cancelled`; rule R10 in business-rules.md.
+
 ### Changed
 - Template hotel aligned with the design brief: STD ×16, SUP ×10, DLX ×10, FAM ×4, STE ×2 (204 Deluxe at EUR 142 per night, 207 Superior); flat BAR prices; the seed upserts structure, prices and inventory so older local databases converge.
 - `main` is protected: pull request required, CI checks Backend, Frontend and Staff E2E must pass, admins included, linear history, no force pushes.

@@ -23,6 +23,7 @@ Single source of truth for behaviour. Other docs and test names reference these 
 - **R3** Nightly prices and the cancellation policy are snapshotted at booking; later rate/policy changes never alter existing reservations.
 - **R4** Cancellation releases inventory for all remaining nights in the same transaction; the penalty is computed from the snapshot policy and posted only if a folio exists or recorded as due otherwise.
 - **R5** Modification (dates, room type, occupancy) is an atomic release-and-reconsume; if the new request cannot be satisfied, the original reservation remains unchanged.
+- **R10** Pricing a modification (owner, 2026-12-13): nights that remain on a line with the same room type and rate plan keep their snapshot price (R3); new nights are priced at the current rates; a changed room type or rate plan re-prices the whole line, and a changed rate plan also renews the line's cancellation-policy snapshot.
 - **R6** Two active room assignments never overlap for the same room (DB `EXCLUDE` constraint is the final guard).
 - **R7** A room can be assigned only if its type matches the line's room type, unless an upgrade/downgrade is explicitly recorded (inventory stays counted on the booked type).
 - **R8** Overbooking beyond `OverbookingLimit` requires `inventory.overbook` and is audited.

@@ -58,6 +58,14 @@ internal sealed class Reservation
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Last change; every change writes the reservation row, so its <c>xmin</c> guards the lines too.</summary>
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public DateTimeOffset? CancelledAt { get; private set; }
+
+    /// <summary>R4: the penalty computed from the snapshot policies at cancellation (0 inside the free period), recorded as due.</summary>
+    public decimal? CancellationPenalty { get; private set; }
+
     public UserId? CreatedBy { get; private set; }
 
     /// <summary>PostgreSQL <c>xmin</c>: concurrent edits (1.6) answer 409.</summary>
@@ -102,6 +110,7 @@ internal sealed class Reservation
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
             Currency = Money.Zero(currency).Currency,
             CreatedAt = now,
+            UpdatedAt = now,
             CreatedBy = createdBy,
         };
         reservation._lines.AddRange(lines(reservation.Id));
@@ -111,6 +120,58 @@ internal sealed class Reservation
         }
 
         return reservation;
+    }
+
+    /// <summary>
+    /// R5: new dates and lines. The caller has already released and re-consumed the inventory in the same transaction;
+    /// a failure there leaves the reservation unchanged (the transaction rolls back).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The reservation is not <see cref="ReservationStatus.Confirmed"/>.</exception>
+    public void Modify(DateOnly arrival, DateOnly departure, IReadOnlyCollection<ReservationLine> removed, IEnumerable<ReservationLine> added, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(removed);
+        ArgumentNullException.ThrowIfNull(added);
+        EnsureConfirmed();
+        if (departure <= arrival)
+        {
+            throw new ArgumentException("Departure must be after arrival (R2).", nameof(departure));
+        }
+
+        Arrival = arrival;
+        Departure = departure;
+        _lines.RemoveAll(removed.Contains);
+        _lines.AddRange(added);
+        if (_lines.Count == 0 || _lines.Any(line => line.Nights.Count != departure.DayNumber - arrival.DayNumber))
+        {
+            throw new InvalidOperationException("Every line prices every night of the stay (R2, R3).");
+        }
+
+        UpdatedAt = now;
+    }
+
+    /// <summary>R4: cancelled with the penalty due (0 inside the free period). The caller released the inventory.</summary>
+    public void Cancel(decimal penalty, DateTimeOffset now)
+    {
+        EnsureConfirmed();
+        if (penalty < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(penalty), "A penalty is not negative.");
+        }
+
+        Status = ReservationStatus.Cancelled;
+        CancelledAt = now;
+        CancellationPenalty = penalty;
+        UpdatedAt = now;
+    }
+
+    public ReservationLine? Line(Guid lineId) => _lines.SingleOrDefault(line => line.Id == lineId);
+
+    private void EnsureConfirmed()
+    {
+        if (Status != ReservationStatus.Confirmed)
+        {
+            throw new InvalidOperationException($"Only confirmed reservations can change; this one is {Status}.");
+        }
     }
 
     private static string NewConfirmationNumber() =>

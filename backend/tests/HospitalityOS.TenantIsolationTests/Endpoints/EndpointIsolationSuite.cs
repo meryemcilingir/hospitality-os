@@ -257,14 +257,16 @@ internal static class EndpointIsolationSuite
             return (false, false);
         }
 
-        if (type == typeof(int) || type == typeof(long) || type == typeof(decimal) || type == typeof(double))
+        if (type == typeof(int) || type == typeof(long) || type == typeof(uint) || type == typeof(decimal) || type == typeof(double))
         {
             return (1, false);
         }
 
         if (type == typeof(DateOnly))
         {
-            return (DateOnly.FromDateTime(DateTime.UtcNow).ToString("O", CultureInfo.InvariantCulture), false);
+            // End dates after start dates (departure > arrival), so date-range validation lets the request through.
+            var days = name.EndsWith("Departure", StringComparison.Ordinal) || name.EndsWith("To", StringComparison.Ordinal) ? 2 : 1;
+            return (DateOnly.FromDateTime(DateTime.UtcNow).AddDays(days).ToString("O", CultureInfo.InvariantCulture), false);
         }
 
         if (type == typeof(TimeOnly))

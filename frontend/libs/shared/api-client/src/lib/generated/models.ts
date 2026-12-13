@@ -22,6 +22,8 @@ export type { HttpValidationProblemDetails } from './models/http-validation-prob
 export type { InventoryNight } from './models/inventory-night';
 export type { Login } from './models/login';
 export type { MealPlan } from './models/meal-plan';
+export type { ModifiedLineInput } from './models/modified-line-input';
+export type { ModifyReservationBody } from './models/modify-reservation-body';
 export type { MoneyDto } from './models/money-dto';
 export type { MyPermissionsResponse } from './models/my-permissions-response';
 export type { NightDto } from './models/night-dto';
