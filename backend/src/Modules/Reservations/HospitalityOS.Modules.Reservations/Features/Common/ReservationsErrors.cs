@@ -37,6 +37,10 @@ internal static class ReservationsErrors
         "reservations.rates_in_the_past",
         "Daily rates can only be set from the property's current date on.");
 
+    public static readonly Error ArrivalInThePast = Error.BusinessRule(
+        "reservations.arrival_in_the_past",
+        "The arrival must not be before the property's current date.");
+
     public static readonly Error CurrencyMismatch = Error.BusinessRule(
         "reservations.currency_mismatch",
         "Amounts must be in the property currency (B4).");

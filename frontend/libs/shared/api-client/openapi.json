@@ -74,6 +74,92 @@
         }
       }
     },
+    "/api/availability": {
+      "get": {
+        "tags": [
+          "Availability"
+        ],
+        "operationId": "SearchAvailability",
+        "parameters": [
+          {
+            "name": "arrival",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "departure",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "adults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "children",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/outbox-messages": {
       "get": {
         "tags": [
@@ -1642,6 +1728,86 @@
   },
   "components": {
     "schemas": {
+      "AvailabilityResponse": {
+        "required": [
+          "arrival",
+          "departure",
+          "nights",
+          "adults",
+          "children",
+          "currency",
+          "roomTypes"
+        ],
+        "type": "object",
+        "properties": {
+          "arrival": {
+            "type": "string",
+            "format": "date"
+          },
+          "departure": {
+            "type": "string",
+            "format": "date"
+          },
+          "nights": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "roomTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailableRoomType"
+            }
+          }
+        }
+      },
+      "AvailableRoomType": {
+        "required": [
+          "roomTypeId",
+          "code",
+          "name",
+          "maxOccupancy",
+          "available",
+          "ratePlans"
+        ],
+        "type": "object",
+        "properties": {
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "maxOccupancy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "available": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ratePlans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatePlanOffer"
+            }
+          }
+        }
+      },
       "CancellationPolicyBody": {
         "required": [
           "code",
@@ -2162,6 +2328,22 @@
           }
         }
       },
+      "NightlyAmount": {
+        "required": [
+          "date",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        }
+      },
       "PenaltyType": {
         "enum": [
           "FirstNight",
@@ -2387,6 +2569,45 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "RatePlanOffer": {
+        "required": [
+          "ratePlanId",
+          "code",
+          "name",
+          "mealPlan",
+          "cancellationPolicy",
+          "total",
+          "nightly"
+        ],
+        "type": "object",
+        "properties": {
+          "ratePlanId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mealPlan": {
+            "$ref": "#/components/schemas/MealPlan"
+          },
+          "cancellationPolicy": {
+            "$ref": "#/components/schemas/CancellationPolicyResponse"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "nightly": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightlyAmount"
+            }
           }
         }
       },
@@ -2903,6 +3124,9 @@
   "tags": [
     {
       "name": "Inventory"
+    },
+    {
+      "name": "Availability"
     },
     {
       "name": "Outbox"
