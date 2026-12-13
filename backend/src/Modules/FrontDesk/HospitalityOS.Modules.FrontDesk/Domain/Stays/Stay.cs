@@ -93,4 +93,31 @@ internal sealed class Stay
             Vip = vip,
         };
     }
+
+    /// <summary>F4: the stay now ends later.</summary>
+    public void ExtendTo(DateOnly departure)
+    {
+        EnsureInHouse();
+        if (departure <= ExpectedDeparture)
+        {
+            throw new ArgumentException("An extension ends later.", nameof(departure));
+        }
+
+        ExpectedDeparture = departure;
+    }
+
+    /// <summary>F5: the guest now sleeps in <paramref name="roomId"/>.</summary>
+    public void MoveTo(RoomId roomId)
+    {
+        EnsureInHouse();
+        CurrentRoomId = roomId;
+    }
+
+    private void EnsureInHouse()
+    {
+        if (Status != StayStatus.InHouse)
+        {
+            throw new InvalidOperationException("The stay is not in house.");
+        }
+    }
 }

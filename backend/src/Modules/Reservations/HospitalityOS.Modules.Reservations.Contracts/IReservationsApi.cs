@@ -20,7 +20,47 @@ public interface IReservationsApi
     /// <c>not_confirmed</c>, <c>arrival_not_today</c>, <c>no_room_assigned</c>.
     /// </summary>
     Task<Result<CheckInInfo>> CheckInAsync(ReservationId reservationId, Guid lineId, DateOnly businessDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// ADR-0016 <c>WalkIn</c>, Reservations part (F3): a reservation arriving on <paramref name="businessDate"/> for the
+    /// room's type (R9 against it), inventory consumed (R1), the room assigned (R6) and the reservation <c>InHouse</c>.
+    /// </summary>
+    Task<Result<WalkInInfo>> CreateWalkInAsync(WalkInRequest request, DateOnly businessDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// ADR-0016 <c>ExtendStay</c>, Reservations part (F4): consumes the inventory of the added nights (R1), prices them
+    /// at the line's plan, and extends the room's segment (R6). When the room is taken for the added nights nothing
+    /// changes and the outcome lists free rooms of the type to move to.
+    /// </summary>
+    Task<Result<ExtensionOutcome>> ExtendStayAsync(ReservationId reservationId, Guid lineId, DateOnly newDeparture, DateOnly businessDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// ADR-0016 <c>MoveRoom</c>, Reservations part (F5): ends the line's current segment on <paramref name="businessDate"/>
+    /// and starts one on <paramref name="roomId"/> until departure (R6; R7 unless <paramref name="allowTypeChange"/>).
+    /// </summary>
+    Task<Result<RoomMoveInfo>> MoveRoomAsync(ReservationId reservationId, Guid lineId, RoomId roomId, bool allowTypeChange, DateOnly businessDate, CancellationToken cancellationToken);
 }
+
+/// <summary>A walk-in (F3): the room, the departure, the plan and party, and the booker (personal data).</summary>
+public sealed record WalkInRequest(
+    RoomId RoomId,
+    DateOnly Departure,
+    RatePlanId RatePlanId,
+    int Adults,
+    int Children,
+    string FirstName,
+    string LastName,
+    string? Email,
+    string? Phone,
+    string Language,
+    int VipLevel);
+
+public sealed record WalkInInfo(ReservationId ReservationId, Guid LineId, RoomId RoomId, DateOnly Departure, bool Vip);
+
+/// <summary>Extended (with the new departure), or not — then <c>ProposedRooms</c> are free rooms of the type for the whole new stay (F4).</summary>
+public sealed record ExtensionOutcome(bool Extended, DateOnly Departure, IReadOnlyList<RoomId> ProposedRooms);
+
+public sealed record RoomMoveInfo(RoomId FromRoomId, RoomId ToRoomId, bool IsTypeChange);
 
 /// <summary>A reservation line as FrontDesk sees it; <c>RoomId</c> is the room assigned for the arrival night, if any.</summary>
 public sealed record ReservationLineInfo(

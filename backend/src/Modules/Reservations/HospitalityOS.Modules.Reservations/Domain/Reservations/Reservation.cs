@@ -176,6 +176,23 @@ internal sealed class Reservation
         UpdatedAt = now;
     }
 
+    /// <summary>F4: an in-house, one-room reservation now ends on <paramref name="departure"/>; the line has priced the added nights.</summary>
+    public void Extend(DateOnly departure, DateTimeOffset now)
+    {
+        if (Status != ReservationStatus.InHouse || departure <= Departure)
+        {
+            throw new InvalidOperationException("Only an in-house reservation is extended, and only to a later departure.");
+        }
+
+        Departure = departure;
+        if (_lines.Any(line => line.Nights.Count != departure.DayNumber - Arrival.DayNumber))
+        {
+            throw new InvalidOperationException("Every line prices every night of the stay (R2, R3).");
+        }
+
+        UpdatedAt = now;
+    }
+
     public ReservationLine? Line(Guid lineId) => _lines.SingleOrDefault(line => line.Id == lineId);
 
     private void EnsureConfirmed()

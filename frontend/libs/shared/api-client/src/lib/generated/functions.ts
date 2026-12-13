@@ -81,5 +81,11 @@ export type { SuggestRooms$Params as SuggestRooms$Params } from './fn/reservatio
 export { suggestRooms as suggestRooms } from './fn/reservations/suggest-rooms';
 export type { CheckInGuest$Params as CheckInGuest$Params } from './fn/stays/check-in-guest';
 export { checkInGuest as checkInGuest } from './fn/stays/check-in-guest';
+export type { WalkInGuest$Params as WalkInGuest$Params } from './fn/stays/walk-in-guest';
+export { walkInGuest as walkInGuest } from './fn/stays/walk-in-guest';
+export type { ExtendStay$Params as ExtendStay$Params } from './fn/stays/extend-stay';
+export { extendStay as extendStay } from './fn/stays/extend-stay';
+export type { MoveRoom$Params as MoveRoom$Params } from './fn/stays/move-room';
+export { moveRoom as moveRoom } from './fn/stays/move-room';
 export type { GetStay$Params as GetStay$Params } from './fn/stays/get-stay';
 export { getStay as getStay } from './fn/stays/get-stay';

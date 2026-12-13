@@ -55,7 +55,9 @@ Rate grid rules: inclusive `[from, to]`, at most 731 days per edit and 366 per r
 - Ids: `ReservationId`, `RatePlanId`.
 - Queries / commands: none yet (FrontDesk needs them from 1.8).
 
-Sync dependencies: `PropertySetup.Contracts` (`IPropertySetupApi`: settings, room types).
+Contract for FrontDesk (`IReservationsApi`, tasks 1.8–1.9; writes only inside ADR-0016 operations, business date always a parameter): `GetLineAsync`, `CheckInAsync`, `CreateWalkInAsync` (shared `ReservationBooking` with `POST /api/reservations`), `ExtendStayAsync` (one-room reservations; returns proposals when the room is taken), `MoveRoomAsync`.
+
+Sync dependencies: `PropertySetup.Contracts` (`IPropertySetupApi`: settings, room types, rooms).
 
 ## 5. Events
 - Published: `reservations.room-assigned` (task 1.7). `reservations.reservation-created` (task 1.5; no personal data — `vip` is a flag, `guestId` null). `reservations.inventory-conflict-detected` (reason `PhysicalCountReduced`) when a recount leaves `sold + blocked` above the sellable count; `affectedReservationIds` is filled from task 1.5 on. `reservations.rates-changed` is v0.4.

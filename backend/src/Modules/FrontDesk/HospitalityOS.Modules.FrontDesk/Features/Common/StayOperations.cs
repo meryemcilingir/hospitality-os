@@ -56,6 +56,46 @@ internal sealed class StayOperations(
         return room.NeedsCleaningOverride && string.IsNullOrWhiteSpace(overrideReason) ? FrontDeskErrors.RoomNotReady : room;
     }
 
+    /// <summary>The in-house stay of the selected property, tracked (404 / 422).</summary>
+    public async Task<Result<Stay>> InHouseStayAsync(Guid stayId, CancellationToken cancellationToken)
+    {
+        var stay = await db.Stays.SingleOrDefaultAsync(candidate => candidate.Id == stayId && candidate.PropertyId == tenant.PropertyId, cancellationToken);
+        if (stay is null)
+        {
+            return FrontDeskErrors.StayNotFound;
+        }
+
+        return stay.IsInHouse ? stay : FrontDeskErrors.StayNotInHouse;
+    }
+
+    /// <summary>F5: the old room becomes vacant, the new one occupied by the stay (occupancy dimension). Not saved.</summary>
+    public async Task<Result> MoveOccupancyAsync(Stay stay, RoomId from, RoomId to, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stay);
+        var now = clock.UtcNow;
+        var target = await db.Occupancy.SingleOrDefaultAsync(candidate => candidate.RoomId == to, cancellationToken);
+        if (target is { State: OccupancyState.Occupied })
+        {
+            return FrontDeskErrors.RoomOccupied;
+        }
+
+        var source = await db.Occupancy.SingleOrDefaultAsync(candidate => candidate.RoomId == from, cancellationToken);
+        source?.Vacate(now);
+
+        // Saved before the new room is occupied: the unique index on the stay allows one occupied room per stay.
+        await db.SaveChangesAsync(cancellationToken);
+        if (target is null)
+        {
+            target = RoomOccupancy.Vacant(tenant.RequireTenantId(), tenant.PropertyId!.Value, to, now);
+            db.Occupancy.Add(target);
+        }
+
+        target.Occupy(stay.Id, now);
+        await publisher.PublishAsync(new RoomOccupancyChanged(from.Value, RoomOccupancyChanged.Vacant, null), cancellationToken);
+        await publisher.PublishAsync(new RoomOccupancyChanged(to.Value, RoomOccupancyChanged.Occupied, stay.Id), cancellationToken);
+        return Result.Success();
+    }
+
     /// <summary>Creates the in-house stay, occupies the room, records an F1 override and publishes the events. Not saved.</summary>
     public async Task<Result<Stay>> StartStayAsync(
         ReservationId reservationId,

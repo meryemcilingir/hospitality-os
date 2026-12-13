@@ -38,6 +38,7 @@ public static class ReservationsModule
         services.AddScoped<IReservationsApi, Api.ReservationsApi>();
         services.AddScoped<InventorySync>();
         services.AddScoped<InventoryConsumption>();
+        services.AddScoped<ReservationBooking>();
         services.AddScoped<RoomAssignments>();
         return services
             .AddModuleDbContext<ReservationsDbContext>(ReservationsDbContext.Schema)

@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Walk-in, extension, room move (task 1.9): `POST /api/stays/walk-in` (idempotent), `POST /api/stays/{id}/extension` (proposes rooms when the current one is taken), `POST /api/stays/{id}/room-move`; atomic with Reservations (ADR-0016) and tested for rollback from both sides; events `frontdesk.stay-extended`, `frontdesk.stay-room-moved`; shared `ReservationBooking`.
+
+### Added
 - FrontDesk module and check-in (task 1.8): `POST /api/stays` (idempotent, `stays.check-in`), `GET /api/stays/{id}`, `GET /api/business-day`; business day per property, stays, occupancy dimension, audited dirty-room override (F1), room readiness port for M4/F1 (phase 2 connects Housekeeping/Maintenance); events `frontdesk.stay-checked-in`, `frontdesk.room-occupancy-changed`; `IReservationsApi` (Reservations part of check-in).
 - ADR-0016: stay lifecycle operations are atomic (supersedes ADR-0004); test helpers for fault injection (per-tenant triggers).
 

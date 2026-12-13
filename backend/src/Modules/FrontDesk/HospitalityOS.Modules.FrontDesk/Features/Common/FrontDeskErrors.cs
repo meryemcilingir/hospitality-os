@@ -25,5 +25,9 @@ internal static class FrontDeskErrors
 
     public static readonly Error AlreadyCheckedIn = Error.Conflict("frontdesk.already_checked_in", "This reservation line is already checked in.");
 
+    public static readonly Error StayNotInHouse = Error.BusinessRule("frontdesk.stay_not_in_house", "The stay is not in house.");
+
+    public static readonly Error StaleVersion = Error.Conflict("frontdesk.stale_version", "The stay was changed by someone else; reload it and try again.");
+
     public static readonly Error StayNotFound = Error.NotFound("frontdesk.stay_not_found", "The stay does not exist.");
 }

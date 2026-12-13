@@ -89,6 +89,22 @@ internal static class ReservationsErrors
         "reservations.no_room_assigned",
         "The reservation line has no room assigned for tonight; assign one first (F1).");
 
+    public static readonly Error NotInHouse = Error.BusinessRule("reservations.not_in_house", "The reservation is not in house.");
+
+    public static readonly Error ExtensionNotLater = Error.Validation(
+        "reservations.extension_not_later",
+        "The new departure must be after the current departure.");
+
+    public static readonly Error ExtensionMultiLine = Error.BusinessRule(
+        "reservations.extension_multi_line",
+        "v0.1 extends reservations with one room only; split the reservation first.");
+
+    public static readonly Error NoCurrentRoom = Error.BusinessRule(
+        "reservations.no_current_room",
+        "The line has no room assigned for the business date.");
+
+    public static readonly Error SameRoom = Error.Validation("reservations.same_room", "The stay is already in this room.");
+
     public static readonly Error CurrencyMismatch = Error.BusinessRule(
         "reservations.currency_mismatch",
         "Amounts must be in the property currency (B4).");
