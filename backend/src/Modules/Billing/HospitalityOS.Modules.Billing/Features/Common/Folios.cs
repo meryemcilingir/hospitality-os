@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Messaging;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Tenancy;
@@ -57,6 +58,10 @@ internal sealed class Folios(BillingDbContext db, ITenantContext tenant, IProper
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique)
         {
             return unique.ConstraintName == "ux_folio_entries_reversed_once" ? BillingErrors.AlreadyReversed : BillingErrors.AlreadyPosted;
+        }
+        catch (Exception exception) when (PostgresErrors.Is(exception, PostgresErrorCodes.DeadlockDetected))
+        {
+            return BillingErrors.FolioChanged; // two postings on one folio deadlocked: the loser retries
         }
         catch (DbUpdateConcurrencyException)
         {

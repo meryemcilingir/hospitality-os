@@ -61,7 +61,7 @@ Sync dependencies: `PropertySetup.Contracts` (`IPropertySetupApi`: settings, roo
 
 ## 5. Events
 - Published: `reservations.room-assigned` (task 1.7). `reservations.reservation-created` (task 1.5; no personal data — `vip` is a flag, `guestId` null). `reservations.inventory-conflict-detected` (reason `PhysicalCountReduced`) when a recount leaves `sold + blocked` above the sellable count; `affectedReservationIds` is filled from task 1.5 on. `reservations.rates-changed` is v0.4.
-- Consumed (inbox `reservations.inbox_messages`): `property.room-type-changed`, `property.room-changed`, `property.settings-changed` → **InventorySync** of the event's property.
+- Consumed (inbox `reservations.inbox_messages`): `property.room-type-changed`, `property.room-changed`, `property.settings-changed` → **InventorySync** of the event's property; `frontdesk.stay-checked-out` (task 1.11) → the line departs on FrontDesk's business date, its room segment ends there, the reservation is `CheckedOut` once every line has, and an early departure releases the remaining nights (F7).
 
 ### Inventory sync and daily job (task 1.3)
 `InventorySync.SyncAsync(property)` is set-based and idempotent: (1) inserts the missing rows of `[today, today + 729]` for every room type with its active room count (`ON CONFLICT DO NOTHING`); (2) sets `physical_count` from today on where it differs (`UPDATE … RETURNING` whether R1 now fails); (3) deletes future rows of deleted room types holding nothing; (4) publishes one conflict event per room type whose recount broke R1 — reality wins (M1 analogy), nothing is reassigned or cancelled. Past nights are never touched. A property without settings has no "today" and is skipped; configuring it (`property.settings-changed`) creates its inventory.

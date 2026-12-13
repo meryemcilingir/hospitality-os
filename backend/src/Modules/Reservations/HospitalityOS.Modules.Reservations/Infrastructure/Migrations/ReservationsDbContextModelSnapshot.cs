@@ -496,6 +496,10 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("children");
 
+                    b.Property<DateOnly?>("DepartedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("departed_on");
+
                     b.Property<string>("MealPlan")
                         .IsRequired()
                         .HasMaxLength(32)

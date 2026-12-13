@@ -87,6 +87,8 @@ export type { ExtendStay$Params as ExtendStay$Params } from './fn/stays/extend-s
 export { extendStay as extendStay } from './fn/stays/extend-stay';
 export type { MoveRoom$Params as MoveRoom$Params } from './fn/stays/move-room';
 export { moveRoom as moveRoom } from './fn/stays/move-room';
+export type { CheckOutGuest$Params as CheckOutGuest$Params } from './fn/stays/check-out-guest';
+export { checkOutGuest as checkOutGuest } from './fn/stays/check-out-guest';
 export type { GetStay$Params as GetStay$Params } from './fn/stays/get-stay';
 export { getStay as getStay } from './fn/stays/get-stay';
 export type { GetFolio$Params as GetFolio$Params } from './fn/folios/get-folio';

@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.Modules.PropertySetup.Contracts;
@@ -99,7 +100,7 @@ internal sealed partial class InventoryConsumption(ReservationsDbContext db, ILo
 
     private static bool IsRetryable(Exception exception) =>
         exception is DbUpdateConcurrencyException
-        || (exception is DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.DeadlockDetected } });
+        || PostgresErrors.Is(exception, Npgsql.PostgresErrorCodes.DeadlockDetected); // also when wrapped as a transient failure
 
     private void Detach(IEnumerable<RoomTypeInventory> rows)
     {

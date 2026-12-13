@@ -1,6 +1,6 @@
 # Billing Module
 
-Status: In progress (task 1.10 done) · Schema: `billing` · Owner docs: `modules.md` row #6 · First release: v0.1
+Status: In progress (tasks 1.10–1.11 done) · Schema: `billing` · Owner docs: `modules.md` row #6 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for folios, append-only folio entries, recorded payments and (later) invoice requests. It does **not**
@@ -28,13 +28,14 @@ The approval flow (pending reversal approved by FDM/GM) is planned for v1.0 (roa
 Business date of manual postings: the property's local date until the night audit publishes the business date (task 1.12).
 
 ## 4. Contracts exposed (`Billing.Contracts`)
-- Integration events (below). `IBillingApi` (check-out, ADR-0016) follows in task 1.11.
+- `IBillingApi.CloseFolioForCheckOutAsync(property, stay)` (task 1.11): the Billing part of the atomic check-out (ADR-0016) — balance must be 0 (`billing.balance_not_zero`), the folio closes and `billing.folio-closed` is published; a folio that was not opened yet is opened empty and closed. Runs in FrontDesk's unit of work.
+- Integration events (below).
 
 Sync dependencies: `PropertySetup.Contracts` (currency, reversal limit). Consumes FrontDesk's events through `FrontDesk.Contracts`
 (asynchronous — no synchronous dependency; see modules.md §2).
 
 ## 5. Events
-- Published (outbox `billing.outbox_messages`): `billing.folio-opened`, `billing.charge-posted`, `billing.payment-recorded`, `billing.entry-reversed` (with `aboveLimit`); `billing.folio-closed` with check-out (1.11).
+- Published (outbox `billing.outbox_messages`): `billing.folio-opened`, `billing.charge-posted`, `billing.payment-recorded`, `billing.entry-reversed` (with `aboveLimit`), `billing.folio-closed` (check-out, 1.11).
 - Consumed (inbox `billing.inbox_messages`): `frontdesk.stay-checked-in` → open the stay's folio (idempotent; one per stay).
 
 ## 6. Realtime

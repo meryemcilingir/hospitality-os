@@ -193,6 +193,19 @@ internal sealed class Reservation
         UpdatedAt = now;
     }
 
+    /// <summary>A line's stay checked out; the reservation is checked out once every line has.</summary>
+    public void CheckOutLine(Guid lineId, DateOnly businessDate, DateTimeOffset now)
+    {
+        var line = Line(lineId) ?? throw new ArgumentException("Unknown line.", nameof(lineId));
+        line.Depart(businessDate);
+        if (_lines.All(candidate => candidate.DepartedOn is not null))
+        {
+            Status = ReservationStatus.CheckedOut;
+        }
+
+        UpdatedAt = now;
+    }
+
     public ReservationLine? Line(Guid lineId) => _lines.SingleOrDefault(line => line.Id == lineId);
 
     private void EnsureConfirmed()

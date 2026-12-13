@@ -13,6 +13,8 @@
     <!-- Sync dependencies FrontDesk → Reservations, PropertySetup (modules.md §3); writes only in ADR-0016 operations. -->
     <ProjectReference Include="..\..\Reservations\HospitalityOS.Modules.Reservations.Contracts\HospitalityOS.Modules.Reservations.Contracts.csproj" />
     <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+    <!-- FrontDesk → Billing: only the check-out (ADR-0016). -->
+    <ProjectReference Include="..\..\Billing\HospitalityOS.Modules.Billing.Contracts\HospitalityOS.Modules.Billing.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
