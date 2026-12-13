@@ -5,6 +5,7 @@ import { CancellationPolicySnapshotDto } from '../models/cancellation-policy-sna
 import { MealPlan } from '../models/meal-plan';
 import { MoneyDto } from '../models/money-dto';
 import { NightDto } from '../models/night-dto';
+import { RoomAssignmentDto } from '../models/room-assignment-dto';
 export interface ReservationLineResponse {
   adults: number;
   cancellationPolicy: CancellationPolicySnapshotDto;
@@ -17,5 +18,6 @@ export interface ReservationLineResponse {
   ratePlanName: string;
   roomTypeCode: (string | null);
   roomTypeId: string;
+  rooms: Array<RoomAssignmentDto>;
   total: MoneyDto;
 }

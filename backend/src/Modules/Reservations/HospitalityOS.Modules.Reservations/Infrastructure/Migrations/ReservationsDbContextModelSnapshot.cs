@@ -24,6 +24,77 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Assignments.RoomAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<Guid?>("AssignedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_by");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<bool>("IsTypeChange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_type_change");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("room_id");
+
+                    b.Property<Guid>("RoomTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("room_type_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("To")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_room_assignments");
+
+                    b.HasIndex("TenantId", "LineId")
+                        .HasDatabaseName("ix_room_assignments_tenant_id_line_id");
+
+                    b.HasIndex("TenantId", "PropertyId", "RoomId")
+                        .HasDatabaseName("ix_room_assignments_tenant_id_property_id_room_id");
+
+                    b.ToTable("room_assignments", "reservations", t =>
+                        {
+                            t.HasCheckConstraint("ck_room_assignments_period", "to_date > from_date");
+                        });
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Inventory.RoomTypeInventory", b =>
                 {
                     b.Property<Guid>("TenantId")

@@ -71,3 +71,9 @@ export type { ModifyReservation$Params as ModifyReservation$Params } from './fn/
 export { modifyReservation as modifyReservation } from './fn/reservations/modify-reservation';
 export type { CancelReservation$Params as CancelReservation$Params } from './fn/reservations/cancel-reservation';
 export { cancelReservation as cancelReservation } from './fn/reservations/cancel-reservation';
+export type { AssignRoom$Params as AssignRoom$Params } from './fn/reservations/assign-room';
+export { assignRoom as assignRoom } from './fn/reservations/assign-room';
+export type { UnassignRoom$Params as UnassignRoom$Params } from './fn/reservations/unassign-room';
+export { unassignRoom as unassignRoom } from './fn/reservations/unassign-room';
+export type { SuggestRooms$Params as SuggestRooms$Params } from './fn/reservations/suggest-rooms';
+export { suggestRooms as suggestRooms } from './fn/reservations/suggest-rooms';

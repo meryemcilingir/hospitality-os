@@ -6,9 +6,12 @@ namespace HospitalityOS.IntegrationTests;
 /// A confirmed one-night reservation written with raw SQL as <c>hos_app</c> in a tenant transaction — for tests that need
 /// another tenant's reservation (isolation suite) without going through booking.
 /// </summary>
+/// <summary>A seeded reservation and its single line.</summary>
+public sealed record SeededReservation(Guid Id, Guid LineId);
+
 public static class ReservationSeed
 {
-    public static async Task<Guid> SeedReservationAsync(this PostgresFixture database, SeededHotel hotel, SeededRates rates, DateOnly arrival, CancellationToken cancellationToken)
+    public static async Task<SeededReservation> SeedReservationAsync(this PostgresFixture database, SeededHotel hotel, SeededRates rates, DateOnly arrival, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(hotel);
@@ -45,6 +48,6 @@ public static class ReservationSeed
             ("room_type", hotel.RoomTypes[0].Id),
             ("plan", rates.BasePlanId));
         await transaction.CommitAsync(cancellationToken);
-        return reservationId;
+        return new SeededReservation(reservationId, lineId);
     }
 }

@@ -1,6 +1,6 @@
 # Reservations Module
 
-Status: In progress (tasks 1.2–1.6 done) · Schema: `reservations` · Owner docs: `modules.md` row #4 · First release: v0.1
+Status: In progress (tasks 1.2–1.7 done) · Schema: `reservations` · Owner docs: `modules.md` row #4 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for rate plans, daily rates, room-type inventory, reservations, room assignments, cancellation policies and availability search. It does **not** own the stay lifecycle (FrontDesk) or money postings (Billing).
@@ -19,6 +19,7 @@ All rows are tenant- and property-scoped (`tenant_id`, `property_id`, forced RLS
 | **Reservation** | `[arrival, departure)` with `departure > arrival` (R2, check constraint); status `Confirmed` at creation; source `Direct`/`Phone`/`Ota` (`WalkIn` only through the walk-in command, F3); confirmation number of 8 characters without 0/O/1/I/L, unique per tenant; currency = property currency; **booker snapshot** (first/last name, e-mail?, phone?, language, VIP level 0–3) — personal data; `bookerGuestId` null until the Guests module; `xmin` row version for later edits (1.6). Not `[Audited]` (would copy the booker into the audit log). |
 | **ReservationLine** | One room: room type, rate plan (+ code/name/meal plan as booked), adults ≥ 1, children ≥ 0 (R9 checked at booking), **cancellation policy snapshot** (R3). |
 | **ReservationNight** | Price of each night of a line at booking (R3), `numeric(19,4)` + currency; PK `(tenant_id, line_id, date)`. Night audit (1.12) charges it. |
+| **RoomAssignment** | A room for a line over `[from, to)`; status `Active`/`Ended`/`Cancelled`. **R6**: active segments of a room never overlap — checked first (409 `reservations.room_already_assigned`), guarded by the exclusion constraint `ex_room_assignments_no_overlap` (23P01 → same 409). **R7**: room type = line type unless `isTypeChange` is recorded; the inventory stays on the booked type. Room must be an active room of the property. Segments: a room move ends one and starts another (1.9). |
 | **DailyRate** | Price of one night of a room type for the **base** plan: PK `(tenant_id, rate_plan_id, room_type_id, date)`, `amount numeric(19,4) > 0` + `currency char(3)` = property currency (B4). Derived plans have none: nightly price = base × (1 − p/100), `Money.Multiply` (half away from zero, 4 decimals). Not audited per row (bulk grid). |
 
 ## 3. Features (vertical slices)
@@ -34,6 +35,8 @@ All rows are tenant- and property-scoped (`tenant_id`, `property_id`, forced RLS
 | GetReservation | Query | `GET /api/reservations/{id}` | `reservations.view` | R3 | v0.1 | ☑ |
 | ModifyReservation | Command | `PUT /api/reservations/{id}` `{version, arrival, departure, lines[{lineId?, roomTypeId, ratePlanId, adults, children}]}` | `reservations.modify` | R1, R2, R5, R9, R10 | v0.1 | ☑ |
 | CancelReservation | Command | `POST /api/reservations/{id}/cancellation` | `reservations.cancel` | R4 | v0.1 | ☑ |
+| AssignRoom / UnassignRoom | Commands | `PUT` / `DELETE /api/reservations/{id}/lines/{lineId}/room` `{roomId, allowTypeChange}` | `reservations.assign-room` | R6, R7 | v0.1 | ☑ |
+| SuggestRooms | Query | `GET /api/reservations/{id}/lines/{lineId}/room-suggestions` | `reservations.assign-room` | R6 | v0.1 | ☑ |
 | GetRateGrid | Query | `GET /api/rate-plans/{id}/daily-rates?from&to` (default 14 days from today) | `rates.manage` | — | v0.1 | ☑ |
 
 Availability search (task 1.4): the nights `[arrival, departure)` (R2; departure > arrival, at most 730 nights, arrival not before the property's today → 422 `reservations.arrival_in_the_past`); room types with `maxOccupancy ≥ adults + children` (R9); `available` = minimum over the nights of `physical − ooo + limit − sold − blocked`, never below 0 and 0 when a night has no inventory row (R1); sold-out types stay listed for alternatives (F-4). Per room type every **sellable** plan (active; derived only with an active base) that has a base price for every night, with total, nightly prices and its cancellation policy. Pricing is `StayPricing` — the same code books in 1.5. Three queries: an aggregate over inventory `(tenant, property, date)`, base rates of the range, plans + policies; p95 31 ms on the template hotel (42 rooms, 730 days, in-process HTTP incl. authentication).
@@ -55,7 +58,7 @@ Rate grid rules: inclusive `[from, to]`, at most 731 days per edit and 366 per r
 Sync dependencies: `PropertySetup.Contracts` (`IPropertySetupApi`: settings, room types).
 
 ## 5. Events
-- Published: `reservations.reservation-created` (task 1.5; no personal data — `vip` is a flag, `guestId` null). `reservations.inventory-conflict-detected` (reason `PhysicalCountReduced`) when a recount leaves `sold + blocked` above the sellable count; `affectedReservationIds` is filled from task 1.5 on. `reservations.rates-changed` is v0.4.
+- Published: `reservations.room-assigned` (task 1.7). `reservations.reservation-created` (task 1.5; no personal data — `vip` is a flag, `guestId` null). `reservations.inventory-conflict-detected` (reason `PhysicalCountReduced`) when a recount leaves `sold + blocked` above the sellable count; `affectedReservationIds` is filled from task 1.5 on. `reservations.rates-changed` is v0.4.
 - Consumed (inbox `reservations.inbox_messages`): `property.room-type-changed`, `property.room-changed`, `property.settings-changed` → **InventorySync** of the event's property.
 
 ### Inventory sync and daily job (task 1.3)
@@ -80,6 +83,7 @@ Seed (`scripts/seed/dev-seed.sql`): policies FLEX (48 h, first night), ADV (7 da
 - Availability (`AvailabilityTests`): minimum over the nights (R1), departure night not consumed / arrival night consumed (R2), sold-out and conflicting types listed with 0, R9 filter, BAR and derived totals with nightly prices and policy, plans without full prices and derived plans of an inactive base not offered, departure = arrival 400, arrival in the past 422, **p95 < 300 ms** over 100 random searches on the dev seed.
 - Reservations (`ReservationTests`): booking consumes the nights but not the departure, snapshots derived prices (2 × 85) and policy, `Location`; **`R1_parallel_bookings_for_last_room_only_one_succeeds`** — 20 parallel requests, distinct keys, last room for 2 nights → exactly one 201, 19 × 422 `no_availability`, sold 1/1, one reservation (stable over repeated runs); a stay with one sold-out night consumes nothing; two rooms in one reservation count twice; E5 replay (`Idempotent-Replayed`), key reused 422, key missing 400; R3 after rate and policy changes; R9; inactive plan, missing price, past arrival, walk-in source, zero nights; event without personal data; HKS may view but not book.
 - Modify/cancel (`ModifyCancelTests`): R5 move releases old and consumes new nights; R5 unsatisfiable change leaves reservation, version and inventory unchanged; R10 kept nights keep 100, new night 130; R10 type change re-prices (STE 200), plan change re-prices (−15 % = 170) and renews the policy; stale version 409; R9; R4 free period → 0 and all nights released, second cancel 422; R4 late → first night of the snapshot (85) although the policy changed; HKS 403.
+- Assignments (`AssignmentTests`): assign + `room-assigned`; R6 overlap 409, back-to-back allowed; **R6 raw SQL insert → 23P01**; **R6 8 parallel assignments of one room → exactly one**; R7 refusal and recorded upgrade (inventory stays on DBL); suggestions; R5 modification keeps or drops the room, cancellation releases it; HKS 403. Deliberate break: without the exclusion constraint the parallel test saw two winners.
 - Platform role (`DatabaseRoleTests`): column privileges on the inventory are exactly `tenant_id, property_id`, no table-wide right; `SELECT *`, `SELECT sold`, `UPDATE`, `DELETE` refused (PostgreSQL still allows `count(*)` with any column privilege).
 - Dev seed: 3 plans, BAR prices on day 730, NRF price of STD today; 42 rooms of inventory on day 1 and day 730.
 - Tenant isolation suite: B's rate plans and policies in routes and bodies.

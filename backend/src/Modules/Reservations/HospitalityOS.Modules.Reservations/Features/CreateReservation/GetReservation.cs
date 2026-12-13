@@ -18,7 +18,7 @@ namespace HospitalityOS.Modules.Reservations.Features.CreateReservation;
 /// <summary>A reservation of the current property with its lines and the price snapshot (R3).</summary>
 internal sealed record GetReservation(ReservationId Id) : IQuery<Result<ReservationResponse>>;
 
-internal sealed class GetReservationHandler(ReservationsDbContext db, ITenantContext tenant, IPropertySetupApi setup)
+internal sealed class GetReservationHandler(ReservationsDbContext db, ITenantContext tenant, IPropertySetupApi setup, Assignments.RoomAssignments assignments)
     : IQueryHandler<GetReservation, Result<ReservationResponse>>
 {
     public async Task<Result<ReservationResponse>> HandleAsync(GetReservation request, CancellationToken cancellationToken)
@@ -39,8 +39,7 @@ internal sealed class GetReservationHandler(ReservationsDbContext db, ITenantCon
             return ReservationsErrors.ReservationNotFound;
         }
 
-        var codes = (await setup.GetRoomTypesAsync(propertyId, cancellationToken)).ToDictionary(type => type.Id.Value, type => type.Code);
-        return ReservationResponse.From(reservation, codes);
+        return await Assignments.ReservationViews.DescribeAsync(reservation, setup, assignments, cancellationToken);
     }
 }
 

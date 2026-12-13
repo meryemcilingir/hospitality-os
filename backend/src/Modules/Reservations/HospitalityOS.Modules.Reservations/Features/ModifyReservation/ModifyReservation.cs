@@ -64,6 +64,7 @@ internal sealed class ModifyReservationHandler(
     ITenantContext tenant,
     IPropertySetupApi setup,
     InventoryConsumption inventory,
+    Assignments.RoomAssignments assignments,
     IIntegrationEventPublisher publisher,
     IClock clock)
     : ICommandHandler<ModifyReservation, Result<ReservationResponse>>
@@ -102,6 +103,7 @@ internal sealed class ModifyReservationHandler(
         var oldDemand = StayPrice.Demand(reservation.Lines.Select(line => (line.RoomTypeId, line.Nights.Select(night => night.Date))));
         var oldDates = (reservation.Arrival, reservation.Departure);
         var oldShape = reservation.Lines.ToDictionary(line => line.Id, line => (line.RoomTypeId, line.RatePlanId, line.Adults, line.Children));
+        var oldLineTypes = reservation.Lines.ToDictionary(line => line.Id, line => line.RoomTypeId);
 
         var nights = StayPricing.Nights(request.Arrival, request.Departure);
         var context = await BookingContext.LoadAsync(db, setup, scope, request.Arrival, request.Departure, cancellationToken);
@@ -157,6 +159,9 @@ internal sealed class ModifyReservationHandler(
             return applied.Error;
         }
 
+        // Rooms follow the new stay where they still fit (R6, R7); otherwise the line needs a new room.
+        await assignments.ReconcileAsync(reservation, oldLineTypes, cancellationToken);
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -169,7 +174,7 @@ internal sealed class ModifyReservationHandler(
         await publisher.PublishAsync(
             new ReservationModified(reservation.Id.Value, Changes(oldDates, oldShape, reservation)),
             cancellationToken);
-        return ReservationResponse.From(reservation, context.RoomTypes.ToDictionary(pair => pair.Key, pair => pair.Value.Code));
+        return await Assignments.ReservationViews.DescribeAsync(reservation, setup, assignments, cancellationToken);
     }
 
     private static List<string> Changes(
