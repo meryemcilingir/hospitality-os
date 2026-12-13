@@ -18,6 +18,7 @@ using HospitalityOS.BuildingBlocks.Time;
 using HospitalityOS.Modules.Identity;
 using HospitalityOS.Modules.Platform;
 using HospitalityOS.Modules.PropertySetup;
+using HospitalityOS.Modules.Reservations;
 using Serilog;
 
 SerilogSetup.CreateBootstrapLogger();
@@ -52,7 +53,8 @@ try
     builder.Services
         .AddPlatformModule()
         .AddIdentityModule()
-        .AddPropertySetupModule();
+        .AddPropertySetupModule()
+        .AddReservationsModule();
 
     var app = builder.Build();
 
@@ -76,6 +78,7 @@ try
     app.MapPlatformEndpoints();
     app.MapIdentityEndpoints();
     app.MapPropertySetupEndpoints();
+    app.MapReservationsEndpoints();
     app.MapRealtimeHubs();
     app.MapApiContract(app.Configuration);
 

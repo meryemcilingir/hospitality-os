@@ -1,0 +1,50 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.Modules.PropertySetup.Contracts;
+using HospitalityOS.Modules.Reservations.Contracts;
+using HospitalityOS.Modules.Reservations.Domain.Rates;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace HospitalityOS.Modules.Reservations.Infrastructure;
+
+/// <summary>Reservations module persistence, schema <c>reservations</c> (docs/03-modules/reservations.md §7).</summary>
+internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbContext> options, ITenantContext tenantContext)
+    : ModuleDbContext(options, tenantContext)
+{
+    public const string Schema = "reservations";
+
+    public DbSet<CancellationPolicy> CancellationPolicies => Set<CancellationPolicy>();
+
+    public DbSet<RatePlan> RatePlans => Set<RatePlan>();
+
+    public DbSet<DailyRate> DailyRates => Set<DailyRate>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<RoomTypeId>().HaveConversion<RoomTypeIdConverter>();
+        configurationBuilder.Properties<RoomId>().HaveConversion<RoomIdConverter>();
+        configurationBuilder.Properties<RatePlanId>().HaveConversion<RatePlanIdConverter>();
+        configurationBuilder.Properties<ReservationId>().HaveConversion<ReservationIdConverter>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ReservationsDbContext).Assembly);
+
+        // T1, application layer: a caller only ever sees its own tenant. RLS repeats this in the database (T2).
+        modelBuilder.Entity<CancellationPolicy>().HasQueryFilter(policy => policy.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RatePlan>().HasQueryFilter(plan => plan.TenantId == CurrentTenantId);
+        modelBuilder.Entity<DailyRate>().HasQueryFilter(rate => rate.TenantId == CurrentTenantId);
+    }
+
+    private sealed class RoomTypeIdConverter() : ValueConverter<RoomTypeId, Guid>(id => id.Value, value => new RoomTypeId(value));
+
+    private sealed class RoomIdConverter() : ValueConverter<RoomId, Guid>(id => id.Value, value => new RoomId(value));
+
+    private sealed class RatePlanIdConverter() : ValueConverter<RatePlanId, Guid>(id => id.Value, value => new RatePlanId(value));
+
+    private sealed class ReservationIdConverter() : ValueConverter<ReservationId, Guid>(id => id.Value, value => new ReservationId(value));
+}

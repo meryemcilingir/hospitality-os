@@ -1,0 +1,44 @@
+using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.Modules.Reservations.Features.Rates;
+using HospitalityOS.Modules.Reservations.Infrastructure;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HospitalityOS.Modules.Reservations;
+
+/// <summary>
+/// Composition entry point of the Reservations module (schema `reservations`, docs/03-modules/reservations.md). The only
+/// public type of the module project; the host calls it, other modules never do (they use HospitalityOS.Modules.Reservations.Contracts).
+/// </summary>
+public static class ReservationsModule
+{
+    /// <summary>
+    /// Registers the module's handlers, validators and <c>ReservationsDbContext</c> (schema <c>reservations</c>). Requires
+    /// <c>AddPersistence()</c>, <c>AddMessaging()</c> and the PropertySetup module (<c>IPropertySetupApi</c>).
+    /// </summary>
+    public static IServiceCollection AddReservationsModule(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return services
+            .AddModuleDbContext<ReservationsDbContext>(ReservationsDbContext.Schema)
+            .AddRequestHandlers(typeof(ReservationsModule).Assembly);
+    }
+
+    /// <summary>
+    /// Maps the module's endpoints (REST resources, conventions.md §3), for the property selected in the session:
+    /// <c>/api/cancellation-policies</c>, <c>/api/rate-plans</c> with the rate grid <c>/api/rate-plans/{id}/daily-rates</c>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapReservationsEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+
+        CancellationPolicyEndpoints.Map(endpoints.MapGroup("/api/cancellation-policies").WithTags("Cancellation policies"));
+        var ratePlans = endpoints.MapGroup("/api/rate-plans").WithTags("Rate plans");
+        RatePlanEndpoints.Map(ratePlans);
+        DailyRateEndpoints.Map(ratePlans);
+        return endpoints;
+    }
+}

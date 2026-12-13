@@ -1,4 +1,3 @@
-using System.Net;
 using HospitalityOS.IntegrationTests;
 
 namespace HospitalityOS.Modules.PropertySetup.Tests;
@@ -16,7 +15,7 @@ public sealed class DevSeedTests(PostgresFixture database)
     {
         await database.LoadDevSeedAsync(Token);
         await database.LoadDevSeedAsync(Token); // idempotent: a second run inserts nothing and fails on nothing
-        using var client = await OwnerAtBoutiqueHotelAsync();
+        using var client = await database.SignInSeedUserAsync(DevSeed.OwnerEmail, DevSeed.BoutiqueHotel, Token);
 
         var floors = await client.GetJsonAsync("/api/floors", Token);
         var types = await client.GetJsonAsync("/api/room-types", Token);
@@ -30,19 +29,5 @@ public sealed class DevSeedTests(PostgresFixture database)
             types.Body.EnumerateArray().Select(type => $"{type.GetProperty("code").GetString()}:{type.GetProperty("activeRoomCount").GetInt32()}"));
         Assert.Equal("EUR", settings.Body.GetProperty("currency").GetString());
         Assert.Equal("Europe/Istanbul", settings.Body.GetProperty("timeZoneId").GetString());
-    }
-
-    private async Task<HttpClient> OwnerAtBoutiqueHotelAsync()
-    {
-        var client = database.Api.CreateHttpsClient();
-        var login = await client.PostJsonAsync("/api/sessions", new { email = DevSeed.OwnerEmail, password = DevSeed.Password }, Token);
-        Assert.Equal(HttpStatusCode.OK, login.Status);
-        client.WithBearer(login.Body.GetProperty("accessToken").GetString()!);
-        var selected = await client.PostJsonAsync(
-            "/api/sessions/current/select-property",
-            new { tenantId = DevSeed.Tenant.Value, propertyId = DevSeed.BoutiqueHotel.Value },
-            Token);
-        Assert.Equal(HttpStatusCode.OK, selected.Status);
-        return client.WithBearer(selected.Body.GetProperty("accessToken").GetString()!);
     }
 }

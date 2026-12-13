@@ -26,7 +26,12 @@ internal static class OpenApiSetup
     {
         // Numbers are JSON numbers: the web default also reads them from strings, which the document would then have to
         // describe as "integer or string" and every generated client type would inherit.
-        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+        // Enums are their names (`"BedAndBreakfast"`), never numbers: readable, safe to reorder, and the document lists them.
+        services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        });
 
         services.AddOpenApi(DocumentName, options =>
         {

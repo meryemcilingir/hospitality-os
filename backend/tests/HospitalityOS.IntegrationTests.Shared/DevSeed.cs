@@ -1,3 +1,4 @@
+using System.Net;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using Npgsql;
 
@@ -54,5 +55,29 @@ public static class DevSeed
         {
             _lock.Release();
         }
+    }
+
+    /// <summary>A client signed in as a seeded user (password <see cref="Password"/>) with the property selected.</summary>
+    public static async Task<HttpClient> SignInSeedUserAsync(this PostgresFixture database, string email, PropertyId property, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        var client = database.Api.CreateHttpsClient();
+        var login = await client.PostJsonAsync("/api/sessions", new { email, password = Password }, cancellationToken);
+        if (login.Status != HttpStatusCode.OK)
+        {
+            throw new InvalidOperationException($"Login failed: {login}");
+        }
+
+        client.WithBearer(login.Body.GetProperty("accessToken").GetString()!);
+        var selected = await client.PostJsonAsync(
+            "/api/sessions/current/select-property",
+            new { tenantId = Tenant.Value, propertyId = property.Value },
+            cancellationToken);
+        if (selected.Status != HttpStatusCode.OK)
+        {
+            throw new InvalidOperationException($"Property selection failed: {selected}");
+        }
+
+        return client.WithBearer(selected.Body.GetProperty("accessToken").GetString()!);
     }
 }

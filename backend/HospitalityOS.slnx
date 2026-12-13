@@ -20,6 +20,10 @@
     <Project Path="src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup.Contracts/HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
     <Project Path="src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup/HospitalityOS.Modules.PropertySetup.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Reservations/">
+    <Project Path="src/Modules/Reservations/HospitalityOS.Modules.Reservations.Contracts/HospitalityOS.Modules.Reservations.Contracts.csproj" />
+    <Project Path="src/Modules/Reservations/HospitalityOS.Modules.Reservations/HospitalityOS.Modules.Reservations.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HospitalityOS.Api.Tests/HospitalityOS.Api.Tests.csproj" />
     <Project Path="tests/HospitalityOS.ArchitectureTests/HospitalityOS.ArchitectureTests.csproj" />
@@ -33,5 +37,6 @@
     <Project Path="tests/Modules/HospitalityOS.Modules.Identity.Tests/HospitalityOS.Modules.Identity.Tests.csproj" />
     <Project Path="tests/Modules/HospitalityOS.Modules.Platform.Tests/HospitalityOS.Modules.Platform.Tests.csproj" />
     <Project Path="tests/Modules/HospitalityOS.Modules.PropertySetup.Tests/HospitalityOS.Modules.PropertySetup.Tests.csproj" />
+    <Project Path="tests/Modules/HospitalityOS.Modules.Reservations.Tests/HospitalityOS.Modules.Reservations.Tests.csproj" />
   </Folder>
 </Solution>

@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\Modules\Platform\HospitalityOS.Modules.Platform\HospitalityOS.Modules.Platform.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\HospitalityOS.Modules.Identity\HospitalityOS.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Modules\PropertySetup\HospitalityOS.Modules.PropertySetup\HospitalityOS.Modules.PropertySetup.csproj" />
+    <ProjectReference Include="..\..\Modules\Reservations\HospitalityOS.Modules.Reservations\HospitalityOS.Modules.Reservations.csproj" />
   </ItemGroup>
 
 </Project>

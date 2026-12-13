@@ -204,6 +204,11 @@ internal static class EndpointIsolationSuite
     }
 
     /// <summary>A JSON body for the endpoint's request type: B's ids in reference properties, harmless values elsewhere.</summary>
+    /// <remarks>
+    /// Values are chosen to pass typical field validation (short alphanumeric strings, money as <c>"1.00" EUR</c>, lists with
+    /// one element, nested records built the same way): the request must reach the handler that has to isolate the
+    /// tenants — a 400 from validation would prove nothing.
+    /// </remarks>
     private static (JsonObject? Body, bool IsForeign) BuildBody(Type? requestType, IsolationSeed seed)
     {
         if (requestType is null || requestType.IsPrimitive || requestType == typeof(string))
@@ -211,36 +216,91 @@ internal static class EndpointIsolationSuite
             return (null, false);
         }
 
+        return BuildObject(requestType, seed, depth: 0);
+    }
+
+    private static (JsonObject Body, bool IsForeign) BuildObject(Type type, IsolationSeed seed, int depth)
+    {
         var body = new JsonObject();
         var foreign = false;
-        foreach (var property in requestType.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.CanRead))
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.CanRead))
         {
-            var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-            var name = JsonNamingPolicy.CamelCase.ConvertName(property.Name);
-            if (type == typeof(Guid))
-            {
-                var id = seed.ForeignBodyId(property.Name);
-                foreign |= id is not null;
-                body[name] = (id ?? Guid.CreateVersion7()).ToString();
-            }
-            else
-            {
-                body[name] = type switch
-                {
-                    // Short and alphanumeric, so it passes typical field validation (codes, room numbers) and the request reaches
-                    // the handler that must isolate the tenants; a 400 from validation would prove nothing.
-                    _ when type == typeof(string) => "Probe1",
-                    _ when type == typeof(bool) => false,
-                    _ when type == typeof(int) || type == typeof(long) || type == typeof(decimal) || type == typeof(double) => 1,
-                    _ when type == typeof(DateOnly) => DateOnly.FromDateTime(DateTime.UtcNow).ToString("O", CultureInfo.InvariantCulture),
-                    _ when type == typeof(DateTimeOffset) || type == typeof(DateTime) => DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture),
-                    _ when type.IsEnum => Enum.GetNames(type).FirstOrDefault(),
-                    _ => null,
-                };
-            }
+            var (value, isForeign) = BuildValue(property.PropertyType, property.Name, seed, depth);
+            body[JsonNamingPolicy.CamelCase.ConvertName(property.Name)] = value;
+            foreign |= isForeign;
         }
 
         return (body, foreign);
+    }
+
+    private static (JsonNode? Value, bool IsForeign) BuildValue(Type declaredType, string name, IsolationSeed seed, int depth)
+    {
+        var type = Nullable.GetUnderlyingType(declaredType) ?? declaredType;
+        if (type == typeof(Guid))
+        {
+            var id = seed.ForeignBodyId(name);
+            return ((id ?? Guid.CreateVersion7()).ToString(), id is not null);
+        }
+
+        if (type == typeof(string))
+        {
+            return (name switch
+            {
+                _ when name.EndsWith("Currency", StringComparison.Ordinal) => "EUR",
+                _ when name.EndsWith("Amount", StringComparison.Ordinal) || name.EndsWith("Limit", StringComparison.Ordinal) => "1.00",
+                _ => "Probe1",
+            }, false);
+        }
+
+        if (type == typeof(bool))
+        {
+            return (false, false);
+        }
+
+        if (type == typeof(int) || type == typeof(long) || type == typeof(decimal) || type == typeof(double))
+        {
+            return (1, false);
+        }
+
+        if (type == typeof(DateOnly))
+        {
+            return (DateOnly.FromDateTime(DateTime.UtcNow).ToString("O", CultureInfo.InvariantCulture), false);
+        }
+
+        if (type == typeof(TimeOnly))
+        {
+            return ("12:00:00", false);
+        }
+
+        if (type == typeof(DateTimeOffset) || type == typeof(DateTime))
+        {
+            return (DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture), false);
+        }
+
+        if (type.IsEnum)
+        {
+            // The last member: with the other harmless values it satisfies today's cross-field rules (a Fixed penalty
+            // of 1, a Percent of 1), where the first (FirstNight, which must be 0) would stop the request at validation.
+            return (Enum.GetNames(type).LastOrDefault(), false);
+        }
+
+        // Lists: one element; "RoomTypeIds" references what "RoomTypeId" would.
+        var element = type.IsArray ? type.GetElementType()
+            : type.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(type) ? type.GetGenericArguments()[0]
+            : null;
+        if (element is not null)
+        {
+            var (item, isForeign) = BuildValue(element, name.EndsWith('s') ? name[..^1] : name, seed, depth);
+            return (new JsonArray(item), isForeign);
+        }
+
+        if (type.IsClass && depth < 3)
+        {
+            var (nested, isForeign) = BuildObject(type, seed, depth + 1);
+            return (nested, isForeign);
+        }
+
+        return (null, false);
     }
 
     /// <summary>A fresh session of A's user in A's property, through the real sign-in endpoints.</summary>
