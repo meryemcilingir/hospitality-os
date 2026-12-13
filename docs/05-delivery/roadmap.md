@@ -74,7 +74,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 1.7 | ☑ Room assignment | Manual assign + auto-suggest; `EXCLUDE` constraint; test: overlapping insert via raw SQL fails with 23P01 (R6); type match/upgrade recorded (R7) |
 | 1.8 | ☑ Check-in | F1, F2, M4; events consumed by Billing (folio) and Insights; warning + audited override for dirty room. **Business date:** until now Reservations uses the property's *local calendar date* as "today" (it may not call FrontDesk); when FrontDesk introduces `BusinessDay`, Reservations switches to the business date (e.g. via the `frontdesk.business-date-advanced` event or a date passed by the FrontDesk commands) (owner, 2026-12-13) |
 | 1.9 | ☑ Walk-in, extension, room move | F3, F4 (proposes move when unavailable), F5 transactional exception with rollback test |
-| 1.10 | Billing core | Folio, charges, payments, reversals (B1–B6); DB grants make `folio_entries` insert-only (test) |
+| 1.10 | ☑ Billing core | Folio, charges, payments, reversals (B1–B6); DB grants make `folio_entries` insert-only (test) |
 | 1.11 | Check-out | F6 transactional exception: balance ≠ 0 rejected; failure in either module rolls back both (test) |
 | 1.12 | Minimal night audit | F8–F10; steps persisted; double start rejected; re-run posts each room charge once (B3). **Business date:** the date roll is the moment Reservations must follow the business date instead of the property's calendar date (availability, arrival checks, inventory horizon) — verify it here (owner, 2026-12-13) |
 | 1.13 | Front desk UI | Dashboard, availability calendar, reservation wizard, assignment, check-in/out, walk-in, extend, move dialogs, stay + folio, night audit wizard; flows F-1, F-4, F-5 pass in Playwright |
@@ -97,6 +97,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 **Note for 1.8 (2026-12-13):** FrontDesk module created (schema `frontdesk`, business day, stays, occupancy). **ADR-0016 supersedes ADR-0004** (owner): check-in, walk-in, extension, room move and check-out are atomic across FrontDesk and Reservations (Billing at check-out); each gets a rollback test from both sides (fault injection). The business date starts at the property's local date and is passed to Reservations as a parameter. M4/F1 run through the room readiness port: no data until 2.1/2.3 (owner), logic tested with a fake. The folio is opened by Billing from `stay-checked-in` in 1.10; Insights consumes in 2.5.
 
 **Note for 1.9 (2026-12-13):** walk-in, extension and room move are ADR-0016 operations, each with rollback tests from both modules. The F5 acceptance ("transactional exception with rollback test") is covered for all three. v0.1 limitation: extensions of reservations with several rooms are refused (`reservations.extension_multi_line`). A taken room answers the extension with proposals and changes nothing.
+
+**Note for 1.10 (2026-12-13):** Billing module (schema `billing`); folio opened from `frontdesk.stay-checked-in`; B1–B6 tested; `folio_entries` insert-only by grants. B6 uses the new permission `folio.reverse-above-limit` (FDM, GM; owner). The architecture test's synchronous graph now ignores integration event types (owner): event consumption is asynchronous by definition (modules.md §2), and two new rule-verification samples prove both directions.
 
 **Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
 

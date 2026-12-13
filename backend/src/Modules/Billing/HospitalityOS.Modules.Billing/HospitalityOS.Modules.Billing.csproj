@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Billing module internals: features, domain, infrastructure. Everything is internal except BillingModule. -->
+
+  <ItemGroup>
+    <!-- Design-time only (`dotnet ef migrations add`); not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Modules.Billing.Contracts\HospitalityOS.Modules.Billing.Contracts.csproj" />
+    <!-- Sync dependency Billing → PropertySetup (modules.md §3): currency and reversal limit. -->
+    <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+    <!-- Integration events consumed from FrontDesk (contracts only; no synchronous call). -->
+    <ProjectReference Include="..\..\FrontDesk\HospitalityOS.Modules.FrontDesk.Contracts\HospitalityOS.Modules.FrontDesk.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HospitalityOS.Modules.Billing.Tests" />
+  </ItemGroup>
+
+</Project>

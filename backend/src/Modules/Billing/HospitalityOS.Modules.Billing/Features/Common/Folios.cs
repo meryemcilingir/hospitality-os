@@ -1,0 +1,67 @@
+using HospitalityOS.BuildingBlocks.Messaging;
+using HospitalityOS.BuildingBlocks.Results;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.BuildingBlocks.Time;
+using HospitalityOS.Modules.Billing.Contracts.IntegrationEvents;
+using HospitalityOS.Modules.Billing.Domain;
+using HospitalityOS.Modules.Billing.Infrastructure;
+using HospitalityOS.Modules.PropertySetup.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace HospitalityOS.Modules.Billing.Features.Common;
+
+/// <summary>Folio access shared by the endpoints, consumers and the check-out contract.</summary>
+internal sealed class Folios(BillingDbContext db, ITenantContext tenant, IPropertySetupApi setup, IIntegrationEventPublisher publisher, IClock clock)
+{
+    /// <summary>
+    /// The stay's folio, opened now if it does not exist (F2: opened from <c>stay-checked-in</c>, idempotently; a room
+    /// charge or check-out arriving first opens it too). <see langword="null"/> without property settings.
+    /// </summary>
+    public async Task<Folio?> EnsureForStayAsync(PropertyId propertyId, Guid stayId, CancellationToken cancellationToken)
+    {
+        var folio = await db.Folios.SingleOrDefaultAsync(candidate => candidate.StayId == stayId, cancellationToken);
+        if (folio is not null)
+        {
+            return folio;
+        }
+
+        var settings = await setup.GetSettingsAsync(propertyId, cancellationToken);
+        if (settings is null)
+        {
+            return null;
+        }
+
+        folio = Folio.Open(tenant.RequireTenantId(), propertyId, stayId, settings.Currency, clock.UtcNow);
+        db.Folios.Add(folio);
+        await db.SaveChangesAsync(cancellationToken);
+        await publisher.PublishAsync(new FolioOpened(folio.Id, stayId), cancellationToken);
+        return folio;
+    }
+
+    /// <summary>The business date for manual postings: the local copy of FrontDesk's date (task 1.12), else the property's local date.</summary>
+    public async Task<DateOnly> BusinessDateAsync(PropertyId propertyId, CancellationToken cancellationToken)
+    {
+        var settings = await setup.GetSettingsAsync(propertyId, cancellationToken);
+        return settings?.LocalDate(clock.UtcNow) ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+    }
+
+    /// <summary>Saves new entries, translating the B1/B3 unique indexes (a concurrent duplicate) and a concurrent posting into 409.</summary>
+    public async Task<Result> SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique)
+        {
+            return unique.ConstraintName == "ux_folio_entries_reversed_once" ? BillingErrors.AlreadyReversed : BillingErrors.AlreadyPosted;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another posting changed the folio's cached balance first; the client retries with a new read.
+            return BillingErrors.FolioChanged;
+        }
+    }
+}

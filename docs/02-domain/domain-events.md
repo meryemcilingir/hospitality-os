@@ -76,10 +76,10 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
 | `billing.folio-opened` | folioId, stayId | Insights | v0.1 | — | — |
-| `billing.charge-posted` | folioId, stayId, amount, category, source | Insights (revenue), GuestHub | v0.1 | ● | ● |
-| `billing.payment-recorded` | folioId, amount, method | Insights | v0.1 | — | ● |
-| `billing.entry-reversed` | folioId, entryId, amount, reason | Insights, Notifications (if above limit) | v0.1 | ● | ● |
-| `billing.folio-closed` | folioId, stayId, total | Insights | v0.1 | — | — |
+| `billing.charge-posted` | folioId, stayId, entryId, amount, currency, category, sourceType, sourceId | Insights (revenue), GuestHub | v0.1 | ● | ● |
+| `billing.payment-recorded` | folioId, stayId, entryId, amount, currency, method | Insights | v0.1 | — | ● |
+| `billing.entry-reversed` | folioId, stayId, entryId, reversalId, amount, currency, reason, aboveLimit | Insights, Notifications (if above limit) | v0.1 | ● | ● |
+| `billing.folio-closed` | folioId, stayId, totalCharges, currency | Insights | v0.1 | — | — |
 
 ### Guests
 | Event | Key data | Consumers | Rel | Auto | TL |

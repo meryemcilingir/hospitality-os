@@ -66,4 +66,20 @@ public sealed class RuleVerificationTests
         Assert.Superset(
             new HashSet<string>(["Platform", "Identity", "PropertySetup"]),
             Solution.Modules.Select(module => module.Name).ToHashSet());
+
+    [Fact]
+    public void Calling_a_contract_interface_is_a_synchronous_dependency()
+    {
+        var caller = Types.InAssembly(typeof(RuleVerificationTests).Assembly).That().ResideInNamespace("HospitalityOS.ArchitectureTests.Samples.SyncCaller");
+
+        Assert.True(ModuleBoundaryRules.DependsSynchronouslyOn(caller, Solution.Module("Reservations").Contracts));
+    }
+
+    [Fact]
+    public void Consuming_an_integration_event_is_no_synchronous_dependency()
+    {
+        var consumer = Types.InAssembly(typeof(RuleVerificationTests).Assembly).That().ResideInNamespace("HospitalityOS.ArchitectureTests.Samples.EventConsumer");
+
+        Assert.False(ModuleBoundaryRules.DependsSynchronouslyOn(consumer, Solution.Module("FrontDesk").Contracts));
+    }
 }
