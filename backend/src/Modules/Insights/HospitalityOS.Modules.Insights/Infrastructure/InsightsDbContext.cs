@@ -25,6 +25,10 @@ internal sealed class InsightsDbContext(DbContextOptions<InsightsDbContext> opti
 
     public DbSet<BoardSequence> BoardSequences => Set<BoardSequence>();
 
+    public DbSet<TimelineEntry> Timeline => Set<TimelineEntry>();
+
+    public DbSet<TimelineSequence> TimelineSequences => Set<TimelineSequence>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -38,5 +42,7 @@ internal sealed class InsightsDbContext(DbContextOptions<InsightsDbContext> opti
         modelBuilder.Entity<BoardPeriod>().HasQueryFilter(row => row.TenantId == CurrentTenantId);
         modelBuilder.Entity<InsightsBusinessDate>().HasQueryFilter(row => row.TenantId == CurrentTenantId);
         modelBuilder.Entity<BoardSequence>().HasQueryFilter(row => row.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TimelineEntry>().HasQueryFilter(row => row.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TimelineSequence>().HasQueryFilter(row => row.TenantId == CurrentTenantId);
     }
 }

@@ -8,4 +8,7 @@ public static class InsightsMessageTypes
 {
     /// <summary>One or more rooms of the Live Room Board changed; <c>data.rooms</c> holds their new entries.</summary>
     public const string RoomBoardChanged = "insights.room-board-changed";
+
+    /// <summary>A new Ops Timeline entry (property group, <c>timeline.view</c>); <c>sequence</c> is the timeline's own.</summary>
+    public const string TimelineEntryAdded = "insights.timeline-entry-added";
 }

@@ -38,6 +38,7 @@ export type { HttpValidationProblemDetails } from './models/http-validation-prob
 export type { InspectCleaningTaskBody } from './models/inspect-cleaning-task-body';
 export type { InspectionResult } from './models/inspection-result';
 export type { InventoryNight } from './models/inventory-night';
+export type { JsonElement } from './models/json-element';
 export type { Login } from './models/login';
 export type { MealPlan } from './models/meal-plan';
 export type { ModifiedLineInput } from './models/modified-line-input';
@@ -96,6 +97,8 @@ export type { SetDailyRatesResponse } from './models/set-daily-rates-response';
 export type { StartOperationalPeriod } from './models/start-operational-period';
 export type { StayResponse } from './models/stay-response';
 export type { StayStatus } from './models/stay-status';
+export type { TimelineEntryResponse } from './models/timeline-entry-response';
+export type { TimelineResponse } from './models/timeline-response';
 export type { WalkInBooker } from './models/walk-in-booker';
 export type { WalkInGuest } from './models/walk-in-guest';
 export type { WorkOrderCategory } from './models/work-order-category';
