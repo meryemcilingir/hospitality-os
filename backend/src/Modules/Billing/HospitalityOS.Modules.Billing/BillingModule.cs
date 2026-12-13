@@ -25,6 +25,7 @@ public static class BillingModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<Folios>();
+        services.AddScoped<Contracts.IBillingApi, Api.BillingApi>();
         return services
             .AddModuleDbContext<BillingDbContext>(BillingDbContext.Schema)
             .AddModuleMessaging(BillingDbContext.Schema, hasOutbox: true, consumerAssembly: typeof(BillingModule).Assembly)

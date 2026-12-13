@@ -113,6 +113,16 @@ internal sealed class Stay
         CurrentRoomId = roomId;
     }
 
+    /// <summary>F6: the guest leaves on <paramref name="businessDate"/>; returns whether that is before the expected departure (F7).</summary>
+    public bool CheckOut(DateOnly businessDate, DateTimeOffset now)
+    {
+        EnsureInHouse();
+        Status = StayStatus.CheckedOut;
+        CheckedOutAt = now;
+        DepartedOn = businessDate;
+        return businessDate < ExpectedDeparture;
+    }
+
     private void EnsureInHouse()
     {
         if (Status != StayStatus.InHouse)

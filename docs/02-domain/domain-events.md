@@ -64,7 +64,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
 | `frontdesk.stay-checked-in` | stayId, reservationId, reservationLineId, roomId, guestIds (empty until Guests), vip, businessDate, expectedDeparture, isWalkIn | Billing (open folio), Identity (guest token), Guests, Housekeeping, Insights | v0.1 | ● | ● |
-| `frontdesk.stay-checked-out` | stayId, roomId, early | Housekeeping (Dirty + task), Identity (revoke), Guests, GuestServices, Insights | v0.1 | ● | ● |
+| `frontdesk.stay-checked-out` | stayId, reservationId, reservationLineId, roomId, businessDate, expectedDeparture, early | Housekeeping (Dirty + task), Identity (revoke), Guests, GuestServices, Insights | v0.1 | ● | ● |
 | `frontdesk.stay-extended` | stayId, roomId, previousDeparture, newDeparture | Housekeeping, Insights | v0.1 | ● | ● |
 | `frontdesk.stay-room-moved` | stayId, fromRoomId, toRoomId, businessDate, reason | Housekeeping (old room Dirty), Insights | v0.1 | ● | ● |
 | `frontdesk.room-occupancy-changed` | roomId, state (`Occupied`/`Vacant`), stayId | Insights (board) | v0.1 | — | — |

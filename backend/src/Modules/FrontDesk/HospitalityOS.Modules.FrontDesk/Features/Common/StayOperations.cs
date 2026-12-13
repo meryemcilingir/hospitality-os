@@ -96,6 +96,17 @@ internal sealed class StayOperations(
         return Result.Success();
     }
 
+    /// <summary>The room is vacant again (check-out). Not saved.</summary>
+    public async Task VacateAsync(RoomId roomId, CancellationToken cancellationToken)
+    {
+        var occupancy = await db.Occupancy.SingleOrDefaultAsync(candidate => candidate.RoomId == roomId, cancellationToken);
+        if (occupancy is not null)
+        {
+            occupancy.Vacate(clock.UtcNow);
+            await publisher.PublishAsync(new RoomOccupancyChanged(roomId.Value, RoomOccupancyChanged.Vacant, null), cancellationToken);
+        }
+    }
+
     /// <summary>Creates the in-house stay, occupies the room, records an F1 override and publishes the events. Not saved.</summary>
     public async Task<Result<Stay>> StartStayAsync(
         ReservationId reservationId,

@@ -44,6 +44,9 @@ internal sealed class ReservationLine
 
     public CancellationPolicySnapshot Policy { get; private set; }
 
+    /// <summary>The business date the line's stay checked out (set from <c>frontdesk.stay-checked-out</c>).</summary>
+    public DateOnly? DepartedOn { get; private set; }
+
     public IReadOnlyList<ReservationNight> Nights => _nights;
 
     public Money Total => _nights.Select(night => night.Amount).Aggregate((sum, amount) => sum + amount);
@@ -85,6 +88,8 @@ internal sealed class ReservationLine
         ArgumentNullException.ThrowIfNull(nights);
         _nights.AddRange(nights.Select(night => ReservationNight.Create(TenantId, Id, night.Date, night.Amount)));
     }
+
+    internal void Depart(DateOnly businessDate) => DepartedOn ??= businessDate;
 
     /// <summary>The snapshot price of each night (R3).</summary>
     public IReadOnlyDictionary<DateOnly, Money> NightPrices() => _nights.ToDictionary(night => night.Date, night => night.Amount);

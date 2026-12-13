@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Check-out (task 1.11): `POST /api/stays/{id}/check-out` (idempotent) closing the folio with balance 0 atomically (ADR-0016, `IBillingApi`); `frontdesk.stay-checked-out`; Reservations checks the line out and releases the remaining nights of an early departure (F7).
+
+### Added
 - Billing module (task 1.10): folios opened from check-in, charges, payments, reversals (`/api/folios`, idempotent commands), B1–B6 with the insert-only ledger enforced by grants; permission `folio.reverse-above-limit` (FDM, GM) for reversals above the limit; events `billing.folio-opened`, `charge-posted`, `payment-recorded`, `entry-reversed`.
 
 ### Changed

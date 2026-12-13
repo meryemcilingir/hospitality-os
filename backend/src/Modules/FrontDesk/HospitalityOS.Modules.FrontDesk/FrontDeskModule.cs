@@ -2,6 +2,7 @@ using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.Modules.FrontDesk.Features.CheckIn;
+using HospitalityOS.Modules.FrontDesk.Features.CheckOut;
 using HospitalityOS.Modules.FrontDesk.Features.Common;
 using HospitalityOS.Modules.FrontDesk.Features.ExtendStay;
 using HospitalityOS.Modules.FrontDesk.Features.MoveRoom;
@@ -49,6 +50,7 @@ public static class FrontDeskModule
         WalkInGuestEndpoint.Map(stays);
         ExtendStayEndpoint.Map(stays);
         MoveRoomEndpoint.Map(stays);
+        CheckOutGuestEndpoint.Map(stays);
         StayEndpoints.Map(endpoints, stays);
         return endpoints;
     }
