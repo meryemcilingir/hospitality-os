@@ -28,7 +28,7 @@ Reads use `property.setup.manage` too: they serve the Settings screens. Other mo
 
 ## 4. Contracts exposed (`PropertySetup.Contracts`)
 - Ids: `RoomTypeId`, `RoomId`, `FloorId`.
-- Queries (`IPropertySetupApi`, runs in the caller's unit of work and tenant): `GetSettingsAsync(propertyId)` → time zone, currency, check-in/out (+ `LocalDate(utcNow)`); `GetRoomTypesAsync(propertyId)` → room types with `ActiveRoomCount`; `GetRoomsAsync(propertyId)` → rooms with floor, type and `IsActive` (task 1.7).
+- Queries (`IPropertySetupApi`, runs in the caller's unit of work and tenant): `GetSettingsAsync(propertyId)` → time zone, currency, check-in/out, reversal limit, `InspectionRequired` (task 2.1, Housekeeping) (+ `LocalDate(utcNow)`); `GetRoomTypesAsync(propertyId)` → room types with `ActiveRoomCount`; `GetRoomsAsync(propertyId)` → rooms with floor, type and `IsActive` (task 1.7).
 - Commands: none.
 
 Sync dependencies: `Platform.Contracts` (modules.md §3). Reservations depends on `PropertySetup.Contracts`.

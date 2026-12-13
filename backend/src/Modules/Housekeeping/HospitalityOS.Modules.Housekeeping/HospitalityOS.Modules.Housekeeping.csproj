@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Housekeeping module internals: features, domain, infrastructure. Everything is internal except HousekeepingModule. -->
+
+  <ItemGroup>
+    <!-- Design-time only (`dotnet ef migrations add`); not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Modules.Housekeeping.Contracts\HospitalityOS.Modules.Housekeeping.Contracts.csproj" />
+    <!-- Sync dependency Housekeeping → PropertySetup (modules.md §3): rooms, settings (time zone, check-in time, inspection). -->
+    <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+    <!-- Integration events consumed from FrontDesk (contracts only; no synchronous call). -->
+    <ProjectReference Include="..\..\FrontDesk\HospitalityOS.Modules.FrontDesk.Contracts\HospitalityOS.Modules.FrontDesk.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HospitalityOS.Modules.Housekeeping.Tests" />
+  </ItemGroup>
+
+</Project>

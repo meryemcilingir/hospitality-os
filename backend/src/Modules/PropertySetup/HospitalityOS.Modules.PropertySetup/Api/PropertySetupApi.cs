@@ -14,7 +14,7 @@ internal sealed class PropertySetupApi(PropertySetupDbContext db) : IPropertySet
         return settings is null
             ? null
             : new PropertySettingsInfo(
-                settings.PropertyId, settings.TimeZoneId, settings.Currency, settings.CheckInTime, settings.CheckOutTime, settings.ReversalLimit.Amount);
+                settings.PropertyId, settings.TimeZoneId, settings.Currency, settings.CheckInTime, settings.CheckOutTime, settings.ReversalLimit.Amount, settings.InspectionRequired);
     }
 
     public async Task<IReadOnlyList<RoomTypeInfo>> GetRoomTypesAsync(PropertyId propertyId, CancellationToken cancellationToken) =>

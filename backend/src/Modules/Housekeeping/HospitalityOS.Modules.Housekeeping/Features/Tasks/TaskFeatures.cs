@@ -1,0 +1,464 @@
+using FluentValidation;
+using HospitalityOS.BuildingBlocks.Authorization;
+using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
+using HospitalityOS.BuildingBlocks.Infrastructure.Http;
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Messaging;
+using HospitalityOS.BuildingBlocks.Results;
+using HospitalityOS.BuildingBlocks.Security;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.BuildingBlocks.Time;
+using HospitalityOS.Modules.Housekeeping.Contracts;
+using HospitalityOS.Modules.Housekeeping.Contracts.IntegrationEvents;
+using HospitalityOS.Modules.Housekeeping.Domain;
+using HospitalityOS.Modules.Housekeeping.Features.Common;
+using HospitalityOS.Modules.Housekeeping.Infrastructure;
+using HospitalityOS.Modules.PropertySetup.Contracts;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace HospitalityOS.Modules.Housekeeping.Features.Tasks;
+
+internal sealed record CleaningTaskResponse(
+    Guid Id,
+    Guid RoomId,
+    string? RoomNumber,
+    CleaningTaskType Type,
+    CleaningTaskStatus Status,
+    Guid? AssigneeId,
+    int PriorityScore,
+    DateTimeOffset? DueBy,
+    Guid? StayId,
+    DateOnly BusinessDate,
+    string? Notes,
+    RoomCleanlinessState? RoomCleanliness,
+    bool AwaitingInspection,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? CompletedAt);
+
+internal static class TaskViews
+{
+    /// <summary>Tasks as the lists show them: priority first, then oldest (H5 v0.1), with the room's number and cleanliness.</summary>
+    public static async Task<IReadOnlyList<CleaningTaskResponse>> DescribeAsync(
+        HousekeepingDbContext db,
+        IPropertySetupApi setup,
+        PropertyId propertyId,
+        IReadOnlyList<CleaningTask> tasks,
+        CancellationToken cancellationToken)
+    {
+        var numbers = (await setup.GetRoomsAsync(propertyId, cancellationToken)).ToDictionary(room => room.Id, room => room.Number);
+        var roomIds = tasks.Select(task => task.RoomId).Distinct().ToList();
+        var states = await db.Rooms.AsNoTracking().Where(room => roomIds.Contains(room.RoomId)).ToDictionaryAsync(room => room.RoomId, room => room.State, cancellationToken);
+        var taskIds = tasks.Select(task => task.Id).ToList();
+        var inspected = (await db.Inspections.AsNoTracking().Where(inspection => taskIds.Contains(inspection.CleaningTaskId)).Select(inspection => inspection.CleaningTaskId).ToListAsync(cancellationToken)).ToHashSet();
+        var inspectionRequired = (await setup.GetSettingsAsync(propertyId, cancellationToken))?.InspectionRequired ?? false;
+
+        return
+        [
+            .. tasks
+                .OrderByDescending(task => task.PriorityScore)
+                .ThenBy(task => task.CreatedAt)
+                .Select(task =>
+                {
+                    RoomCleanlinessState? state = states.TryGetValue(task.RoomId, out var value) ? value : null;
+                    var awaiting = inspectionRequired && task.Status == CleaningTaskStatus.Completed && state == RoomCleanlinessState.Clean && !inspected.Contains(task.Id);
+                    return new CleaningTaskResponse(
+                        task.Id, task.RoomId.Value, numbers.GetValueOrDefault(task.RoomId), task.Type, task.Status, task.AssigneeId?.Value, task.PriorityScore, task.DueBy,
+                        task.StayId, task.BusinessDate, task.Notes, state, awaiting, task.CreatedAt, task.StartedAt, task.CompletedAt);
+                }),
+        ];
+    }
+
+    public static async Task<Result<CleaningTaskResponse>> DescribeOneAsync(
+        HousekeepingDbContext db,
+        IPropertySetupApi setup,
+        CleaningTask task,
+        CancellationToken cancellationToken) =>
+        (await DescribeAsync(db, setup, task.PropertyId, [task], cancellationToken))[0];
+
+    public static Task<CleaningTask?> FindAsync(HousekeepingDbContext db, ITenantContext tenant, Guid id, CancellationToken cancellationToken) =>
+        db.Tasks.SingleOrDefaultAsync(task => task.Id == id && task.PropertyId == tenant.PropertyId, cancellationToken);
+
+    /// <summary>Saves, translating a concurrent change of the task or room (<c>xmin</c>, deadlock) into 409.</summary>
+    public static async Task<Result> SaveAsync(HousekeepingDbContext db, Error onConflict, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return onConflict;
+        }
+        catch (Exception exception) when (PostgresErrors.Is(exception, PostgresErrorCodes.DeadlockDetected))
+        {
+            return onConflict;
+        }
+    }
+}
+
+// ---------- ListTasks (supervisor) / ListMyTasks (housekeeper) ----------
+
+/// <summary>
+/// Active tasks of the selected property (open, assigned, in progress) and completed ones still awaiting inspection;
+/// <c>mine</c>: only the caller's tasks and the unassigned ones they may claim (H3).
+/// </summary>
+internal sealed record ListCleaningTasks(bool Mine) : IQuery<Result<IReadOnlyList<CleaningTaskResponse>>>;
+
+internal sealed class ListCleaningTasksHandler(HousekeepingDbContext db, ITenantContext tenant, IPropertySetupApi setup, ICurrentUser user)
+    : IQueryHandler<ListCleaningTasks, Result<IReadOnlyList<CleaningTaskResponse>>>
+{
+    public async Task<Result<IReadOnlyList<CleaningTaskResponse>>> HandleAsync(ListCleaningTasks request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (tenant.PropertyId is not { } propertyId)
+        {
+            return TenancyErrors.PropertyContextMissing;
+        }
+
+        var me = user.UserId;
+        var query = db.Tasks.AsNoTracking().Where(task => task.PropertyId == propertyId);
+        query = request.Mine
+            ? query.Where(task => (task.AssigneeId == me && (task.Status == CleaningTaskStatus.Assigned || task.Status == CleaningTaskStatus.InProgress))
+                || (task.AssigneeId == null && task.Status == CleaningTaskStatus.Open))
+            : query.Where(task => task.Status == CleaningTaskStatus.Open || task.Status == CleaningTaskStatus.Assigned || task.Status == CleaningTaskStatus.InProgress
+                || (task.Status == CleaningTaskStatus.Completed && !db.Inspections.Any(inspection => inspection.CleaningTaskId == task.Id)
+                    && db.Rooms.Any(room => room.RoomId == task.RoomId && room.State == RoomCleanlinessState.Clean)));
+        var tasks = await query.ToListAsync(cancellationToken);
+        return Result.Success(await TaskViews.DescribeAsync(db, setup, propertyId, tasks, cancellationToken));
+    }
+}
+
+// ---------- ClaimTask ----------
+
+/// <summary>H3: a housekeeper takes an unassigned open task; two concurrent claims — the first wins, the second gets 409.</summary>
+internal sealed record ClaimCleaningTask(Guid TaskId) : ICommand<Result<CleaningTaskResponse>>;
+
+internal sealed class ClaimCleaningTaskHandler(HousekeepingDbContext db, ITenantContext tenant, IPropertySetupApi setup, IIntegrationEventPublisher publisher, ICurrentUser user)
+    : ICommandHandler<ClaimCleaningTask, Result<CleaningTaskResponse>>
+{
+    public async Task<Result<CleaningTaskResponse>> HandleAsync(ClaimCleaningTask request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var task = await TaskViews.FindAsync(db, tenant, request.TaskId, cancellationToken);
+        if (task is null)
+        {
+            return HousekeepingErrors.TaskNotFound;
+        }
+
+        if (task.Status != CleaningTaskStatus.Open || task.AssigneeId is not null)
+        {
+            return HousekeepingErrors.AlreadyClaimed;
+        }
+
+        var me = user.UserId!.Value;
+        task.AssignTo(me);
+        var saved = await TaskViews.SaveAsync(db, HousekeepingErrors.AlreadyClaimed, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await publisher.PublishAsync(new CleaningTaskAssigned(task.Id, task.RoomId.Value, me.Value), cancellationToken);
+        return await TaskViews.DescribeOneAsync(db, setup, task, cancellationToken);
+    }
+}
+
+// ---------- AssignTask ----------
+
+/// <summary>H3: a supervisor assigns or reassigns a task that has not started.</summary>
+internal sealed record AssignCleaningTask(Guid TaskId, Guid AssigneeId) : ICommand<Result<CleaningTaskResponse>>;
+
+internal sealed record AssignCleaningTaskBody(Guid AssigneeId);
+
+internal sealed class AssignCleaningTaskValidator : AbstractValidator<AssignCleaningTask>
+{
+    public AssignCleaningTaskValidator() => RuleFor(request => request.AssigneeId).NotEmpty();
+}
+
+internal sealed class AssignCleaningTaskHandler(HousekeepingDbContext db, ITenantContext tenant, IPropertySetupApi setup, IIntegrationEventPublisher publisher)
+    : ICommandHandler<AssignCleaningTask, Result<CleaningTaskResponse>>
+{
+    public async Task<Result<CleaningTaskResponse>> HandleAsync(AssignCleaningTask request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var task = await TaskViews.FindAsync(db, tenant, request.TaskId, cancellationToken);
+        if (task is null)
+        {
+            return HousekeepingErrors.TaskNotFound;
+        }
+
+        if (task.Status is not (CleaningTaskStatus.Open or CleaningTaskStatus.Assigned))
+        {
+            return HousekeepingErrors.TaskNotAssignable;
+        }
+
+        task.AssignTo(new UserId(request.AssigneeId));
+        var saved = await TaskViews.SaveAsync(db, HousekeepingErrors.ConcurrentChange, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await publisher.PublishAsync(new CleaningTaskAssigned(task.Id, task.RoomId.Value, request.AssigneeId), cancellationToken);
+        return await TaskViews.DescribeOneAsync(db, setup, task, cancellationToken);
+    }
+}
+
+// ---------- StartTask / CompleteTask ----------
+
+/// <summary>H3: the assignee starts the task; H2: the room goes Dirty → Cleaning.</summary>
+internal sealed record StartCleaningTask(Guid TaskId) : ICommand<Result<CleaningTaskResponse>>;
+
+internal sealed class StartCleaningTaskHandler(HousekeepingDbContext db, ITenantContext tenant, IPropertySetupApi setup, Cleaning cleaning, ICurrentUser user, IClock clock)
+    : ICommandHandler<StartCleaningTask, Result<CleaningTaskResponse>>
+{
+    public async Task<Result<CleaningTaskResponse>> HandleAsync(StartCleaningTask request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var task = await TaskViews.FindAsync(db, tenant, request.TaskId, cancellationToken);
+        if (task is null)
+        {
+            return HousekeepingErrors.TaskNotFound;
+        }
+
+        if (task.AssigneeId != user.UserId)
+        {
+            return HousekeepingErrors.NotYourTask;
+        }
+
+        if (task.Status != CleaningTaskStatus.Assigned)
+        {
+            return HousekeepingErrors.InvalidTaskTransition;
+        }
+
+        if (!await cleaning.CanSetAsync(task.RoomId, RoomCleanlinessState.Cleaning, cancellationToken))
+        {
+            return HousekeepingErrors.InvalidCleanlinessTransition;
+        }
+
+        task.Start(clock.UtcNow);
+        await cleaning.SetAsync(task.PropertyId, task.RoomId, RoomCleanlinessState.Cleaning, user.UserId, cancellationToken);
+        var saved = await TaskViews.SaveAsync(db, HousekeepingErrors.ConcurrentChange, cancellationToken);
+        return saved.IsFailure ? saved.Error : await TaskViews.DescribeOneAsync(db, setup, task, cancellationToken);
+    }
+}
+
+/// <summary>H3: the assignee completes the started task; H2: the room goes Cleaning → Clean.</summary>
+internal sealed record CompleteCleaningTask(Guid TaskId) : ICommand<Result<CleaningTaskResponse>>;
+
+internal sealed class CompleteCleaningTaskHandler(
+    HousekeepingDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    Cleaning cleaning,
+    IIntegrationEventPublisher publisher,
+    ICurrentUser user,
+    IClock clock)
+    : ICommandHandler<CompleteCleaningTask, Result<CleaningTaskResponse>>
+{
+    public async Task<Result<CleaningTaskResponse>> HandleAsync(CompleteCleaningTask request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var task = await TaskViews.FindAsync(db, tenant, request.TaskId, cancellationToken);
+        if (task is null)
+        {
+            return HousekeepingErrors.TaskNotFound;
+        }
+
+        if (task.AssigneeId != user.UserId)
+        {
+            return HousekeepingErrors.NotYourTask;
+        }
+
+        if (task.Status != CleaningTaskStatus.InProgress)
+        {
+            return HousekeepingErrors.InvalidTaskTransition;
+        }
+
+        if (!await cleaning.CanSetAsync(task.RoomId, RoomCleanlinessState.Clean, cancellationToken))
+        {
+            return HousekeepingErrors.InvalidCleanlinessTransition;
+        }
+
+        var minutes = task.Complete(clock.UtcNow);
+        await cleaning.SetAsync(task.PropertyId, task.RoomId, RoomCleanlinessState.Clean, user.UserId, cancellationToken);
+        var saved = await TaskViews.SaveAsync(db, HousekeepingErrors.ConcurrentChange, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await publisher.PublishAsync(new CleaningTaskCompleted(task.Id, task.RoomId.Value, minutes, task.SourceRequestId), cancellationToken);
+        return await TaskViews.DescribeOneAsync(db, setup, task, cancellationToken);
+    }
+}
+
+// ---------- InspectTask ----------
+
+/// <summary>
+/// A supervisor inspects a completed task whose room is still clean (H2): passed → <c>Inspected</c>; failed → the room
+/// is <c>Dirty</c> again and a touch-up task goes to the same housekeeper (owner, 2026-12-13). Once per task.
+/// </summary>
+internal sealed record InspectCleaningTask(Guid TaskId, InspectionResult Result, string? Notes) : ICommand<Result<CleaningTaskResponse>>;
+
+internal sealed record InspectCleaningTaskBody(InspectionResult Result, string? Notes);
+
+internal sealed class InspectCleaningTaskValidator : AbstractValidator<InspectCleaningTask>
+{
+    public InspectCleaningTaskValidator()
+    {
+        RuleFor(request => request.Result).IsInEnum();
+        RuleFor(request => request.Notes).MaximumLength(Inspection.NotesMaxLength);
+    }
+}
+
+internal sealed class InspectCleaningTaskHandler(
+    HousekeepingDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    Cleaning cleaning,
+    IIntegrationEventPublisher publisher,
+    ICurrentUser user,
+    IClock clock)
+    : ICommandHandler<InspectCleaningTask, Result<CleaningTaskResponse>>
+{
+    public async Task<Result<CleaningTaskResponse>> HandleAsync(InspectCleaningTask request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var task = await TaskViews.FindAsync(db, tenant, request.TaskId, cancellationToken);
+        if (task is null)
+        {
+            return HousekeepingErrors.TaskNotFound;
+        }
+
+        if (await db.Inspections.AnyAsync(inspection => inspection.CleaningTaskId == task.Id, cancellationToken))
+        {
+            return HousekeepingErrors.AlreadyInspected;
+        }
+
+        var room = await db.Rooms.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.RoomId == task.RoomId, cancellationToken);
+        if (task.Status != CleaningTaskStatus.Completed || room?.State != RoomCleanlinessState.Clean)
+        {
+            return HousekeepingErrors.NotInspectable;
+        }
+
+        var inspector = user.UserId!.Value;
+        db.Inspections.Add(Inspection.Record(task, inspector, request.Result, request.Notes, clock.UtcNow));
+        CleaningTask? touchUp = null;
+        if (request.Result == InspectionResult.Passed)
+        {
+            await cleaning.SetAsync(task.PropertyId, task.RoomId, RoomCleanlinessState.Inspected, inspector, cancellationToken);
+        }
+        else
+        {
+            await cleaning.SetAsync(task.PropertyId, task.RoomId, RoomCleanlinessState.Dirty, inspector, cancellationToken);
+            touchUp = await cleaning.CreateTaskAsync(task.PropertyId, task.RoomId, CleaningTaskType.TouchUp, vip: false, task.StayId, task.BusinessDate, request.Notes, cancellationToken);
+            if (task.AssigneeId is { } assignee)
+            {
+                touchUp.AssignTo(assignee);
+            }
+        }
+
+        var saved = await TaskViews.SaveAsync(db, HousekeepingErrors.AlreadyInspected, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        if (touchUp?.AssigneeId is { } touchUpAssignee)
+        {
+            await publisher.PublishAsync(new CleaningTaskAssigned(touchUp.Id, touchUp.RoomId.Value, touchUpAssignee.Value), cancellationToken);
+        }
+
+        return await TaskViews.DescribeOneAsync(db, setup, task, cancellationToken);
+    }
+}
+
+internal static class CleaningTaskEndpoints
+{
+    /// <summary>
+    /// <c>/api/housekeeping/tasks</c>: all (hk.tasks.assign), mine (hk.tasks.execute), claim/start/complete
+    /// (hk.tasks.execute), assignee (hk.tasks.assign), inspection (hk.tasks.inspect).
+    /// </summary>
+    public static void Map(IEndpointRouteBuilder tasks)
+    {
+        tasks.MapGet(
+                string.Empty,
+                async (IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.QueryAsync(new ListCleaningTasks(Mine: false), cancellationToken)).ToHttpResult())
+            .WithName("ListCleaningTasks")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequirePermission(Permissions.Housekeeping.TasksAssign);
+
+        tasks.MapGet(
+                "/mine",
+                async (IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.QueryAsync(new ListCleaningTasks(Mine: true), cancellationToken)).ToHttpResult())
+            .WithName("ListMyCleaningTasks")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequirePermission(Permissions.Housekeeping.TasksExecute);
+
+        tasks.MapPost(
+                "/{id:guid}/claim",
+                async (Guid id, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.SendAsync(new ClaimCleaningTask(id), cancellationToken)).ToHttpResult())
+            .WithName("ClaimCleaningTask")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .RequirePermission(Permissions.Housekeeping.TasksExecute);
+
+        tasks.MapPut(
+                "/{id:guid}/assignee",
+                async (Guid id, AssignCleaningTaskBody body, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.SendAsync(new AssignCleaningTask(id, body.AssigneeId), cancellationToken)).ToHttpResult())
+            .WithName("AssignCleaningTask")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequirePermission(Permissions.Housekeeping.TasksAssign);
+
+        tasks.MapPost(
+                "/{id:guid}/start",
+                async (Guid id, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.SendAsync(new StartCleaningTask(id), cancellationToken)).ToHttpResult())
+            .WithName("StartCleaningTask")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequirePermission(Permissions.Housekeeping.TasksExecute);
+
+        tasks.MapPost(
+                "/{id:guid}/completion",
+                async (Guid id, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.SendAsync(new CompleteCleaningTask(id), cancellationToken)).ToHttpResult())
+            .WithName("CompleteCleaningTask")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequirePermission(Permissions.Housekeeping.TasksExecute);
+
+        tasks.MapPost(
+                "/{id:guid}/inspection",
+                async (Guid id, InspectCleaningTaskBody body, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.SendAsync(new InspectCleaningTask(id, body.Result, body.Notes), cancellationToken)).ToHttpResult())
+            .WithName("InspectCleaningTask")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequirePermission(Permissions.Housekeeping.TasksInspect);
+    }
+}

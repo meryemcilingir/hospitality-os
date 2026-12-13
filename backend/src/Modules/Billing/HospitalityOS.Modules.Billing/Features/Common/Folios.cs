@@ -33,10 +33,22 @@ internal sealed class Folios(BillingDbContext db, ITenantContext tenant, IProper
             return null;
         }
 
-        folio = Folio.Open(tenant.RequireTenantId(), propertyId, stayId, settings.Currency, clock.UtcNow);
-        db.Folios.Add(folio);
-        await db.SaveChangesAsync(cancellationToken);
-        await publisher.PublishAsync(new FolioOpened(folio.Id, stayId), cancellationToken);
+        // The consumer of stay-checked-in and a check-out right after the check-in may open the folio at the same time:
+        // the loser waits for the winner's row and takes it instead of failing on the unique index (one folio per stay).
+        var opened = Folio.Open(tenant.RequireTenantId(), propertyId, stayId, settings.Currency, clock.UtcNow);
+        var inserted = await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO billing.folios (id, tenant_id, property_id, stay_id, status, currency, balance, opened_at, closed_at)
+            VALUES ({opened.Id}, {opened.TenantId.Value}, {propertyId.Value}, {stayId}, {opened.Status.ToString()}, {opened.Currency}, 0, {opened.OpenedAt}, NULL)
+            ON CONFLICT (tenant_id, stay_id) DO NOTHING
+            """,
+            cancellationToken);
+        folio = await db.Folios.SingleAsync(candidate => candidate.StayId == stayId, cancellationToken);
+        if (inserted == 1)
+        {
+            await publisher.PublishAsync(new FolioOpened(folio.Id, stayId), cancellationToken);
+        }
+
         return folio;
     }
 

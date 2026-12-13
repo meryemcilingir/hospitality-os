@@ -15,6 +15,8 @@
     <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
     <!-- FrontDesk → Billing: only the check-out (ADR-0016). -->
     <ProjectReference Include="..\..\Billing\HospitalityOS.Modules.Billing.Contracts\HospitalityOS.Modules.Billing.Contracts.csproj" />
+    <!-- FrontDesk → Housekeeping: room readiness query (F1, task 2.1). -->
+    <ProjectReference Include="..\..\Housekeeping\HospitalityOS.Modules.Housekeeping.Contracts\HospitalityOS.Modules.Housekeeping.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

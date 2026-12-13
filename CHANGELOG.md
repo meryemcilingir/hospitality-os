@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Housekeeping module (task 2.1): cleanliness dimension (H2), departure tasks from check-out and room moves (H1), daily stayover tasks when the business date advances, claim/assign/start/complete with first-claim-wins (H3), inspections (failed → touch-up); `/api/housekeeping/rooms` and `/api/housekeeping/tasks`; events `housekeeping.cleaning-task-created`, `-assigned`, `-completed`, `room-cleanliness-changed`. FrontDesk's room readiness port queries Housekeeping (F1 dirty-room warning); the dev seed starts every template room `Clean`.
+
+### Fixed
+- A check-out right after the check-in could answer 500 when Billing's consumer opened the folio at the same moment; the folio is now opened with `ON CONFLICT DO NOTHING` and taken over.
+
+### Added
 - Minimal night audit (task 1.12): `POST /api/night-audits` (+ `resume`, `GET`), five persisted steps each in its own transaction — lock the business day, mark no-shows with the snapshot penalty (F10), emit room charges (posted once by Billing, B3), snapshot daily figures, advance the business date (F8); events `frontdesk.room-charge-due`, `business-date-advanced`, `night-audit-completed`, `reservations.reservation-no-show`; local business date copies in Reservations and Billing.
 
 ### Fixed

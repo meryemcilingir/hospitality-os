@@ -49,8 +49,8 @@ PropertySetup   → Platform
 Reservations    → PropertySetup
 Billing         → PropertySetup
 Guests          → (none)
-FrontDesk       → Reservations*, Billing*, Guests, PropertySetup
-                  (+ Housekeeping, Maintenance: room readiness queries for F1/M4, added with tasks 2.1 and 2.3)
+FrontDesk       → Reservations*, Billing*, Housekeeping, Guests, PropertySetup
+                  (Housekeeping: room readiness query for F1, task 2.1; + Maintenance for M4 with task 2.3)
 Housekeeping    → PropertySetup
 Maintenance     → PropertySetup
 GuestServices   → FrontDesk (active stay lookup), PropertySetup

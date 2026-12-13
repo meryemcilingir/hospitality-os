@@ -176,4 +176,14 @@ FROM property.room_types types,
 WHERE types.property_id = '0193c000-0000-7000-8000-000000000011'
 ON CONFLICT (tenant_id, room_type_id, date) DO UPDATE SET physical_count = EXCLUDED.physical_count;
 
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Housekeeping (task 2.1): every room of the template hotel starts Clean (owner, 2026-12-13). Rooms that already have a
+-- state keep it, so re-running does not reset the work of a session.
+-- ---------------------------------------------------------------------------------------------------------------------
+INSERT INTO housekeeping.room_cleanliness (tenant_id, room_id, property_id, state, updated_at, updated_by)
+SELECT r.tenant_id, r.id, r.property_id, 'Clean', now(), NULL
+FROM property.rooms r
+WHERE r.property_id = '0193c000-0000-7000-8000-000000000011'
+ON CONFLICT (tenant_id, room_id) DO NOTHING;
+
 COMMIT;

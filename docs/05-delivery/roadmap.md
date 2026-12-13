@@ -110,7 +110,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 
 | # | Task | Acceptance criteria |
 |---|---|---|
-| 2.1 | Housekeeping core | Cleanliness dimension; H1–H3; departure tasks from `stay-checked-out` (idempotent); stayover tasks generated daily. **Connect FrontDesk's room readiness port** (F1 dirty-room warning): add the sync query FrontDesk → Housekeeping (modules.md §3); the check logic is tested since 1.8 with a fake (owner, 2026-12-13) |
+| 2.1 | ☑ Housekeeping core | Cleanliness dimension; H1–H3; departure tasks from `stay-checked-out` (idempotent); stayover tasks generated daily. **Connect FrontDesk's room readiness port** (F1 dirty-room warning): add the sync query FrontDesk → Housekeeping (modules.md §3); the check logic is tested since 1.8 with a fake (owner, 2026-12-13) |
 | 2.2 | Housekeeping UI | Mobile "My tasks" with priority order, start/complete, supervisor assignment and inspection; works at 360 px width |
 | 2.3 | Maintenance core | Work orders; OOO/OOS with periods; M1–M5 incl. conflicts → `inventory-conflict-detected`. **Connect FrontDesk's room readiness port** (M4 check-in block): add the sync query FrontDesk → Maintenance (modules.md §3); the check logic is tested since 1.8 with a fake (owner, 2026-12-13) |
 | 2.4 | Maintenance UI | My/all work orders; OOO management with conflict list |
@@ -125,6 +125,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 2.13 | Landing v1 | Prerendered landing with hero, video, features, Engineering Deep Dive, roadmap; Lighthouse ≥ 90/95 |
 | 2.14 | E2E + media | Playwright F-1…F-5, F-11 green; scripted GIF/video recording |
 | 2.15 | Release v0.1 | Tag, changelog, README complete, hosted demo or video-first fallback (Q10), article: "Multi-tenant isolation in depth: EF Core filters + PostgreSQL RLS" |
+
+**Note for 2.1 (2026-12-13):** Housekeeping module (schema `housekeeping`): cleanliness dimension (H2, new rooms and the template start `Clean`), departure tasks from `stay-checked-out` and room moves (H1, unique per stay and room), stayovers generated when the business date advances (owner: from `business-date-advanced`, one per in-house stay and date, Housekeeping keeps an in-house copy from FrontDesk's events), claim/assign/start/complete (H3, first claim wins on `xmin`), inspection (failed → `Dirty` + touch-up for the same housekeeper, owner). Simple priority: type + VIP; "arrival today" moves to 2.2 (owner). FrontDesk's readiness port now queries Housekeeping (F1); `PropertySettingsInfo.InspectionRequired` added. Fixed on the way: a check-out right after the check-in raced Billing's folio-opening consumer and answered 500.
 
 **Note for 2.15 — production migration step (owner, 2026-12-12):** migrations run at startup only in development and tests (`Database:MigrateOnStartup`, role `hos_migrator`). Before the first hosted deployment, add a dedicated migration step that runs as `hos_migrator` before the API starts (e.g. a one-shot `migrate` container/job or an idempotent SQL bundle from `dotnet ef migrations bundle`), keeps the migrator credential out of the API's environment, and fails the deployment on error (`data-and-persistence.md` §1, ADR-0012).
 
