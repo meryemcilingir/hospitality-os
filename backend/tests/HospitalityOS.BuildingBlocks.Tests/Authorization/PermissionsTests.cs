@@ -12,8 +12,8 @@ public sealed partial class PermissionsTests
     [Fact]
     public void Catalog_lists_every_permission_once()
     {
-        // 55 permissions in the matrix of security-and-authorization.md §4 (grouped rows expanded).
-        Assert.Equal(55, Permissions.All.Count);
+        // 56 permissions in the matrix of security-and-authorization.md §4 (grouped rows expanded).
+        Assert.Equal(56, Permissions.All.Count);
     }
 
     [Theory]
