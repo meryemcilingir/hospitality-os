@@ -6,6 +6,7 @@ using HospitalityOS.Modules.FrontDesk.Features.CheckOut;
 using HospitalityOS.Modules.FrontDesk.Features.Common;
 using HospitalityOS.Modules.FrontDesk.Features.ExtendStay;
 using HospitalityOS.Modules.FrontDesk.Features.MoveRoom;
+using HospitalityOS.Modules.FrontDesk.Features.NightAudit;
 using HospitalityOS.Modules.FrontDesk.Features.Stays;
 using HospitalityOS.Modules.FrontDesk.Features.WalkIn;
 using HospitalityOS.Modules.FrontDesk.Infrastructure;
@@ -32,6 +33,7 @@ public static class FrontDeskModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<BusinessDates>();
         services.AddScoped<StayOperations>();
+        services.AddScoped<NightAuditRunner>();
 
         // Phase 2 (tasks 2.1, 2.3) replaces this with queries to Housekeeping and Maintenance.
         services.TryAddScoped<IRoomReadiness, NoRoomReadinessData>();
@@ -41,7 +43,7 @@ public static class FrontDeskModule
             .AddRequestHandlers(typeof(FrontDeskModule).Assembly);
     }
 
-    /// <summary>Maps the module's endpoints: <c>/api/stays</c> and <c>/api/business-day</c>.</summary>
+    /// <summary>Maps the module's endpoints: <c>/api/stays</c>, <c>/api/business-day</c> and <c>/api/night-audits</c>.</summary>
     public static IEndpointRouteBuilder MapFrontDeskEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -52,6 +54,7 @@ public static class FrontDeskModule
         MoveRoomEndpoint.Map(stays);
         CheckOutGuestEndpoint.Map(stays);
         StayEndpoints.Map(endpoints, stays);
+        NightAuditEndpoints.Map(endpoints.MapGroup("/api/night-audits").WithTags("Night audit"));
         return endpoints;
     }
 }

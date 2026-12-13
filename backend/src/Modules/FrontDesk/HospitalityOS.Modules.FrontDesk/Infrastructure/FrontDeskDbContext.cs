@@ -1,6 +1,7 @@
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.Modules.FrontDesk.Domain.BusinessDays;
+using HospitalityOS.Modules.FrontDesk.Domain.NightAudit;
 using HospitalityOS.Modules.FrontDesk.Domain.Occupancy;
 using HospitalityOS.Modules.FrontDesk.Domain.Stays;
 using HospitalityOS.Modules.PropertySetup.Contracts;
@@ -24,6 +25,12 @@ internal sealed class FrontDeskDbContext(DbContextOptions<FrontDeskDbContext> op
 
     public DbSet<CheckInOverride> CheckInOverrides => Set<CheckInOverride>();
 
+    public DbSet<NightAuditRun> NightAuditRuns => Set<NightAuditRun>();
+
+    public DbSet<RoomChargeMarker> RoomCharges => Set<RoomChargeMarker>();
+
+    public DbSet<DailyFigures> DailyFigures => Set<DailyFigures>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -41,6 +48,10 @@ internal sealed class FrontDeskDbContext(DbContextOptions<FrontDeskDbContext> op
         modelBuilder.Entity<Stay>().HasQueryFilter(stay => stay.TenantId == CurrentTenantId);
         modelBuilder.Entity<RoomOccupancy>().HasQueryFilter(room => room.TenantId == CurrentTenantId);
         modelBuilder.Entity<CheckInOverride>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NightAuditRun>().HasQueryFilter(run => run.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NightAuditStep>().HasQueryFilter(step => step.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RoomChargeMarker>().HasQueryFilter(marker => marker.TenantId == CurrentTenantId);
+        modelBuilder.Entity<DailyFigures>().HasQueryFilter(figures => figures.TenantId == CurrentTenantId);
     }
 
     private sealed class RoomIdConverter() : ValueConverter<RoomId, Guid>(id => id.Value, value => new RoomId(value));

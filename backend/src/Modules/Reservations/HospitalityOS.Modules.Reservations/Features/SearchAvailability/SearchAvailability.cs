@@ -79,7 +79,7 @@ internal sealed class SearchAvailabilityHandler(ReservationsDbContext db, ITenan
     public async Task<Result<AvailabilityResponse>> HandleAsync(SearchAvailability request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (loaded.IsFailure)
         {
             return loaded.Error;

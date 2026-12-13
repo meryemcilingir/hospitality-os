@@ -10,6 +10,7 @@ using HospitalityOS.Modules.PropertySetup.Contracts;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
 using HospitalityOS.Modules.Reservations.Features.Common;
 using HospitalityOS.Modules.Reservations.Features.SearchAvailability;
+using HospitalityOS.Modules.Reservations.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -68,13 +69,13 @@ internal sealed class CreateReservationValidator : AbstractValidator<CreateReser
     }
 }
 
-internal sealed class CreateReservationHandler(ITenantContext tenant, IPropertySetupApi setup, ReservationBooking booking, IClock clock)
+internal sealed class CreateReservationHandler(ReservationsDbContext db, ITenantContext tenant, IPropertySetupApi setup, ReservationBooking booking, IClock clock)
     : ICommandHandler<CreateReservation, Result<ReservationResponse>>
 {
     public async Task<Result<ReservationResponse>> HandleAsync(CreateReservation request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (loaded.IsFailure)
         {
             return loaded.Error;

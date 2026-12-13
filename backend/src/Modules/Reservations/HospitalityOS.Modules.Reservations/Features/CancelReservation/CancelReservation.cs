@@ -41,7 +41,7 @@ internal sealed class CancelReservationHandler(
     public async Task<Result<ReservationResponse>> HandleAsync(CancelReservation request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (loaded.IsFailure)
         {
             return loaded.Error;
@@ -86,7 +86,8 @@ internal static class Penalties
     /// property's check-in time, local, minus the free hours — otherwise first night, percent of the line total, or the
     /// fixed amount.
     /// </summary>
-    public static Money Due(Reservation reservation, PropertySettingsInfo settings, DateTimeOffset now)
+    /// <remarks>A no-show (F10) is past every deadline: <paramref name="noShow"/> charges regardless of the clock.</remarks>
+    public static Money Due(Reservation reservation, PropertySettingsInfo settings, DateTimeOffset now, bool noShow = false)
     {
         ArgumentNullException.ThrowIfNull(reservation);
         ArgumentNullException.ThrowIfNull(settings);
@@ -96,7 +97,7 @@ internal static class Penalties
         var total = Money.Zero(reservation.Currency);
         foreach (var line in reservation.Lines)
         {
-            if (now < arrival.AddHours(-line.Policy.FreeUntilHoursBeforeArrival))
+            if (!noShow && now < arrival.AddHours(-line.Policy.FreeUntilHoursBeforeArrival))
             {
                 continue;
             }

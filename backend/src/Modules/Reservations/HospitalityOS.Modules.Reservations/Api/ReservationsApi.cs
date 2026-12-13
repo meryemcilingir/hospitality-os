@@ -9,6 +9,7 @@ using HospitalityOS.Modules.Reservations.Domain.Assignments;
 using HospitalityOS.Modules.Reservations.Domain.Rates;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
 using HospitalityOS.Modules.Reservations.Features.Assignments;
+using HospitalityOS.Modules.Reservations.Features.CancelReservation;
 using HospitalityOS.Modules.Reservations.Features.Common;
 using HospitalityOS.Modules.Reservations.Features.CreateReservation;
 using HospitalityOS.Modules.Reservations.Infrastructure;
@@ -94,7 +95,7 @@ internal sealed class ReservationsApi(
     public async Task<Result<WalkInInfo>> CreateWalkInAsync(WalkInRequest request, DateOnly businessDate, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (loaded.IsFailure)
         {
             return loaded.Error;
@@ -154,7 +155,7 @@ internal sealed class ReservationsApi(
 
     public async Task<Result<ExtensionOutcome>> ExtendStayAsync(ReservationId reservationId, Guid lineId, DateOnly newDeparture, DateOnly businessDate, CancellationToken cancellationToken)
     {
-        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (loaded.IsFailure)
         {
             return loaded.Error;
@@ -287,6 +288,53 @@ internal sealed class ReservationsApi(
             new RoomAssigned(reservation.Id.Value, line.Id, roomId.Value, segment.From, segment.To, segment.IsTypeChange),
             cancellationToken);
         return new RoomMoveInfo(fromRoom, roomId, segment.IsTypeChange);
+    }
+
+    public async Task<int> MarkNoShowsAsync(DateOnly businessDate, CancellationToken cancellationToken)
+    {
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
+        if (loaded.IsFailure)
+        {
+            return 0;
+        }
+
+        var scope = loaded.Value;
+        var ids = await db.Reservations
+            .Where(reservation => reservation.PropertyId == scope.PropertyId && reservation.Status == ReservationStatus.Confirmed && reservation.Arrival <= businessDate)
+            .Select(reservation => reservation.Id)
+            .ToListAsync(cancellationToken);
+        var now = clock.UtcNow;
+        foreach (var id in ids)
+        {
+            var reservation = (await ReservationLoader.LoadAsync(db, id, scope.PropertyId, cancellationToken))!;
+            var penalty = Penalties.Due(reservation, scope.Settings, now, noShow: true);
+            var release = StayPrice.Demand(reservation.Lines.Select(line => (line.RoomTypeId, line.Nights.Select(night => night.Date))))
+                .ToDictionary(pair => pair.Key, pair => -pair.Value);
+            var released = await inventory.ApplyAsync(scope.PropertyId, release, cancellationToken);
+            if (released.IsFailure)
+            {
+                throw new InvalidOperationException($"Releasing a no-show's inventory failed: {released.Error}.");
+            }
+
+            reservation.MarkNoShow(penalty.Amount, now);
+            await assignments.CancelAllAsync(reservation, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await publisher.PublishAsync(new ReservationNoShow(reservation.Id.Value, businessDate, penalty.Amount, penalty.Currency), cancellationToken);
+        }
+
+        return ids.Count;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, NightCharge>> GetNightPricesAsync(IReadOnlyCollection<Guid> lineIds, DateOnly night, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(lineIds);
+        var rows = await (
+            from line in db.Set<ReservationLine>().AsNoTracking()
+            join price in db.Set<ReservationNight>().AsNoTracking() on line.Id equals price.LineId
+            where lineIds.Contains(line.Id) && price.Date == night
+            select new { line.Id, price.Amount, line.RatePlanCode })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(row => row.Id, row => new NightCharge(row.Amount.Amount, row.Amount.Currency, row.RatePlanCode));
     }
 
     private Task<RoomAssignment?> ActiveSegmentOnAsync(Guid lineId, DateOnly night, CancellationToken cancellationToken, bool tracked = false) =>

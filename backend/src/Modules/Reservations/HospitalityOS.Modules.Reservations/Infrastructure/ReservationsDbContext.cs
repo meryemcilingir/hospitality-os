@@ -3,6 +3,7 @@ using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.Modules.PropertySetup.Contracts;
 using HospitalityOS.Modules.Reservations.Contracts;
 using HospitalityOS.Modules.Reservations.Domain.Assignments;
+using HospitalityOS.Modules.Reservations.Domain.BusinessDates;
 using HospitalityOS.Modules.Reservations.Domain.Inventory;
 using HospitalityOS.Modules.Reservations.Domain.Rates;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
@@ -29,6 +30,8 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
 
     public DbSet<RoomAssignment> Assignments => Set<RoomAssignment>();
 
+    public DbSet<BusinessDateCopy> BusinessDates => Set<BusinessDateCopy>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -52,6 +55,14 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
         modelBuilder.Entity<ReservationLine>().HasQueryFilter(line => line.TenantId == CurrentTenantId);
         modelBuilder.Entity<ReservationNight>().HasQueryFilter(night => night.TenantId == CurrentTenantId);
         modelBuilder.Entity<RoomAssignment>().HasQueryFilter(assignment => assignment.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BusinessDateCopy>().HasQueryFilter(copy => copy.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BusinessDateCopy>(builder =>
+        {
+            builder.ToTable("business_dates");
+            builder.HasKey(copy => copy.PropertyId);
+            builder.Property(copy => copy.PropertyId).ValueGeneratedNever();
+            builder.HasIndex(copy => new { copy.TenantId, copy.PropertyId }).IsUnique();
+        });
     }
 
     private sealed class RoomTypeIdConverter() : ValueConverter<RoomTypeId, Guid>(id => id.Value, value => new RoomTypeId(value));

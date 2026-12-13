@@ -35,6 +35,16 @@ public interface IReservationsApi
     Task<Result<ExtensionOutcome>> ExtendStayAsync(ReservationId reservationId, Guid lineId, DateOnly newDeparture, DateOnly businessDate, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Night audit step (F9, F10) — an orchestrated command, its own transaction: every reservation arriving on or before
+    /// <paramref name="businessDate"/> that is still confirmed becomes a no-show; its inventory and rooms are released and
+    /// the penalty from the snapshot policy is recorded as due. Idempotent: no-shows are not touched again. Returns the count.
+    /// </summary>
+    Task<int> MarkNoShowsAsync(DateOnly businessDate, CancellationToken cancellationToken);
+
+    /// <summary>The snapshot price (R3) of <paramref name="night"/> for each line that has one.</summary>
+    Task<IReadOnlyDictionary<Guid, NightCharge>> GetNightPricesAsync(IReadOnlyCollection<Guid> lineIds, DateOnly night, CancellationToken cancellationToken);
+
+    /// <summary>
     /// ADR-0016 <c>MoveRoom</c>, Reservations part (F5): ends the line's current segment on <paramref name="businessDate"/>
     /// and starts one on <paramref name="roomId"/> until departure (R6; R7 unless <paramref name="allowTypeChange"/>).
     /// </summary>
@@ -59,6 +69,9 @@ public sealed record WalkInInfo(ReservationId ReservationId, Guid LineId, RoomId
 
 /// <summary>Extended (with the new departure), or not — then <c>ProposedRooms</c> are free rooms of the type for the whole new stay (F4).</summary>
 public sealed record ExtensionOutcome(bool Extended, DateOnly Departure, IReadOnlyList<RoomId> ProposedRooms);
+
+/// <summary>The price of one night of a line and the plan it was booked with.</summary>
+public sealed record NightCharge(decimal Amount, string Currency, string RatePlanCode);
 
 public sealed record RoomMoveInfo(RoomId FromRoomId, RoomId ToRoomId, bool IsTypeChange);
 

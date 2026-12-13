@@ -64,7 +64,7 @@ internal sealed class SetDailyRatesHandler(ReservationsDbContext db, ITenantCont
     public async Task<Result<SetDailyRatesResponse>> HandleAsync(SetDailyRates request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var scope = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var scope = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (scope.IsFailure)
         {
             return scope.Error;
@@ -147,7 +147,7 @@ internal sealed class GetRateGridHandler(ReservationsDbContext db, ITenantContex
     public async Task<Result<RateGridResponse>> HandleAsync(GetRateGrid request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var scope = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var scope = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (scope.IsFailure)
         {
             return scope.Error;

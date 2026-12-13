@@ -55,7 +55,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `reservations.reservation-created` | reservationId, confirmationNo, arrival, departure, roomTypes, guestId (null until Guests links profiles), source, vip — no names or contact data | Guests, Housekeeping (sequencing), Insights | v0.1 | ● | ● |
 | `reservations.reservation-modified` | reservationId, changes (`dates`, `roomTypes`, `ratePlans`, `occupancy`) | Guests, Housekeeping, Insights | v0.1 | ● | ● |
 | `reservations.reservation-cancelled` | reservationId, penaltyAmount, currency (recorded as due, R4) | Guests, Insights | v0.1 | ● | ● |
-| `reservations.reservation-no-show` | reservationId, penalty | Billing (penalty if folio), Insights | v0.1 | ● | ● |
+| `reservations.reservation-no-show` | reservationId, businessDate, penaltyAmount, currency (recorded as due, F10) | Billing (penalty if folio), Insights | v0.1 | ● | ● |
 | `reservations.room-assigned` | reservationId, lineId, roomId, from, to, isTypeChange | Insights (board flags), Housekeeping | v0.1 | — | ● |
 | `reservations.inventory-conflict-detected` | roomTypeId, dates, reason (`PhysicalCountReduced`; OOO from 2.3), affectedReservationIds | Notifications (FDM), Insights | v0.1 | ● | ● |
 | `reservations.rates-changed` | ratePlanId, roomTypeId, dateRange | Insights | v0.4 | — | — |
@@ -68,9 +68,9 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `frontdesk.stay-extended` | stayId, roomId, previousDeparture, newDeparture | Housekeeping, Insights | v0.1 | ● | ● |
 | `frontdesk.stay-room-moved` | stayId, fromRoomId, toRoomId, businessDate, reason | Housekeeping (old room Dirty), Insights | v0.1 | ● | ● |
 | `frontdesk.room-occupancy-changed` | roomId, state (`Occupied`/`Vacant`), stayId | Insights (board) | v0.1 | — | — |
-| `frontdesk.room-charge-due` | stayId, businessDate, amount, ratePlan | Billing (post charge) | v0.1 | — | — |
-| `frontdesk.night-audit-completed` | businessDate, summary | Insights (DailyKpi), Notifications | v0.1 | ● | ● |
-| `frontdesk.business-date-advanced` | newBusinessDate | All caches, Insights | v0.1 | — | ● |
+| `frontdesk.room-charge-due` | stayId, businessDate, amount, currency, ratePlan (snapshot price, R3) | Billing (post charge) | v0.1 | — | — |
+| `frontdesk.night-audit-completed` | runId, businessDate, roomsOccupied, noShows, roomChargesPosted, roomRevenue, currency | Insights (DailyKpi), Notifications | v0.1 | ● | ● |
+| `frontdesk.business-date-advanced` | previousBusinessDate, newBusinessDate | Reservations and Billing (local copy for their own reads), Insights | v0.1 | — | ● |
 
 ### Billing
 | Event | Key data | Consumers | Rel | Auto | TL |

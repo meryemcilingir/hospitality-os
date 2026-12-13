@@ -45,7 +45,7 @@ internal sealed class GetRoomTypeInventoryHandler(ReservationsDbContext db, ITen
     public async Task<Result<RoomTypeInventoryResponse>> HandleAsync(GetRoomTypeInventory request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var scope = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var scope = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (scope.IsFailure)
         {
             return scope.Error;

@@ -76,7 +76,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 1.9 | ☑ Walk-in, extension, room move | F3, F4 (proposes move when unavailable), F5 transactional exception with rollback test |
 | 1.10 | ☑ Billing core | Folio, charges, payments, reversals (B1–B6); DB grants make `folio_entries` insert-only (test) |
 | 1.11 | ☑ Check-out | F6 transactional exception: balance ≠ 0 rejected; failure in either module rolls back both (test) |
-| 1.12 | Minimal night audit | F8–F10; steps persisted; double start rejected; re-run posts each room charge once (B3). **Business date:** the date roll is the moment Reservations must follow the business date instead of the property's calendar date (availability, arrival checks, inventory horizon) — verify it here (owner, 2026-12-13) |
+| 1.12 | ☑ Minimal night audit | F8–F10; steps persisted; double start rejected; re-run posts each room charge once (B3). **Business date:** the date roll is the moment Reservations must follow the business date instead of the property's calendar date (availability, arrival checks, inventory horizon) — verify it here (owner, 2026-12-13) |
 | 1.13 | Front desk UI | Dashboard, availability calendar, reservation wizard, assignment, check-in/out, walk-in, extend, move dialogs, stay + folio, night audit wizard; flows F-1, F-4, F-5 pass in Playwright |
 | 1.14 | Showcase | Article: "Never double-sell a room: optimistic concurrency + PostgreSQL exclusion constraints" |
 
@@ -101,6 +101,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 **Note for 1.10 (2026-12-13):** Billing module (schema `billing`); folio opened from `frontdesk.stay-checked-in`; B1–B6 tested; `folio_entries` insert-only by grants. B6 uses the new permission `folio.reverse-above-limit` (FDM, GM; owner). The architecture test's synchronous graph now ignores integration event types (owner): event consumption is asynchronous by definition (modules.md §2), and two new rule-verification samples prove both directions.
 
 **Note for 1.11 (2026-12-13):** check-out is atomic with Billing (ADR-0016), rollback tested from both sides; the reservation's `CheckedOut` status and the release of an early departure's nights (F7) follow from `frontdesk.stay-checked-out` (Reservations consumer, business date from the event). Fixed on the way (task 1.10 PR): two concurrent conflicting room assignments can deadlock on the exclusion index (40P01) — now a 409 like 23P01.
+
+**Note for 1.12 (2026-12-13):** night audit as an orchestrator with five persisted steps, each its own transaction; resume and B3 proven by a test that fails step 4, forces a second emission of the room charges and resumes. Business date (owner): FrontDesk passes it to every operation it starts; Reservations and Billing keep local copies from `business-date-advanced` for their own reads; a date ahead of the calendar cannot be audited. Daily figures are captured for the KPIs of 5.6.
 
 **Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
 

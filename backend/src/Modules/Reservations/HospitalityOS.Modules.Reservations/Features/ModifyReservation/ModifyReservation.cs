@@ -72,7 +72,7 @@ internal sealed class ModifyReservationHandler(
     public async Task<Result<ReservationResponse>> HandleAsync(ModifyReservation request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken, db);
         if (loaded.IsFailure)
         {
             return loaded.Error;

@@ -95,6 +95,30 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.BusinessDates.BusinessDateCopy", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("PropertyId")
+                        .HasName("pk_business_dates");
+
+                    b.HasIndex("TenantId", "PropertyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_business_dates_tenant_id_property_id");
+
+                    b.ToTable("business_dates", "reservations");
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Inventory.RoomTypeInventory", b =>
                 {
                     b.Property<Guid>("TenantId")

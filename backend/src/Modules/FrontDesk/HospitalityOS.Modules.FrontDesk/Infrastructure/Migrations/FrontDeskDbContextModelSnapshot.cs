@@ -59,6 +59,194 @@ namespace HospitalityOS.Modules.FrontDesk.Infrastructure.Migrations
                     b.ToTable("business_days", "frontdesk");
                 });
 
+            modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.DailyFigures", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<int>("Arrivals")
+                        .HasColumnType("integer")
+                        .HasColumnName("arrivals");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("captured_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<int>("Departures")
+                        .HasColumnType("integer")
+                        .HasColumnName("departures");
+
+                    b.Property<int>("NoShows")
+                        .HasColumnType("integer")
+                        .HasColumnName("no_shows");
+
+                    b.Property<int>("RoomCharges")
+                        .HasColumnType("integer")
+                        .HasColumnName("room_charges");
+
+                    b.Property<decimal>("RoomRevenue")
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("room_revenue");
+
+                    b.Property<int>("RoomsOccupied")
+                        .HasColumnType("integer")
+                        .HasColumnName("rooms_occupied");
+
+                    b.HasKey("TenantId", "PropertyId", "BusinessDate")
+                        .HasName("pk_daily_figures");
+
+                    b.ToTable("daily_figures", "frontdesk");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.NightAuditRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("last_error");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid?>("StartedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("started_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_night_audit_runs");
+
+                    b.HasIndex("TenantId", "PropertyId", "BusinessDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_night_audit_runs_tenant_id_property_id_business_date");
+
+                    b.ToTable("night_audit_runs", "frontdesk");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.NightAuditStep", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("TenantId", "RunId", "Number")
+                        .HasName("pk_night_audit_steps");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("ix_night_audit_steps_run_id");
+
+                    b.ToTable("night_audit_steps", "frontdesk");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.RoomChargeMarker", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("StayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stay_id");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.HasKey("TenantId", "StayId", "BusinessDate")
+                        .HasName("pk_room_charges_emitted");
+
+                    b.HasIndex("TenantId", "PropertyId", "BusinessDate")
+                        .HasDatabaseName("ix_room_charges_emitted_tenant_id_property_id_business_date");
+
+                    b.ToTable("room_charges_emitted", "frontdesk");
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.Occupancy.RoomOccupancy", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -233,6 +421,21 @@ namespace HospitalityOS.Modules.FrontDesk.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_stays_departure_after_arrival", "expected_departure > arrival");
                         });
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.NightAuditStep", b =>
+                {
+                    b.HasOne("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.NightAuditRun", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_night_audit_steps_night_audit_runs_run_id");
+                });
+
+            modelBuilder.Entity("HospitalityOS.Modules.FrontDesk.Domain.NightAudit.NightAuditRun", b =>
+                {
+                    b.Navigation("Steps");
                 });
 #pragma warning restore 612, 618
         }
