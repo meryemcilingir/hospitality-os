@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `property.settings-changed` carries the property's `timeZoneId` (additive).
+- Ops Timeline backend (task 2.6): one entry per TL event with its own per-property sequence, i18n summary key and arguments, actor, room and payload; `GET /api/insights/timeline` with `afterSequence` catch-up; live feed `insights.timeline-entry-added`; daily 90-day retention job.
+
+### Added
 - Live Room Board backend (task 2.5): Insights module (schema `insights`) projecting occupancy, cleanliness, operational state (and privacy `None`) per room from events, with arrival/departure flags for the business date, `Vip` and `Conflict` flags and its own sequence; `GET /api/insights/room-board`; `insights.room-board-changed` pushed to the board group. New event `reservations.room-unassigned`.
 
 ### Changed

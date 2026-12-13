@@ -297,3 +297,29 @@ internal sealed class BoardRoomUnassignedConsumer(InsightsDbContext db, Board bo
         }
     }
 }
+
+/// <summary>The property's time zone: its local date is "today" until FrontDesk reports a business date.</summary>
+internal sealed class BoardPropertySettingsConsumer(InsightsDbContext db, Board board) : IIntegrationEventHandler<PropertySettingsChanged>
+{
+    public async Task HandleAsync(PropertySettingsChanged integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.PropertyId is not { } propertyId || integrationEvent.TimeZoneId is not { } zone)
+        {
+            return;
+        }
+
+        var property = await db.Properties.SingleOrDefaultAsync(row => row.PropertyId == propertyId, cancellationToken);
+        if (property is null)
+        {
+            db.Properties.Add(new InsightsProperty { TenantId = context.TenantId, PropertyId = propertyId, TimeZoneId = zone });
+        }
+        else
+        {
+            property.TimeZoneId = zone;
+        }
+
+        await board.PublishAsync(propertyId, null, cancellationToken);
+    }
+}

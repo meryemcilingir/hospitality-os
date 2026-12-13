@@ -105,6 +105,16 @@ internal sealed class BoardPeriod
     public bool Overlaps(DateOnly from, DateOnly to) => From < to && (To is null || (from < To && From < To));
 }
 
+/// <summary>The property's time zone (from <c>property.settings-changed</c>): its local date until the business date is known.</summary>
+internal sealed class InsightsProperty
+{
+    public TenantId TenantId { get; set; }
+
+    public PropertyId PropertyId { get; set; }
+
+    public string TimeZoneId { get; set; } = string.Empty;
+}
+
 /// <summary>Insights' copy of FrontDesk's business date (arrivals/departures "today", operational state).</summary>
 internal sealed class InsightsBusinessDate
 {

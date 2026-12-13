@@ -4318,6 +4318,54 @@
           }
         }
       }
+    },
+    "/api/insights/timeline": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "operationId": "GetTimeline",
+        "parameters": [
+          {
+            "name": "afterSequence",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5446,6 +5494,7 @@
           }
         }
       },
+      "JsonElement": {},
       "Login": {
         "required": [
           "email",
@@ -7202,6 +7251,108 @@
           "InHouse",
           "CheckedOut"
         ]
+      },
+      "TimelineEntryResponse": {
+        "required": [
+          "sequence",
+          "eventId",
+          "type",
+          "module",
+          "summaryKey",
+          "summaryArgs",
+          "actorType",
+          "actorId",
+          "roomId",
+          "roomNumber",
+          "occurredAt",
+          "correlationId",
+          "payload"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "summaryKey": {
+            "type": "string"
+          },
+          "summaryArgs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roomId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roomNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "correlationId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "TimelineResponse": {
+        "required": [
+          "entries",
+          "latestSequence",
+          "resetRequired"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntryResponse"
+            }
+          },
+          "latestSequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resetRequired": {
+            "type": "boolean"
+          }
+        }
       },
       "WalkInBooker": {
         "required": [

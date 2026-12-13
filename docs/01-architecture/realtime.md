@@ -80,6 +80,8 @@ Single instance in all v0.x releases. For multiple instances: Redis backplane (`
 `DbSession.AfterCommitAsync`: it leaves after the commit, never after a rollback; outside a unit of work it leaves at once.
 A failing send does not fail the committed work (hints are best effort). The first stream is the Live Room Board:
 `insights.room-board-changed` `{rooms: [entry…]}` to the board group, `sequence` = the board's own sequence (insights.md §6).
+The Ops Timeline (task 2.6) sends `insights.timeline-entry-added` to the property group with the timeline's sequence;
+`GET /api/insights/timeline?afterSequence=` is the catch-up (`resetRequired` → full reload).
 
 Client method: `message`, payload `RealtimeEnvelope` (`type`, `sequence`, `occurredAt`, `correlationId`, `data`).
 Authentication: the staff JWT in the `Authorization` header, or as `access_token` query parameter for WebSockets —

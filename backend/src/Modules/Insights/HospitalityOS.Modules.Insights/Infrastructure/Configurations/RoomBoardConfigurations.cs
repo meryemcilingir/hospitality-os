@@ -71,6 +71,16 @@ internal sealed class InsightsBusinessDateConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class InsightsPropertyConfiguration : IEntityTypeConfiguration<InsightsProperty>
+{
+    public void Configure(EntityTypeBuilder<InsightsProperty> builder)
+    {
+        builder.ToTable("properties");
+        builder.HasKey(row => new { row.TenantId, row.PropertyId });
+        builder.Property(row => row.TimeZoneId).HasMaxLength(64);
+    }
+}
+
 internal sealed class BoardSequenceConfiguration : IEntityTypeConfiguration<BoardSequence>
 {
     public void Configure(EntityTypeBuilder<BoardSequence> builder)

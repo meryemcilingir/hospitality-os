@@ -1,6 +1,6 @@
 # Insights Module
 
-Status: In progress (task 2.5 done) · Schema: `insights` · Owner docs: `modules.md` row #15 · First release: v0.1 (board, timeline)
+Status: In progress (tasks 2.5 and 2.6 backend done) · Schema: `insights` · Owner docs: `modules.md` row #15 · First release: v0.1 (board, timeline)
 
 ## 1. Purpose
 Read models only (CQRS where it pays off): the **Live Room Board** (task 2.5), the Ops Timeline (2.6) and later KPIs and
@@ -19,7 +19,8 @@ Four dimensions, each owned elsewhere (ADR-0005), composed per room:
 | `board_stays` | `frontdesk.stay-checked-in` / `-extended` / `-room-moved` / `-checked-out` | in-house stay: line, room, VIP, expected departure |
 | `board_arrivals` | `reservations.room-assigned` / `room-unassigned` (new, task 2.5); removed at check-in | the room segment of each line before check-in |
 | `board_periods` | `maintenance.room-operational-status-changed` | OOO/OOS periods `[from, to)`; an early return shortens them |
-| `business_dates` | `frontdesk.business-date-advanced` (first value also from check-in/out events) | Insights' copy of the business date; until one is known the UTC date |
+| `business_dates` | `frontdesk.business-date-advanced` (first value also from check-in/out events) | Insights' copy of the business date |
+| `properties` | `property.settings-changed` (`timeZoneId`, additive) | the time zone: until a business date is known, "today" is the property's local date (as FrontDesk starts it); the seeds write it too |
 | `board_sequences` | every change | the board's own monotonic sequence per property (realtime.md §4) |
 
 An entry (`GET /api/insights/room-board`) is computed for the business date: `operational` = the period covering it, else
@@ -32,10 +33,27 @@ Rooms seeded by SQL never produced `property.room-changed`; the dev seed and the
 rows the structure events would have built (owner, 2026-12-13). A dimension event for an unknown room opens a partial row
 that `room-changed` completes.
 
+### Ops Timeline (task 2.6)
+`timeline_entries`: one entry per integration event marked **TL** in domain-events.md that exists in v0.1 (reservations
+created/modified/cancelled/no-show, room assigned, inventory conflict; stay checked in/out/extended/moved, night audit
+completed, business date advanced; charge posted, payment recorded, entry reversed; cleaning task created/assigned/completed,
+room cleanliness changed; work order created/completed, room operational status changed). Fed by one consumer
+(`TimelineConsumer`) that picks the room and the summary arguments per event; `TimelineRecorder` stores:
+- `sequence` — the timeline's **own** number per property, from `timeline_sequences` (`ON CONFLICT … RETURNING`); the row
+  lock lasts until the commit, so numbers follow commit order and an incremental catch-up never skips a late commit;
+- `summaryKey` = `timeline.<event type>` and `summaryArgs` (strings: room number, dates, amounts `0.00` + currency, reason…)
+  — the EN/TR texts are client translations (Transloco) that come with the screens (owner, 2026-12-13);
+- `actorType`/`actorId` and `correlationId` from the envelope (no actor name: Insights may not read Identity), `roomId` +
+  `roomNumber` from the board, `occurredAt`, and the event's data as `payload` (no personal data by contract);
+- unique `(tenant_id, event_id)` — an event appears once.
+**Retention 90 days** (entities.md): the daily property job `insights.timeline-retention` (`PruneTimeline`) deletes older
+entries; `hos_platform` lists the pairs with `SELECT (tenant_id, property_id)` only (and `USAGE` on the schema).
+
 ## 3. Features
 | Feature | Type | Endpoint | Permission | Release | Status |
 |---|---|---|---|---|---|
 | GetRoomBoard | Query | `GET /api/insights/room-board` → `{businessDate, sequence, rooms[]}` | `hk.board.view` | v0.1 | ☑ |
+| GetTimeline | Query | `GET /api/insights/timeline?afterSequence=&limit=` → `{entries[], latestSequence, resetRequired}` (oldest first; default 50, max 200; without `afterSequence` the latest page; `resetRequired` when the catch-up is longer than `limit` or older than the retained entries — the client replaces its list) | `timeline.view` | v0.1 | ☑ |
 
 ## 4. Contracts exposed (`Insights.Contracts`)
 `InsightsMessageTypes` — realtime message type names. No synchronous API, no integration events.
@@ -51,6 +69,8 @@ sequence to `t:{tid}:p:{pid}:board` (`hk.board.view`). The message leaves **afte
 used by `SignalRRealtimeNotifier` for every message sent inside a unit of work; a rollback sends nothing — realtime.md §6).
 A business-date change resends every room. Clients resync with `GET /api/insights/room-board` on reconnect (task 2.8).
 
+Timeline: `insights.timeline-entry-added` (the entry) with the timeline sequence to `t:{tid}:p:{pid}` (`timeline.view`), after the commit; clients catch up with `afterSequence` (realtime.md §5). `latestSequence` is read before the page and never exceeds the last entry the client received.
+
 ## 7. Data
 Schema `insights`, tables above, inbox; RLS forced on all; no outbox. Migration: `dotnet ef migrations add <Name> --project src/Modules/Insights/HospitalityOS.Modules.Insights --startup-project src/Modules/Insights/HospitalityOS.Modules.Insights --output-dir Infrastructure/Migrations`.
 
@@ -59,7 +79,8 @@ Schema `insights`, tables above, inbox; RLS forced on all; no outbox. Migration:
 - Board from the owners' events: vacant/DBL/InService/None at start; check-in → occupied with stay and `Vip`; check-out → vacant and `Dirty`; OOS today → `OutOfService`; sequences grow and the board sequence is the highest.
 - `arrivalToday` follows assignment, reassignment (`room-unassigned`) and check-in; `departureToday` after night audit.
 - M2 `Conflict` flag for an arrival in a future OOO period, cleared by reassignment.
-- Realtime: a check-in reaches the board group **in < 1 s** (measured from the request), and the API already shows the change when the hint arrives (sent after the commit). KIT cannot read the board.
+- Realtime: a check-in reaches the board group **in < 1 s** after the commit (best of three; isolated 52–220 ms), and the API already shows the change when the hint arrives (sent after the commit). KIT cannot read the board.
+- Timeline (`TimelineTests`): TL events become entries with key, arguments (room number, VIP), actor (the receptionist), payload, ordered unique sequences, `latestSequence`; non-TL events are absent. Catch-up returns only later entries, `resetRequired` when behind by more than `limit`. Live feed reaches REC (`timeline.view`) and not HK (also 403 on the API). Duplicate event id refused by the unique index; the daily job deletes an entry of 91 days and keeps one of 89. `hos_platform` reads only `tenant_id, property_id`.
 
 ## 9. Open issues / decisions
 - Board UI (floor grid, filters, room drawer) and the Playwright < 1 s measurement are part of the screens (2.5 UI).

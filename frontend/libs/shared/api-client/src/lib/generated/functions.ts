@@ -143,3 +143,5 @@ export type { ReturnRoomToService$Params as ReturnRoomToService$Params } from '.
 export { returnRoomToService as returnRoomToService } from './fn/maintenance/return-room-to-service';
 export type { GetRoomBoard$Params as GetRoomBoard$Params } from './fn/insights/get-room-board';
 export { getRoomBoard as getRoomBoard } from './fn/insights/get-room-board';
+export type { GetTimeline$Params as GetTimeline$Params } from './fn/insights/get-timeline';
+export { getTimeline as getTimeline } from './fn/insights/get-timeline';

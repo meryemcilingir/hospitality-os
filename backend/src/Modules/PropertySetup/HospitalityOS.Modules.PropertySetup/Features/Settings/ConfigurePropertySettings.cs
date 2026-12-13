@@ -106,7 +106,7 @@ internal sealed class ConfigurePropertySettingsHandler(
         await db.SaveChangesAsync(cancellationToken);
         if (changed.Count > 0)
         {
-            await publisher.PublishAsync(new PropertySettingsChanged(changed), cancellationToken);
+            await publisher.PublishAsync(new PropertySettingsChanged(changed, settings.TimeZoneId), cancellationToken);
         }
 
         return PropertySettingsResponse.From(settings);
