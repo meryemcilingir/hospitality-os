@@ -93,6 +93,9 @@ public static class Permissions
         public const string View = "folio.view";
         public const string PostCharge = "folio.post-charge";
         public const string Reverse = "folio.reverse";
+
+        /// <summary>B6: reversals above the property's reversal limit (FDM, GM; owner decision 2026-12-13).</summary>
+        public const string ReverseAboveLimit = "folio.reverse-above-limit";
     }
 
     public static class Payments

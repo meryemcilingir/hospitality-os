@@ -30,7 +30,8 @@ public sealed record PropertySettingsInfo(
     string TimeZoneId,
     string Currency,
     TimeOnly CheckInTime,
-    TimeOnly CheckOutTime)
+    TimeOnly CheckOutTime,
+    decimal ReversalLimit = 0m)
 {
     /// <summary>The property's local calendar date at <paramref name="utcNow"/>.</summary>
     public DateOnly LocalDate(DateTimeOffset utcNow) =>

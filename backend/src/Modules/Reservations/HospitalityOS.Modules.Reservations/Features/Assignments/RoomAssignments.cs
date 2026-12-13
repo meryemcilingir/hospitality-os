@@ -81,7 +81,8 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
     }
 
     /// <summary>
-    /// Saves, translating the <c>EXCLUDE</c> constraint (23P01: a concurrent assignment won the race, R6) into 409
+    /// Saves, translating the <c>EXCLUDE</c> constraint (23P01, or 40P01 when two conflicting inserts deadlock: a concurrent
+    /// assignment won the race, R6) into 409
     /// <c>reservations.room_already_assigned</c>.
     /// </summary>
     public async Task<Result> SaveAsync(CancellationToken cancellationToken)
@@ -91,8 +92,10 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
             await db.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected })
         {
+            // Concurrent conflicting inserts wait on each other's tuple in the exclusion index; PostgreSQL may resolve that
+            // as a deadlock (40P01) instead of 23P01 — either way this request lost the race for the room (seen in CI).
             return ReservationsErrors.RoomAlreadyAssigned;
         }
     }

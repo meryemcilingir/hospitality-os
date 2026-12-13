@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Billing module (task 1.10): folios opened from check-in, charges, payments, reversals (`/api/folios`, idempotent commands), B1–B6 with the insert-only ledger enforced by grants; permission `folio.reverse-above-limit` (FDM, GM) for reversals above the limit; events `billing.folio-opened`, `charge-posted`, `payment-recorded`, `entry-reversed`.
+
+### Changed
+- Architecture test: the synchronous dependency graph counts non-event Contracts types only; consuming integration events is asynchronous.
+
+### Added
 - Walk-in, extension, room move (task 1.9): `POST /api/stays/walk-in` (idempotent), `POST /api/stays/{id}/extension` (proposes rooms when the current one is taken), `POST /api/stays/{id}/room-move`; atomic with Reservations (ADR-0016) and tested for rollback from both sides; events `frontdesk.stay-extended`, `frontdesk.stay-room-moved`; shared `ReservationBooking`.
 
 ### Added

@@ -97,6 +97,7 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
 | folio.view | — | ● | ● | ● | ● | — | — | — | — | ◐⁵ | — | — |
 | folio.post-charge | — | — | ● | ● | ● | — | — | — | — | ● | — | — |
 | folio.reverse | — | — | ● | ● | ◐⁶ | — | — | — | — | — | — | — |
+| folio.reverse-above-limit | — | — | ● | ● | — | — | — | — | — | — | — | — |
 | payments.record | — | — | ● | ● | ● | — | — | — | — | — | — | — |
 | guests.view | — | ● | ● | ● | ● | ◐⁷ | ◐⁷ | — | — | ◐⁷ | — | ◐⁷ |
 | guests.view-sensitive (ID documents) | — | — | ● | ● | ● | — | — | — | — | — | — | — |
@@ -128,7 +129,7 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
 3. HKS sees arrivals/departures (name, ETA, VIP flag, room) but no rates or payments.
 4. Only if the property grants night audit to the receptionist role.
 5. F&B charges only.
-6. Up to a property-defined amount; above it FDM/GM approval.
+6. Up to a property-defined amount (`ReversalLimit`); above it the permission `folio.reverse-above-limit` (FDM, GM; owner decision 2026-12-13 — v0.1 answers 403 `billing.reversal_above_limit`, the approval flow is planned for v1.0, roadmap 6.2).
 7. Operational view only: name, room, language, department-relevant preferences (allergies for F&B, pillow type for HK). No contact or ID data.
 8. Only `Ready → PickedUp → Delivered`.
 9. Revenue reports, not owner-level reports.

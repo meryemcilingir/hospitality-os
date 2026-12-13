@@ -1,0 +1,27 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.Modules.Billing.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace HospitalityOS.Modules.Billing.Infrastructure;
+
+/// <summary>Billing module persistence, schema <c>billing</c> (docs/03-modules/billing.md §7).</summary>
+internal sealed class BillingDbContext(DbContextOptions<BillingDbContext> options, ITenantContext tenantContext)
+    : ModuleDbContext(options, tenantContext)
+{
+    public const string Schema = "billing";
+
+    public DbSet<Folio> Folios => Set<Folio>();
+
+    public DbSet<FolioEntry> Entries => Set<FolioEntry>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(BillingDbContext).Assembly);
+
+        // T1, application layer: a caller only ever sees its own tenant. RLS repeats this in the database (T2).
+        modelBuilder.Entity<Folio>().HasQueryFilter(folio => folio.TenantId == CurrentTenantId);
+        modelBuilder.Entity<FolioEntry>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
+    }
+}

@@ -81,4 +81,36 @@ public static class ReservationSeed
         await transaction.CommitAsync(cancellationToken);
         return stayId;
     }
+
+    /// <summary>An open folio with one charge for a seeded stay (raw SQL as <c>hos_app</c>); returns (folio, entry).</summary>
+    public static async Task<(Guid FolioId, Guid EntryId)> SeedFolioAsync(this PostgresFixture database, SeededHotel hotel, Guid stayId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(hotel);
+        var folioId = Guid.CreateVersion7();
+        var entryId = Guid.CreateVersion7();
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await HotelSeed.ExecuteAsync(connection, transaction, "SELECT set_config('app.tenant_id', @tenant_id::text, true)", cancellationToken, ("tenant_id", hotel.Tenant.TenantId.Value));
+        await HotelSeed.ExecuteAsync(
+            connection,
+            transaction,
+            """
+            INSERT INTO billing.folios (id, tenant_id, property_id, stay_id, status, currency, balance, opened_at, closed_at)
+            VALUES (@folio, @tenant_id, @property_id, @stay, 'Open', @currency, 40, now(), NULL);
+            INSERT INTO billing.folio_entries (id, tenant_id, property_id, folio_id, type, amount, currency, description, category, source_type, source_id,
+                business_date, reverses_entry_id, reversed_type, payment_method, payment_reference, posted_by, posted_at)
+            VALUES (@entry, @tenant_id, @property_id, @folio, 'Charge', 40, @currency, 'Minibar', 'FoodAndBeverage', NULL, NULL, current_date, NULL, NULL, NULL, NULL, NULL, now());
+            """,
+            cancellationToken,
+            ("folio", folioId),
+            ("entry", entryId),
+            ("stay", stayId),
+            ("tenant_id", hotel.Tenant.TenantId.Value),
+            ("property_id", hotel.Tenant.PropertyId.Value),
+            ("currency", hotel.Currency));
+        await transaction.CommitAsync(cancellationToken);
+        return (folioId, entryId);
+    }
 }

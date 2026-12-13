@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\Modules\PropertySetup\HospitalityOS.Modules.PropertySetup\HospitalityOS.Modules.PropertySetup.csproj" />
     <ProjectReference Include="..\..\Modules\Reservations\HospitalityOS.Modules.Reservations\HospitalityOS.Modules.Reservations.csproj" />
     <ProjectReference Include="..\..\Modules\FrontDesk\HospitalityOS.Modules.FrontDesk\HospitalityOS.Modules.FrontDesk.csproj" />
+    <ProjectReference Include="..\..\Modules\Billing\HospitalityOS.Modules.Billing\HospitalityOS.Modules.Billing.csproj" />
   </ItemGroup>
 
 </Project>

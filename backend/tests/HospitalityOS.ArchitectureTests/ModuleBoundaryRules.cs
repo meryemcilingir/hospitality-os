@@ -59,14 +59,31 @@ internal static class ModuleBoundaryRules
     }
 
     /// <summary>Module → modules whose Contracts it (or its Contracts) references, from assembly metadata.</summary>
+    /// <summary>
+    /// Synchronous dependencies between modules (modules.md §2–§3): module M depends on O when any type of M (internals or
+    /// Contracts) uses a <b>non-event</b> type of O's Contracts — an interface to call, a DTO, an id. Consuming O's
+    /// integration events (<see cref="BuildingBlocks.Messaging.IIntegrationEvent"/>) is asynchronous (modules.md §4: the
+    /// consumer needs the event's type, never a call into O) and creates no edge. Refined on 2026-12-13 (owner) when
+    /// Billing started consuming FrontDesk's events while FrontDesk calls Billing at check-out (ADR-0016).
+    /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlySet<string>> SyncDependencyGraph(IReadOnlyList<ModuleAssemblies> modules) =>
         modules.ToDictionary(
             module => module.Name,
-            module => (IReadOnlySet<string>)module.Internals.GetReferencedAssemblies()
-                .Concat(module.Contracts.GetReferencedAssemblies())
-                .Select(reference => modules.FirstOrDefault(other => other != module && other.Contracts.GetName().Name == reference.Name))
-                .OfType<ModuleAssemblies>()
+            module => (IReadOnlySet<string>)modules
+                .Where(other => other != module
+                    && (DependsSynchronouslyOn(AllTypes(module.Internals), other.Contracts) || DependsSynchronouslyOn(AllTypes(module.Contracts), other.Contracts)))
                 .Select(other => other.Name)
                 .ToHashSet(StringComparer.Ordinal),
             StringComparer.Ordinal);
+
+    /// <summary>Whether any of <paramref name="types"/> uses a non-event type of <paramref name="contracts"/>.</summary>
+    public static bool DependsSynchronouslyOn(PredicateList types, System.Reflection.Assembly contracts) =>
+        types.And().HaveDependencyOnAny(SyncContractTypeNames(contracts)).GetTypes().Any();
+
+    /// <summary>Full names of a Contracts assembly's top-level types that are not integration events.</summary>
+    public static string[] SyncContractTypeNames(System.Reflection.Assembly contracts) =>
+        [.. contracts.GetTypes()
+            .Where(type => type.Namespace is not null && !type.IsNested && !type.Name.StartsWith('<')
+                && !typeof(BuildingBlocks.Messaging.IIntegrationEvent).IsAssignableFrom(type))
+            .Select(type => type.FullName!)];
 }

@@ -35,7 +35,7 @@
 ## 2. Dependency rules
 
 1. A module calls another only through `X.Contracts`.
-2. Synchronous calls form an **acyclic** graph (architecture test).
+2. Synchronous calls form an **acyclic** graph (architecture test). A synchronous dependency is the use of another module's non-event Contracts types (interfaces, DTOs, ids); consuming its integration events is asynchronous and creates no edge — the architecture test measures exactly that (refined 2026-12-13, owner, when Billing began consuming FrontDesk's events while FrontDesk calls Billing at check-out).
 3. Synchronous calls are **queries**, except:
    - **Atomic stay operations** (ADR-0016, supersedes ADR-0004): `CheckIn`, `WalkIn`, `ExtendStay`, `MoveRoom` (FrontDesk → Reservations) and `CheckOut` (FrontDesk → Billing) share one DB transaction.
    - **Orchestrators** (Night Audit in FrontDesk, Concierge, Automation, Simulation) may call whitelisted public commands; each call is its own transaction and each step is idempotent and resumable.

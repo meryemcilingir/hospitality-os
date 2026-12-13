@@ -13,7 +13,8 @@ internal sealed class PropertySetupApi(PropertySetupDbContext db) : IPropertySet
         var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.PropertyId == propertyId, cancellationToken);
         return settings is null
             ? null
-            : new PropertySettingsInfo(settings.PropertyId, settings.TimeZoneId, settings.Currency, settings.CheckInTime, settings.CheckOutTime);
+            : new PropertySettingsInfo(
+                settings.PropertyId, settings.TimeZoneId, settings.Currency, settings.CheckInTime, settings.CheckOutTime, settings.ReversalLimit.Amount);
     }
 
     public async Task<IReadOnlyList<RoomTypeInfo>> GetRoomTypesAsync(PropertyId propertyId, CancellationToken cancellationToken) =>
