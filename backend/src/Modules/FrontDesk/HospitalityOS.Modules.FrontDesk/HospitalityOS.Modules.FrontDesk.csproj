@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- FrontDesk module internals: features, domain, infrastructure. Everything is internal except FrontDeskModule. -->
+
+  <ItemGroup>
+    <!-- Design-time only (`dotnet ef migrations add`); not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Modules.FrontDesk.Contracts\HospitalityOS.Modules.FrontDesk.Contracts.csproj" />
+    <!-- Sync dependencies FrontDesk → Reservations, PropertySetup (modules.md §3); writes only in ADR-0016 operations. -->
+    <ProjectReference Include="..\..\Reservations\HospitalityOS.Modules.Reservations.Contracts\HospitalityOS.Modules.Reservations.Contracts.csproj" />
+    <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Module tests replace the room readiness port and use internal types directly. -->
+    <InternalsVisibleTo Include="HospitalityOS.Modules.FrontDesk.Tests" />
+  </ItemGroup>
+
+</Project>

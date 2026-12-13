@@ -5,6 +5,8 @@ export type { GetRoomTypeInventory$Params as GetRoomTypeInventory$Params } from 
 export { getRoomTypeInventory as getRoomTypeInventory } from './fn/inventory/get-room-type-inventory';
 export type { SearchAvailability$Params as SearchAvailability$Params } from './fn/availability/search-availability';
 export { searchAvailability as searchAvailability } from './fn/availability/search-availability';
+export type { GetBusinessDay$Params as GetBusinessDay$Params } from './fn/business-day/get-business-day';
+export { getBusinessDay as getBusinessDay } from './fn/business-day/get-business-day';
 export type { ListFailedOutboxMessages$Params as ListFailedOutboxMessages$Params } from './fn/outbox/list-failed-outbox-messages';
 export { listFailedOutboxMessages as listFailedOutboxMessages } from './fn/outbox/list-failed-outbox-messages';
 export type { ReplayOutboxMessage$Params as ReplayOutboxMessage$Params } from './fn/outbox/replay-outbox-message';
@@ -77,3 +79,7 @@ export type { UnassignRoom$Params as UnassignRoom$Params } from './fn/reservatio
 export { unassignRoom as unassignRoom } from './fn/reservations/unassign-room';
 export type { SuggestRooms$Params as SuggestRooms$Params } from './fn/reservations/suggest-rooms';
 export { suggestRooms as suggestRooms } from './fn/reservations/suggest-rooms';
+export type { CheckInGuest$Params as CheckInGuest$Params } from './fn/stays/check-in-guest';
+export { checkInGuest as checkInGuest } from './fn/stays/check-in-guest';
+export type { GetStay$Params as GetStay$Params } from './fn/stays/get-stay';
+export { getStay as getStay } from './fn/stays/get-stay';

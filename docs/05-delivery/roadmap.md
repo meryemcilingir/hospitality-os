@@ -72,7 +72,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 1.5 | ☑ Create reservation | Idempotent command; price snapshot (R3); test: 20 parallel requests for the last room → exactly 1 success (R1) |
 | 1.6 | ☑ Modify / cancel | Atomic release-and-reconsume (R5); cancellation releases inventory and computes penalty (R4); tests for failure leaving original intact |
 | 1.7 | ☑ Room assignment | Manual assign + auto-suggest; `EXCLUDE` constraint; test: overlapping insert via raw SQL fails with 23P01 (R6); type match/upgrade recorded (R7) |
-| 1.8 | Check-in | F1, F2, M4; events consumed by Billing (folio) and Insights; warning + audited override for dirty room. **Business date:** until now Reservations uses the property's *local calendar date* as "today" (it may not call FrontDesk); when FrontDesk introduces `BusinessDay`, Reservations switches to the business date (e.g. via the `frontdesk.business-date-advanced` event or a date passed by the FrontDesk commands) (owner, 2026-12-13) |
+| 1.8 | ☑ Check-in | F1, F2, M4; events consumed by Billing (folio) and Insights; warning + audited override for dirty room. **Business date:** until now Reservations uses the property's *local calendar date* as "today" (it may not call FrontDesk); when FrontDesk introduces `BusinessDay`, Reservations switches to the business date (e.g. via the `frontdesk.business-date-advanced` event or a date passed by the FrontDesk commands) (owner, 2026-12-13) |
 | 1.9 | Walk-in, extension, room move | F3, F4 (proposes move when unavailable), F5 transactional exception with rollback test |
 | 1.10 | Billing core | Folio, charges, payments, reversals (B1–B6); DB grants make `folio_entries` insert-only (test) |
 | 1.11 | Check-out | F6 transactional exception: balance ≠ 0 rejected; failure in either module rolls back both (test) |
@@ -94,15 +94,17 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 
 **Note for 1.7 (2026-12-13):** `PUT/DELETE /api/reservations/{id}/lines/{lineId}/room`, `GET …/room-suggestions` (`reservations.assign-room`). R6's final guard is `EXCLUDE USING gist (tenant_id =, room_id =, daterange(from_date, to_date, '[)') &&) WHERE status = 'Active'` (btree_gist in the `reservations` schema); without it the parallel test let two assignments through. Suggestions: free active rooms of the booked type only (upgrades are a deliberate choice, R7). A modification keeps the room when it still fits and is free, otherwise the line needs a new room; cancellation releases it. OOS blocking (M3) follows with Maintenance (2.3).
 
+**Note for 1.8 (2026-12-13):** FrontDesk module created (schema `frontdesk`, business day, stays, occupancy). **ADR-0016 supersedes ADR-0004** (owner): check-in, walk-in, extension, room move and check-out are atomic across FrontDesk and Reservations (Billing at check-out); each gets a rollback test from both sides (fault injection). The business date starts at the property's local date and is passed to Reservations as a parameter. M4/F1 run through the room readiness port: no data until 2.1/2.3 (owner), logic tested with a fake. The folio is opened by Billing from `stay-checked-in` in 1.10; Insights consumes in 2.5.
+
 **Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
 
 ## Phase 2 — Live Operations & Demo → v0.1 (weeks 11–16)
 
 | # | Task | Acceptance criteria |
 |---|---|---|
-| 2.1 | Housekeeping core | Cleanliness dimension; H1–H3; departure tasks from `stay-checked-out` (idempotent); stayover tasks generated daily |
+| 2.1 | Housekeeping core | Cleanliness dimension; H1–H3; departure tasks from `stay-checked-out` (idempotent); stayover tasks generated daily. **Connect FrontDesk's room readiness port** (F1 dirty-room warning): add the sync query FrontDesk → Housekeeping (modules.md §3); the check logic is tested since 1.8 with a fake (owner, 2026-12-13) |
 | 2.2 | Housekeeping UI | Mobile "My tasks" with priority order, start/complete, supervisor assignment and inspection; works at 360 px width |
-| 2.3 | Maintenance core | Work orders; OOO/OOS with periods; M1–M5 incl. conflicts → `inventory-conflict-detected` |
+| 2.3 | Maintenance core | Work orders; OOO/OOS with periods; M1–M5 incl. conflicts → `inventory-conflict-detected`. **Connect FrontDesk's room readiness port** (M4 check-in block): add the sync query FrontDesk → Maintenance (modules.md §3); the check logic is tested since 1.8 with a fake (owner, 2026-12-13) |
 | 2.4 | Maintenance UI | My/all work orders; OOO management with conflict list |
 | 2.5 | Live Room Board | Insights projection from 4 dimensions; board UI with floor grid, filters, room drawer; remote change visible < 1 s (measured in Playwright) |
 | 2.6 | Ops Timeline (basic) | Projection + live feed for `TL` events; human-readable summaries in EN/TR |

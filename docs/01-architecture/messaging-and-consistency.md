@@ -7,18 +7,21 @@
 | Inside one module (one aggregate or several in the same module) | Strong | One DB transaction |
 | Inventory and room assignment | Strong | Optimistic concurrency on inventory rows + `EXCLUDE` constraint (see `data-and-persistence.md`) |
 | Folio postings | Strong per folio; idempotent per source | Unique `(source_type, source_id)` |
-| Check-out, room move | Strong across two modules | **Transactional exceptions** (ADR-0004) |
+| Stay lifecycle: check-in, walk-in, extension, room move, check-out | Strong across FrontDesk and Reservations (Billing at check-out) | **Atomic stay operations** (ADR-0016, supersedes ADR-0004) |
 | Everything else across modules | Eventual (< 2 s p95 in demo) | Integration events via outbox |
 
-### Transactional exceptions (ADR-0004)
+### Atomic stay operations (ADR-0016; superseded ADR-0004)
 Modules live in separate schemas of the **same** database, so a shared transaction is technically trivial — and dangerous, because it quietly couples modules. It is therefore allowed only for an explicit list:
 
 | Operation | Modules | Why atomic |
 |---|---|---|
-| `CheckOut` | FrontDesk + Billing | A stay must never be checked out with an open, unpaid folio, and a closed folio must never belong to an in-house stay |
+| `CheckIn` | FrontDesk + Reservations | A stay exists exactly when its reservation is `InHouse`; otherwise a checked-in reservation could be cancelled and its room re-sold |
+| `WalkIn` | FrontDesk + Reservations | Reservation, inventory (R1), assignment (R6) and stay are created together; no oversell, no half-done walk-in |
+| `ExtendStay` | FrontDesk + Reservations | The added nights' inventory, the assignment and the expected departure move together (F4) |
 | `MoveRoom` | FrontDesk + Reservations | The stay's room and the assignment segments must never disagree; a failed move must not leave a guest without a room |
+| `CheckOut` | FrontDesk + Billing | A stay must never be checked out with an open, unpaid folio, and a closed folio must never belong to an in-house stay |
 
-Implementation: the FrontDesk handler opens the transaction; `IBillingApi.CloseFolioForCheckOut` / `IReservationsApi.MoveAssignment` are contract methods that enlist in the ambient transaction by sharing the same `NpgsqlConnection`/`DbTransaction` (EF Core `UseTransaction`). Adding an operation to this list requires a new ADR.
+Implementation: the FrontDesk handler opens the transaction; `IReservationsApi` (check-in, walk-in, extension, room move) and `IBillingApi.CloseFolioForCheckOut` are contract methods that enlist in the ambient transaction by sharing the same `NpgsqlConnection`/`DbTransaction` (EF Core `UseTransaction`). The FrontDesk business date is passed explicitly to every such method. Adding an operation to this list requires a new ADR.
 
 ### Orchestrated processes
 Night audit, Concierge, Automation and Simulation call other modules' public commands **as separate transactions**. Each step is idempotent and the process is resumable:

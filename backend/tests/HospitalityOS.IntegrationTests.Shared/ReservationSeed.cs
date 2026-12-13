@@ -50,4 +50,35 @@ public static class ReservationSeed
         await transaction.CommitAsync(cancellationToken);
         return new SeededReservation(reservationId, lineId);
     }
+
+    /// <summary>An in-house stay for a seeded reservation (raw SQL as <c>hos_app</c>), for tests needing another tenant's stay.</summary>
+    public static async Task<Guid> SeedStayAsync(this PostgresFixture database, SeededHotel hotel, SeededReservation reservation, DateOnly arrival, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(hotel);
+        ArgumentNullException.ThrowIfNull(reservation);
+        var stayId = Guid.CreateVersion7();
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await HotelSeed.ExecuteAsync(connection, transaction, "SELECT set_config('app.tenant_id', @tenant_id::text, true)", cancellationToken, ("tenant_id", hotel.Tenant.TenantId.Value));
+        await HotelSeed.ExecuteAsync(
+            connection,
+            transaction,
+            """
+            INSERT INTO frontdesk.stays (id, tenant_id, property_id, reservation_id, line_id, current_room_id, status, arrival, expected_departure,
+                checked_in_at, checked_in_by, checked_out_at, departed_on, is_walk_in, vip)
+            VALUES (@id, @tenant_id, @property_id, @reservation, @line, @room, 'InHouse', @arrival, @arrival + 1, now(), NULL, NULL, NULL, false, false)
+            """,
+            cancellationToken,
+            ("id", stayId),
+            ("tenant_id", hotel.Tenant.TenantId.Value),
+            ("property_id", hotel.Tenant.PropertyId.Value),
+            ("reservation", reservation.Id),
+            ("line", reservation.LineId),
+            ("room", hotel.RoomTypes[0].RoomIds[0]),
+            ("arrival", arrival));
+        await transaction.CommitAsync(cancellationToken);
+        return stayId;
+    }
 }

@@ -16,6 +16,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Scheduling;
 using HospitalityOS.BuildingBlocks.Infrastructure.Security;
 using HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
+using HospitalityOS.Modules.FrontDesk;
 using HospitalityOS.Modules.Identity;
 using HospitalityOS.Modules.Platform;
 using HospitalityOS.Modules.PropertySetup;
@@ -58,7 +59,8 @@ try
         .AddPlatformModule()
         .AddIdentityModule()
         .AddPropertySetupModule()
-        .AddReservationsModule();
+        .AddReservationsModule()
+        .AddFrontDeskModule();
 
     var app = builder.Build();
 
@@ -83,6 +85,7 @@ try
     app.MapIdentityEndpoints();
     app.MapPropertySetupEndpoints();
     app.MapReservationsEndpoints();
+    app.MapFrontDeskEndpoints();
     app.MapRealtimeHubs();
     app.MapApiContract(app.Configuration);
 

@@ -37,7 +37,7 @@
 1. A module calls another only through `X.Contracts`.
 2. Synchronous calls form an **acyclic** graph (architecture test).
 3. Synchronous calls are **queries**, except:
-   - **Transactional exceptions** (ADR-0004): `CheckOut` (FrontDesk → Billing) and `MoveRoom` (FrontDesk → Reservations) share one DB transaction.
+   - **Atomic stay operations** (ADR-0016, supersedes ADR-0004): `CheckIn`, `WalkIn`, `ExtendStay`, `MoveRoom` (FrontDesk → Reservations) and `CheckOut` (FrontDesk → Billing) share one DB transaction.
    - **Orchestrators** (Night Audit in FrontDesk, Concierge, Automation, Simulation) may call whitelisted public commands; each call is its own transaction and each step is idempotent and resumable.
 4. All other cross-module side effects are integration events through the outbox (eventual consistency).
 
@@ -49,7 +49,8 @@ PropertySetup   → Platform
 Reservations    → PropertySetup
 Billing         → PropertySetup
 Guests          → (none)
-FrontDesk       → Reservations, Billing*, Guests, PropertySetup
+FrontDesk       → Reservations*, Billing*, Guests, PropertySetup
+                  (+ Housekeeping, Maintenance: room readiness queries for F1/M4, added with tasks 2.1 and 2.3)
 Housekeeping    → PropertySetup
 Maintenance     → PropertySetup
 GuestServices   → FrontDesk (active stay lookup), PropertySetup
@@ -60,7 +61,7 @@ Automation      → GuestServices, Housekeeping, Maintenance, Notifications
 Simulation      → public command contracts of all modules (demo tenants only)
 Insights        → (none; event-fed)
 
-* write call only inside the CheckOut transactional exception
+* write calls only inside the atomic stay operations of ADR-0016 (Reservations: check-in, walk-in, extension, room move; Billing: check-out)
 ```
 
 ## 4. Main asynchronous flows

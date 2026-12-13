@@ -160,6 +160,46 @@
         }
       }
     },
+    "/api/business-day": {
+      "get": {
+        "tags": [
+          "Business day"
+        ],
+        "operationId": "GetBusinessDay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDayResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/outbox-messages": {
       "get": {
         "tags": [
@@ -2226,6 +2266,137 @@
           }
         }
       }
+    },
+    "/api/stays": {
+      "post": {
+        "tags": [
+          "Stays"
+        ],
+        "operationId": "CheckInGuest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInGuest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stays/{id}": {
+      "get": {
+        "tags": [
+          "Stays"
+        ],
+        "operationId": "GetStay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2402,6 +2573,22 @@
           }
         }
       },
+      "BusinessDayResponse": {
+        "required": [
+          "date",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "CancellationPolicyBody": {
         "required": [
           "code",
@@ -2491,6 +2678,30 @@
           "penaltyValue": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "CheckInGuest": {
+        "required": [
+          "reservationId",
+          "lineId",
+          "overrideReason"
+        ],
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4106,6 +4317,82 @@
             "format": "int32"
           }
         }
+      },
+      "StayResponse": {
+        "required": [
+          "id",
+          "reservationId",
+          "lineId",
+          "roomId",
+          "roomNumber",
+          "status",
+          "arrival",
+          "expectedDeparture",
+          "checkedInAt",
+          "checkedOutAt",
+          "isWalkIn",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reservationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/StayStatus"
+          },
+          "arrival": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedDeparture": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkedOutAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isWalkIn": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "StayStatus": {
+        "enum": [
+          "InHouse",
+          "CheckedOut"
+        ]
       }
     },
     "securitySchemes": {
@@ -4122,6 +4409,9 @@
     },
     {
       "name": "Availability"
+    },
+    {
+      "name": "Business day"
     },
     {
       "name": "Outbox"
@@ -4152,6 +4442,9 @@
     },
     {
       "name": "Reservations"
+    },
+    {
+      "name": "Stays"
     }
   ]
 }

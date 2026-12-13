@@ -164,6 +164,18 @@ internal sealed class Reservation
         UpdatedAt = now;
     }
 
+    /// <summary>F2: a line was checked in; the reservation is in house (other lines may follow).</summary>
+    public void CheckIn(DateTimeOffset now)
+    {
+        if (Status is not (ReservationStatus.Confirmed or ReservationStatus.InHouse))
+        {
+            throw new InvalidOperationException($"A {Status} reservation cannot be checked in.");
+        }
+
+        Status = ReservationStatus.InHouse;
+        UpdatedAt = now;
+    }
+
     public ReservationLine? Line(Guid lineId) => _lines.SingleOrDefault(line => line.Id == lineId);
 
     private void EnsureConfirmed()

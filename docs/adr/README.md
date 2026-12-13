@@ -9,7 +9,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0001](0001-modular-monolith.md) | Modular monolith with vertical slices | Accepted |
 | [0002](0002-shared-schema-multitenancy-with-rls.md) | Shared-schema multi-tenancy with EF filters and PostgreSQL RLS | Accepted |
 | [0003](0003-minimal-outbox-inbox.md) | Minimal own outbox/inbox, additive event versioning | Accepted |
-| [0004](0004-cross-module-transaction-exceptions.md) | Eventual consistency by default, two transactional exceptions | Accepted |
+| [0004](0004-cross-module-transaction-exceptions.md) | Eventual consistency by default, two transactional exceptions | Superseded by 0016 |
 | [0005](0005-room-status-dimensions.md) | Room status as four independently owned dimensions | Accepted |
 | [0006](0006-demo-sandbox-as-tenant.md) | Public demo sandboxes are cloned temporary tenants | Accepted |
 | [0007](0007-demo-auth-real-jwt.md) | Demo role switching issues real JWTs | Accepted |
@@ -21,6 +21,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0013](0013-tenantless-sign-in-flow.md) | Tenant-less sign-in flow with user-owned rows under RLS | Accepted |
 | [0014](0014-maintenance-jobs-on-platform-role.md) | Scheduled maintenance runs as the platform role, partitions through a definer function | Accepted |
 | [0015](0015-angular-material-instead-of-primeng.md) | Angular Material + CDK instead of PrimeNG (PrimeNG 22 licence change) | Accepted |
+| [0016](0016-stay-lifecycle-operations-are-atomic.md) | Stay lifecycle operations (check-in, walk-in, extension, room move, check-out) are atomic | Accepted |
 
 ## Template
 

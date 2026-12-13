@@ -4,6 +4,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+    <!-- Room and room type ids (Reservations → PropertySetup, modules.md §3). -->
+    <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

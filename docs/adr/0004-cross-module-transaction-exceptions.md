@@ -1,6 +1,6 @@
 # 0004. Eventual consistency by default, two transactional exceptions
 
-- Status: Accepted
+- Status: Superseded by [ADR-0016](0016-stay-lifecycle-operations-are-atomic.md) (2026-12-13)
 - Date: 2026-12-12
 
 ## Context

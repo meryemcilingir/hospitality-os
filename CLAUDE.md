@@ -89,7 +89,7 @@ Not used, on purpose: MediatR, AutoMapper, MassTransit (license changes; we keep
 ### Module boundaries
 - A module may reference another module **only** through its `*.Contracts` project.
 - Never query or write another module's tables, never reference its `Domain` or `Infrastructure` types.
-- Synchronous calls between modules are queries, except: (a) the transactional exceptions listed in ADR-0004, and (b) orchestrators (Night Audit, Concierge, Automation, Simulation) that call public commands as separate, idempotent steps.
+- Synchronous calls between modules are queries, except: (a) the atomic stay operations listed in ADR-0016 (supersedes ADR-0004), and (b) orchestrators (Night Audit, Concierge, Automation, Simulation) that call public commands as separate, idempotent steps.
 - Every other cross-module side effect goes through an integration event via the outbox.
 - Architecture tests enforce this; never weaken or skip them.
 
