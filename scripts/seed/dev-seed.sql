@@ -2,7 +2,7 @@
 --
 -- Tenant "Aurora Hotels" with two properties:
 --   Aurora Boutique Hotel  the template hotel (data-and-persistence.md §7, fictional): Europe/Istanbul, EUR, 3 floors,
---                          42 rooms, 5 room types — STD ×14, TWN ×8, DLX ×10, FAM ×6, STE ×4
+--                          42 rooms, 5 room types — STD ×16, SUP ×10, DLX ×10, FAM ×4, STE ×2 (design brief)
 --                          rates: BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days (task 1.2)
 --                          inventory: 730 nights per room type (task 1.3)
 --   Aurora Bodrum          a second property with settings only (no rooms), for the property picker
@@ -75,22 +75,28 @@ SELECT ('0193c000-0000-7000-8000-00000000040' || f)::uuid, '0193c000-0000-7000-8
 FROM (VALUES (1, 'First floor'), (2, 'Second floor'), (3, 'Third floor')) AS floors(f, name)
 ON CONFLICT (id) DO NOTHING;
 
+-- Room types of the design brief (2026-12-13): STD ×16, SUP ×10, DLX ×10, FAM ×4, STE ×2 = 42. Upserts, so a database
+-- seeded with an earlier layout converges (id …502 was TWN before).
 INSERT INTO property.room_types (id, tenant_id, property_id, code, name, base_occupancy, max_occupancy, description,
                                  amenities, created_at, updated_at)
 VALUES
   ('0193c000-0000-7000-8000-000000000501', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
    'STD', 'Standard Double', 2, 2, 'Queen bed, city view, 20 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe'], now(), now()),
   ('0193c000-0000-7000-8000-000000000502', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
-   'TWN', 'Standard Twin', 2, 2, 'Two single beds, courtyard view, 20 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe'], now(), now()),
+   'SUP', 'Superior', 2, 2, 'Queen bed, larger room with seating corner, 24 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar'], now(), now()),
   ('0193c000-0000-7000-8000-000000000503', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
-   'DLX', 'Deluxe Double', 2, 3, 'King bed, Bosphorus glimpse, 28 m², sofa bed.', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar', 'Bathtub'], now(), now()),
+   'DLX', 'Deluxe', 2, 3, 'King bed, Bosphorus glimpse, 28 m², sofa bed.', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar', 'Bathtub'], now(), now()),
   ('0193c000-0000-7000-8000-000000000504', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
-   'FAM', 'Family Room', 2, 4, 'Double bed and bunk beds, 32 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar'], now(), now()),
+   'FAM', 'Family', 2, 4, 'Double bed and bunk beds, 32 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar'], now(), now()),
   ('0193c000-0000-7000-8000-000000000505', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000011',
-   'STE', 'Junior Suite', 2, 3, 'Separate living area, terrace, 45 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar', 'Bathtub', 'Terrace', 'Espresso machine'], now(), now())
-ON CONFLICT (id) DO NOTHING;
+   'STE', 'Suite', 2, 3, 'Separate living area, terrace, 45 m².', ARRAY['Wi-Fi', 'Air conditioning', 'Safe', 'Minibar', 'Bathtub', 'Terrace', 'Espresso machine'], now(), now())
+ON CONFLICT (id) DO UPDATE
+  SET code = EXCLUDED.code, name = EXCLUDED.name, base_occupancy = EXCLUDED.base_occupancy,
+      max_occupancy = EXCLUDED.max_occupancy, description = EXCLUDED.description, amenities = EXCLUDED.amenities,
+      updated_at = now();
 
 -- 42 rooms, 14 per floor (x01–x14). Id = …-8001-<room number>; the static QR code is fixed for local use only.
+-- Layout of the design brief: 204 is a Deluxe, 207 a Superior; 305 and 307 (flow F-3) are both Deluxe.
 INSERT INTO property.rooms (id, tenant_id, property_id, number, floor_id, room_type_id, features, static_qr_code, is_active,
                             created_at, updated_at)
 SELECT ('0193c000-0000-7000-8001-' || lpad(number::text, 12, '0'))::uuid,
@@ -102,20 +108,21 @@ SELECT ('0193c000-0000-7000-8001-' || lpad(number::text, 12, '0'))::uuid,
 FROM (
   SELECT number,
          CASE
-           WHEN number BETWEEN 101 AND 108 OR number BETWEEN 201 AND 206 THEN 1   -- STD ×14
-           WHEN number BETWEEN 109 AND 114 OR number BETWEEN 207 AND 208 THEN 2   -- TWN ×8
-           WHEN number BETWEEN 209 AND 214 OR number BETWEEN 301 AND 304 THEN 3   -- DLX ×10
-           WHEN number BETWEEN 305 AND 310 THEN 4                                 -- FAM ×6
-           ELSE 5                                                                 -- STE ×4 (311–314)
+           WHEN number BETWEEN 101 AND 114 OR number BETWEEN 201 AND 202 THEN 1   -- STD ×16
+           WHEN number BETWEEN 207 AND 214 OR number BETWEEN 301 AND 302 THEN 2   -- SUP ×10
+           WHEN number BETWEEN 203 AND 206 OR number BETWEEN 303 AND 308 THEN 3   -- DLX ×10
+           WHEN number BETWEEN 309 AND 312 THEN 4                                 -- FAM ×4
+           ELSE 5                                                                 -- STE ×2 (313–314)
          END AS type_no,
          CASE WHEN number % 100 IN (1, 14) THEN ARRAY['Corner room'] ELSE ARRAY[]::text[] END AS features
   FROM (SELECT f * 100 + r AS number FROM generate_series(1, 3) AS f, generate_series(1, 14) AS r) AS numbers
 ) AS rooms
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET room_type_id = EXCLUDED.room_type_id, features = EXCLUDED.features, is_active = true, updated_at = now();
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Reservations rates (task 1.2): 3 cancellation policies, 3 rate plans — BAR (base) and two derived plans — and BAR
--- prices per room type for 730 days from the hotel's current date (Fri/Sat +20 %). Existing prices are kept.
+-- prices per room type for 730 days from the hotel's current date — flat per room type (design brief: DLX EUR 142 per
+-- night). Re-running resets the template prices.
 -- ---------------------------------------------------------------------------------------------------------------------
 INSERT INTO reservations.cancellation_policies (id, tenant_id, property_id, code, name, free_until_hours_before_arrival,
                                                 penalty_type, penalty_value, created_at, updated_at)
@@ -144,20 +151,20 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO reservations.daily_rates (tenant_id, rate_plan_id, room_type_id, date, property_id, amount, currency)
 SELECT '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000701', types.id, day::date,
        '0193c000-0000-7000-8000-000000000011',
-       CASE WHEN extract(isodow FROM day) IN (5, 6) THEN types.price * 1.2 ELSE types.price END, 'EUR'
+       types.price, 'EUR'
 FROM (VALUES ('0193c000-0000-7000-8000-000000000501'::uuid, 110.00),   -- STD
-             ('0193c000-0000-7000-8000-000000000502'::uuid, 110.00),   -- TWN
-             ('0193c000-0000-7000-8000-000000000503'::uuid, 150.00),   -- DLX
+             ('0193c000-0000-7000-8000-000000000502'::uuid, 125.00),   -- SUP
+             ('0193c000-0000-7000-8000-000000000503'::uuid, 142.00),   -- DLX
              ('0193c000-0000-7000-8000-000000000504'::uuid, 180.00),   -- FAM
              ('0193c000-0000-7000-8000-000000000505'::uuid, 260.00))   -- STE
      AS types(id, price),
      generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
                      (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
-ON CONFLICT (tenant_id, rate_plan_id, room_type_id, date) DO NOTHING;
+ON CONFLICT (tenant_id, rate_plan_id, room_type_id, date) DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Reservations inventory (task 1.3): 730 nights from the hotel's current date per room type, physical count = active
--- rooms. The API's daily job extends the horizon afterwards; existing rows are kept.
+-- rooms (recounted on every run, so a changed layout converges). The API's daily job extends the horizon afterwards.
 -- ---------------------------------------------------------------------------------------------------------------------
 INSERT INTO reservations.room_type_inventory (tenant_id, room_type_id, date, property_id, physical_count, out_of_order,
                                               sold, blocked, overbooking_limit)
@@ -167,6 +174,6 @@ FROM property.room_types types,
      generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
                      (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
 WHERE types.property_id = '0193c000-0000-7000-8000-000000000011'
-ON CONFLICT (tenant_id, room_type_id, date) DO NOTHING;
+ON CONFLICT (tenant_id, room_type_id, date) DO UPDATE SET physical_count = EXCLUDED.physical_count;
 
 COMMIT;

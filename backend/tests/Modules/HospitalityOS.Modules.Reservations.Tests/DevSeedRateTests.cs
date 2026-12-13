@@ -23,8 +23,10 @@ public sealed class DevSeedRateTests(PostgresFixture database)
         Assert.Equal(["BAR", "ADV", "NRF"], plans.Body.EnumerateArray().Select(plan => plan.GetProperty("code").GetString()));
         Assert.All(lastDay.Body.GetProperty("roomTypes").EnumerateArray(), row => Assert.NotEqual(System.Text.Json.JsonValueKind.Null, row.GetProperty("rates")[0].GetProperty("amount").ValueKind));
         var std = nrfToday.Body.GetProperty("roomTypes").EnumerateArray().Single(row => row.GetProperty("code").GetString() == "STD");
-        var weekend = today.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday;
-        Assert.Equal(weekend ? "112.2000" : "93.5000", std.GetProperty("rates")[0].GetProperty("amount").GetProperty("amount").GetString());
+        Assert.Equal("93.5000", std.GetProperty("rates")[0].GetProperty("amount").GetProperty("amount").GetString()); // 110 − 15 %
+        var barToday = await client.GetJsonAsync($"/api/rate-plans/{bar}/daily-rates?from={today:O}&to={today:O}", Token);
+        var dlx = barToday.Body.GetProperty("roomTypes").EnumerateArray().Single(row => row.GetProperty("code").GetString() == "DLX");
+        Assert.Equal("142.0000", dlx.GetProperty("rates")[0].GetProperty("amount").GetProperty("amount").GetString()); // design brief
     }
 
     [Fact]
@@ -39,6 +41,8 @@ public sealed class DevSeedRateTests(PostgresFixture database)
 
         Assert.Equal(42, first.Values.Sum(night => night.GetProperty("physical").GetInt32()));
         Assert.Equal(42, last.Values.Sum(night => night.GetProperty("available").GetInt32()));
-        Assert.Equal(14, first["STD"].GetProperty("physical").GetInt32());
+        Assert.Equal(16, first["STD"].GetProperty("physical").GetInt32());
+        Assert.Equal(10, first["SUP"].GetProperty("physical").GetInt32());
+        Assert.Equal(2, first["STE"].GetProperty("physical").GetInt32());
     }
 }
