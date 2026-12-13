@@ -1,5 +1,6 @@
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.Modules.Housekeeping.Contracts;
+using HospitalityOS.Modules.Maintenance.Contracts;
 using HospitalityOS.Modules.PropertySetup.Contracts;
 
 namespace HospitalityOS.Modules.FrontDesk.Features.Common;
@@ -36,18 +37,24 @@ internal sealed record RoomReadinessInfo(OperationalState Operational, Cleanline
 /// </summary>
 internal interface IRoomReadiness
 {
-    Task<RoomReadinessInfo> GetAsync(PropertyId propertyId, RoomId roomId, CancellationToken cancellationToken);
+    Task<RoomReadinessInfo> GetAsync(PropertyId propertyId, RoomId roomId, DateOnly businessDate, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Sync queries FrontDesk → Housekeeping (cleanliness, task 2.1; modules.md §3), in the caller's unit of work. A room
-/// Housekeeping does not know yet is <see cref="CleanlinessState.Unknown"/> (no warning). The operational dimension is
-/// in service until Maintenance arrives (task 2.3).
+/// Sync queries FrontDesk → Housekeeping (cleanliness, task 2.1) and FrontDesk → Maintenance (operational state on the
+/// business date, task 2.3; modules.md §3), in the caller's unit of work. A room Housekeeping does not know yet is
+/// <see cref="CleanlinessState.Unknown"/> (no warning).
 /// </summary>
-internal sealed class ModuleRoomReadiness(IHousekeepingApi housekeeping) : IRoomReadiness
+internal sealed class ModuleRoomReadiness(IHousekeepingApi housekeeping, IMaintenanceApi maintenance) : IRoomReadiness
 {
-    public async Task<RoomReadinessInfo> GetAsync(PropertyId propertyId, RoomId roomId, CancellationToken cancellationToken)
+    public async Task<RoomReadinessInfo> GetAsync(PropertyId propertyId, RoomId roomId, DateOnly businessDate, CancellationToken cancellationToken)
     {
+        var operational = await maintenance.GetOperationalStateAsync(propertyId, roomId, businessDate, cancellationToken) switch
+        {
+            RoomOperationalState.OutOfOrder => OperationalState.OutOfOrder,
+            RoomOperationalState.OutOfService => OperationalState.OutOfService,
+            _ => OperationalState.InService,
+        };
         var cleanliness = await housekeeping.GetCleanlinessAsync(propertyId, roomId, cancellationToken) switch
         {
             RoomCleanlinessState.Dirty => CleanlinessState.Dirty,
@@ -56,6 +63,6 @@ internal sealed class ModuleRoomReadiness(IHousekeepingApi housekeeping) : IRoom
             RoomCleanlinessState.Inspected => CleanlinessState.Inspected,
             _ => CleanlinessState.Unknown,
         };
-        return new RoomReadinessInfo(OperationalState.InService, cleanliness);
+        return new RoomReadinessInfo(operational, cleanliness);
     }
 }

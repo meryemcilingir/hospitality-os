@@ -57,7 +57,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `reservations.reservation-cancelled` | reservationId, penaltyAmount, currency (recorded as due, R4) | Guests, Insights | v0.1 | ● | ● |
 | `reservations.reservation-no-show` | reservationId, businessDate, penaltyAmount, currency (recorded as due, F10) | Billing (penalty if folio), Insights | v0.1 | ● | ● |
 | `reservations.room-assigned` | reservationId, lineId, roomId, from, to, isTypeChange | Insights (board flags), Housekeeping | v0.1 | — | ● |
-| `reservations.inventory-conflict-detected` | roomTypeId, dates, reason (`PhysicalCountReduced`; OOO from 2.3), affectedReservationIds | Notifications (FDM), Insights | v0.1 | ● | ● |
+| `reservations.inventory-conflict-detected` | roomTypeId, dates, reason (`PhysicalCountReduced`; `RoomOutOfOrder` critical / `RoomOutOfService` warning, M2), affectedReservationIds, roomId? (M2) | Notifications (FDM), Insights | v0.1 | ● | ● |
 | `reservations.rates-changed` | ratePlanId, roomTypeId, dateRange | Insights | v0.4 | — | — |
 
 ### FrontDesk
@@ -70,7 +70,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `frontdesk.room-occupancy-changed` | roomId, state (`Occupied`/`Vacant`), stayId | Insights (board) | v0.1 | — | — |
 | `frontdesk.room-charge-due` | stayId, businessDate, amount, currency, ratePlan (snapshot price, R3) | Billing (post charge) | v0.1 | — | — |
 | `frontdesk.night-audit-completed` | runId, businessDate, roomsOccupied, noShows, roomChargesPosted, roomRevenue, currency | Insights (DailyKpi), Notifications | v0.1 | ● | ● |
-| `frontdesk.business-date-advanced` | previousBusinessDate, newBusinessDate | Reservations and Billing (local copy for their own reads), Housekeeping (daily stayover tasks), Insights | v0.1 | — | ● |
+| `frontdesk.business-date-advanced` | previousBusinessDate, newBusinessDate | Reservations, Billing and Maintenance (local copy for their own reads), Housekeeping (daily stayover tasks), Insights | v0.1 | — | ● |
 
 ### Billing
 | Event | Key data | Consumers | Rel | Auto | TL |
@@ -101,7 +101,7 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 |---|---|---|---|---|---|
 | `maintenance.work-order-created` | workOrderId, roomId?, category, priority, sourceRequestId? | Notifications (MTS), Insights | v0.1 | ● | ● |
 | `maintenance.work-order-completed` | workOrderId, roomId?, sourceRequestId? | GuestServices, Insights | v0.1 | ● | ● |
-| `maintenance.room-operational-status-changed` | roomId, state, from, to, reason | Reservations (inventory, conflicts), Housekeeping, Insights | v0.1 | ● | ● |
+| `maintenance.room-operational-status-changed` | periodId, roomId, state (`OutOfOrder`/`OutOfService` at start, `InService` at an early return), from, to (null = open-ended OOS), reason, workOrderId? | Reservations (inventory, conflicts), Housekeeping, Insights | v0.1 | ● | ● |
 
 ### GuestServices
 | Event | Key data | Consumers | Rel | Auto | TL |

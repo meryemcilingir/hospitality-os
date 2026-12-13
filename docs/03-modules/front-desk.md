@@ -58,7 +58,8 @@ A failing step rolls back its own work, is recorded as `Failed` and stops the ru
 **Room readiness port** (`IRoomReadiness`): the operational (Maintenance) and cleanliness (Housekeeping) dimensions are
 queried synchronously (ADR-0005). `ModuleRoomReadiness` asks `IHousekeepingApi.GetCleanlinessAsync` in the caller's unit
 of work (task 2.1, sync dependency FrontDesk → Housekeeping); a room Housekeeping has no record of is "unknown" (no
-warning). The operational dimension answers "in service" until Maintenance (task 2.3). Module tests keep the fake port.
+warning). The operational dimension comes from `IMaintenanceApi.GetOperationalStateAsync(…, businessDate)` (task 2.3,
+FrontDesk → Maintenance): a period covering the business date blocks the check-in (M4). Module tests keep the fake port.
 
 ## 4. Contracts exposed (`FrontDesk.Contracts`)
 - Integration events only (below). Queries for GuestServices and Dining (active stay lookup) follow in v0.2.

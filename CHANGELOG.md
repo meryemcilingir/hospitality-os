@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Maintenance module (task 2.3): work orders (`/api/work-orders`) and out-of-order / out-of-service periods (`/api/maintenance/periods`, return to service) with an exclusion constraint per room; events `maintenance.work-order-created`, `-completed`, `room-operational-status-changed`. Reservations applies M1 (inventory), M2 (conflicts: `RoomOutOfOrder` critical, `RoomOutOfService` warning, with `roomId`), M3 (no assignment into a blocked period) and M5 (early return); reservation segments carry `blockedBy`. FrontDesk's check-in is blocked by Maintenance's state on the business date (M4).
+
+### Changed
+- Rule M2 covers out-of-service rooms as well (owner).
+
+### Added
 - Housekeeping module (task 2.1): cleanliness dimension (H2), departure tasks from check-out and room moves (H1), daily stayover tasks when the business date advances, claim/assign/start/complete with first-claim-wins (H3), inspections (failed → touch-up); `/api/housekeeping/rooms` and `/api/housekeeping/tasks`; events `housekeeping.cleaning-task-created`, `-assigned`, `-completed`, `room-cleanliness-changed`. FrontDesk's room readiness port queries Housekeeping (F1 dirty-room warning); the dev seed starts every template room `Clean`.
 
 ### Fixed

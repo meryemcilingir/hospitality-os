@@ -17,6 +17,8 @@
     <ProjectReference Include="..\..\Billing\HospitalityOS.Modules.Billing.Contracts\HospitalityOS.Modules.Billing.Contracts.csproj" />
     <!-- FrontDesk → Housekeeping: room readiness query (F1, task 2.1). -->
     <ProjectReference Include="..\..\Housekeeping\HospitalityOS.Modules.Housekeeping.Contracts\HospitalityOS.Modules.Housekeeping.Contracts.csproj" />
+    <!-- FrontDesk → Maintenance: room readiness query (M4, task 2.3). -->
+    <ProjectReference Include="..\..\Maintenance\HospitalityOS.Modules.Maintenance.Contracts\HospitalityOS.Modules.Maintenance.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

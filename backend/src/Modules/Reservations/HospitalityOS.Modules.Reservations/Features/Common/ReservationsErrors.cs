@@ -77,6 +77,10 @@ internal static class ReservationsErrors
         "reservations.room_type_mismatch",
         "The room is of another type than booked; assign it as an explicit upgrade or downgrade (R7).");
 
+    public static readonly Error RoomOutOfService = Error.BusinessRule(
+        "reservations.room_out_of_service",
+        "The room is out of order or out of service for some of these nights and takes no new assignment (M3).");
+
     public static readonly Error RoomAlreadyAssigned = Error.Conflict(
         "reservations.room_already_assigned",
         "The room is already assigned to another reservation for these nights (R6).");

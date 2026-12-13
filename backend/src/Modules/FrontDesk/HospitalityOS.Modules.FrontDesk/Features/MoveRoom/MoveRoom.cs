@@ -63,7 +63,7 @@ internal sealed class MoveRoomHandler(
 
         var stay = found.Value;
         var target = new RoomId(request.RoomId);
-        var room = await operations.CheckRoomAsync(target, request.OverrideReason, cancellationToken);
+        var room = await operations.CheckRoomAsync(target, day.Value.Date, request.OverrideReason, cancellationToken);
         if (room.IsFailure)
         {
             return room.Error;

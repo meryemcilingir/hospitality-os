@@ -30,12 +30,45 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>Whether the room has an active segment overlapping <c>[from, to)</c> other than <paramref name="except"/>.</summary>
-    public Task<bool> IsTakenAsync(RoomId roomId, DateOnly from, DateOnly to, IReadOnlyCollection<Guid> except, CancellationToken cancellationToken) =>
-        db.Assignments.AnyAsync(
+    /// <summary>
+    /// Whether the room cannot take <c>[from, to)</c>: an active segment other than <paramref name="except"/> overlaps (R6),
+    /// or an out-of-order/out-of-service period does (M3, task 2.3). Extensions and suggestions skip such rooms too.
+    /// </summary>
+    public async Task<bool> IsTakenAsync(RoomId roomId, DateOnly from, DateOnly to, IReadOnlyCollection<Guid> except, CancellationToken cancellationToken) =>
+        await db.Assignments.AnyAsync(
             assignment => assignment.RoomId == roomId && assignment.Status == AssignmentStatus.Active
                 && assignment.From < to && from < assignment.To && !except.Contains(assignment.Id),
-            cancellationToken);
+            cancellationToken)
+        || await IsBlockedAsync(roomId, from, to, cancellationToken);
+
+    /// <summary>M3: an out-of-order or out-of-service period of the room overlaps <c>[from, to)</c>.</summary>
+    public Task<bool> IsBlockedAsync(RoomId roomId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        db.RoomBlocks.AnyAsync(block => block.RoomId == roomId && block.From < to && (block.To == null || from < block.To) && (block.To == null || block.From < block.To), cancellationToken);
+
+    /// <summary>For each segment overlapping a block of its room: the block's kind (M2 flag in the reservation view).</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> BlockedSegmentsAsync(IEnumerable<Domain.Assignments.RoomAssignment> segments, CancellationToken cancellationToken)
+    {
+        var list = segments.ToList();
+        var rooms = list.Select(segment => segment.RoomId).Distinct().ToList();
+        if (rooms.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var blocks = await db.RoomBlocks.AsNoTracking().Where(block => rooms.Contains(block.RoomId)).ToListAsync(cancellationToken);
+        var flags = new Dictionary<Guid, string>();
+        foreach (var segment in list)
+        {
+            var block = blocks.FirstOrDefault(candidate => candidate.RoomId == segment.RoomId && candidate.From < segment.To
+                && (candidate.To is null || (segment.From < candidate.To && candidate.From < candidate.To)));
+            if (block is not null)
+            {
+                flags[segment.Id] = block.Kind.ToString();
+            }
+        }
+
+        return flags;
+    }
 
     /// <summary>
     /// Assigns <paramref name="roomId"/> to the line for <c>[from, to)</c>: the room must be an active room of the property
@@ -68,6 +101,11 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
         if (typeChange && !allowTypeChange)
         {
             return ReservationsErrors.RoomTypeMismatch;
+        }
+
+        if (await IsBlockedAsync(roomId, from, to, cancellationToken))
+        {
+            return ReservationsErrors.RoomOutOfService;
         }
 
         if (await IsTakenAsync(roomId, from, to, replacing, cancellationToken))

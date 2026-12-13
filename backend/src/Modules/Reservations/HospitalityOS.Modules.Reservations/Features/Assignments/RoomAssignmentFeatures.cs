@@ -174,7 +174,8 @@ internal static class ReservationViews
     {
         var codes = (await setup.GetRoomTypesAsync(reservation.PropertyId, cancellationToken)).ToDictionary(type => type.Id.Value, type => type.Code);
         var active = await assignments.ActiveOfAsync(reservation, cancellationToken);
-        return ReservationResponse.From(reservation, codes, active, await assignments.RoomNumbersAsync(reservation.PropertyId, cancellationToken));
+        return ReservationResponse.From(
+            reservation, codes, active, await assignments.RoomNumbersAsync(reservation.PropertyId, cancellationToken), await assignments.BlockedSegmentsAsync(active, cancellationToken));
     }
 }
 

@@ -26,7 +26,7 @@ public static class FrontDeskModule
 {
     /// <summary>
     /// Registers the module's handlers, validators, <c>FrontDeskDbContext</c> (schema <c>frontdesk</c>) and its outbox.
-    /// Requires <c>AddPersistence()</c>, <c>AddMessaging()</c> and the Reservations, Billing, Housekeeping and PropertySetup modules.
+    /// Requires <c>AddPersistence()</c>, <c>AddMessaging()</c> and the Reservations, Billing, Housekeeping, Maintenance and PropertySetup modules.
     /// </summary>
     public static IServiceCollection AddFrontDeskModule(this IServiceCollection services)
     {
@@ -35,7 +35,7 @@ public static class FrontDeskModule
         services.AddScoped<StayOperations>();
         services.AddScoped<NightAuditRunner>();
 
-        // M4/F1: sync queries to Housekeeping (and Maintenance, task 2.3); module tests replace the port.
+        // M4/F1: sync queries to Maintenance and Housekeeping; module tests replace the port.
         services.TryAddScoped<IRoomReadiness, ModuleRoomReadiness>();
         return services
             .AddModuleDbContext<FrontDeskDbContext>(FrontDeskDbContext.Schema)

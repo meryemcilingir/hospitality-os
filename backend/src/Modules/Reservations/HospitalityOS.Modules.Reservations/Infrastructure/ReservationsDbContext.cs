@@ -32,6 +32,8 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
 
     public DbSet<BusinessDateCopy> BusinessDates => Set<BusinessDateCopy>();
 
+    public DbSet<Domain.Blocks.RoomBlock> RoomBlocks => Set<Domain.Blocks.RoomBlock>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -56,6 +58,7 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
         modelBuilder.Entity<ReservationNight>().HasQueryFilter(night => night.TenantId == CurrentTenantId);
         modelBuilder.Entity<RoomAssignment>().HasQueryFilter(assignment => assignment.TenantId == CurrentTenantId);
         modelBuilder.Entity<BusinessDateCopy>().HasQueryFilter(copy => copy.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Blocks.RoomBlock>().HasQueryFilter(block => block.TenantId == CurrentTenantId);
         modelBuilder.Entity<BusinessDateCopy>(builder =>
         {
             builder.ToTable("business_dates");

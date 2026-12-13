@@ -25,7 +25,8 @@ internal sealed record ReservationResponse(
         Reservation reservation,
         IReadOnlyDictionary<Guid, string> roomTypeCodes,
         IEnumerable<RoomAssignment>? assignments = null,
-        IReadOnlyDictionary<Guid, string>? roomNumbers = null)
+        IReadOnlyDictionary<Guid, string>? roomNumbers = null,
+        IReadOnlyDictionary<Guid, string>? blockedSegments = null)
     {
         ArgumentNullException.ThrowIfNull(reservation);
         var active = (assignments ?? [])
@@ -77,7 +78,8 @@ internal sealed record ReservationResponse(
                             roomNumbers is not null && roomNumbers.TryGetValue(segment.RoomId.Value, out var number) ? number : null,
                             segment.From,
                             segment.To,
-                            segment.IsTypeChange)),
+                            segment.IsTypeChange,
+                            blockedSegments is not null && blockedSegments.TryGetValue(segment.Id, out var blockedBy) ? blockedBy : null)),
                     ])),
             ]);
     }
@@ -102,7 +104,8 @@ internal sealed record ReservationLineResponse(
     IReadOnlyList<RoomAssignmentDto> Rooms);
 
 /// <summary>An active room assignment segment of a line (<c>to</c> exclusive); <c>isTypeChange</c>: recorded upgrade/downgrade (R7).</summary>
-internal sealed record RoomAssignmentDto(Guid Id, Guid RoomId, string? RoomNumber, DateOnly From, DateOnly To, bool IsTypeChange);
+/// <remarks><c>blockedBy</c>: <c>OutOfOrder</c>/<c>OutOfService</c> when the room has such a period in the segment (M2 conflict; reassign), else null.</remarks>
+internal sealed record RoomAssignmentDto(Guid Id, Guid RoomId, string? RoomNumber, DateOnly From, DateOnly To, bool IsTypeChange, string? BlockedBy = null);
 
 internal sealed record CancellationPolicySnapshotDto(string Code, string Name, int FreeUntilHoursBeforeArrival, PenaltyType PenaltyType, decimal PenaltyValue);
 

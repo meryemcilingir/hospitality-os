@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\Modules\FrontDesk\HospitalityOS.Modules.FrontDesk\HospitalityOS.Modules.FrontDesk.csproj" />
     <ProjectReference Include="..\..\Modules\Billing\HospitalityOS.Modules.Billing\HospitalityOS.Modules.Billing.csproj" />
     <ProjectReference Include="..\..\Modules\Housekeeping\HospitalityOS.Modules.Housekeeping\HospitalityOS.Modules.Housekeeping.csproj" />
+    <ProjectReference Include="..\..\Modules\Maintenance\HospitalityOS.Modules.Maintenance\HospitalityOS.Modules.Maintenance.csproj" />
   </ItemGroup>
 
 </Project>
