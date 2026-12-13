@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
@@ -92,10 +93,11 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
             await db.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected })
+        catch (Exception exception) when (PostgresErrors.Is(exception, PostgresErrorCodes.ExclusionViolation, PostgresErrorCodes.DeadlockDetected))
         {
             // Concurrent conflicting inserts wait on each other's tuple in the exclusion index; PostgreSQL may resolve that
-            // as a deadlock (40P01) instead of 23P01 — either way this request lost the race for the room (seen in CI).
+            // as a deadlock (40P01, which Npgsql's execution strategy wraps as a transient failure) instead of 23P01 —
+            // either way this request lost the race for the room (seen in CI).
             return ReservationsErrors.RoomAlreadyAssigned;
         }
     }
