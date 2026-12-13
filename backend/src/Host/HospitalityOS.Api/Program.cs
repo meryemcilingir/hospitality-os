@@ -20,6 +20,7 @@ using HospitalityOS.Modules.Billing;
 using HospitalityOS.Modules.FrontDesk;
 using HospitalityOS.Modules.Housekeeping;
 using HospitalityOS.Modules.Identity;
+using HospitalityOS.Modules.Insights;
 using HospitalityOS.Modules.Maintenance;
 using HospitalityOS.Modules.Platform;
 using HospitalityOS.Modules.PropertySetup;
@@ -66,7 +67,8 @@ try
         .AddBillingModule()
         .AddHousekeepingModule()
         .AddMaintenanceModule()
-        .AddFrontDeskModule();
+        .AddFrontDeskModule()
+        .AddInsightsModule();
 
     var app = builder.Build();
 
@@ -95,6 +97,7 @@ try
     app.MapBillingEndpoints();
     app.MapHousekeepingEndpoints();
     app.MapMaintenanceEndpoints();
+    app.MapInsightsEndpoints();
     app.MapRealtimeHubs();
     app.MapApiContract(app.Configuration);
 

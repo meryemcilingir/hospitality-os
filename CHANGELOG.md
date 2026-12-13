@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Live Room Board backend (task 2.5): Insights module (schema `insights`) projecting occupancy, cleanliness, operational state (and privacy `None`) per room from events, with arrival/departure flags for the business date, `Vip` and `Conflict` flags and its own sequence; `GET /api/insights/room-board`; `insights.room-board-changed` pushed to the board group. New event `reservations.room-unassigned`.
+
+### Changed
+- Realtime hints sent inside a unit of work leave only after the commit (`DbSession.AfterCommitAsync`); a rollback sends nothing.
+
+### Added
 - Maintenance module (task 2.3): work orders (`/api/work-orders`) and out-of-order / out-of-service periods (`/api/maintenance/periods`, return to service) with an exclusion constraint per room; events `maintenance.work-order-created`, `-completed`, `room-operational-status-changed`. Reservations applies M1 (inventory), M2 (conflicts: `RoomOutOfOrder` critical, `RoomOutOfService` warning, with `roomId`), M3 (no assignment into a blocked period) and M5 (early return); reservation segments carry `blockedBy`. FrontDesk's check-in is blocked by Maintenance's state on the business date (M4).
 
 ### Changed

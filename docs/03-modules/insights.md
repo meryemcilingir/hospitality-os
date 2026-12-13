@@ -1,0 +1,66 @@
+# Insights Module
+
+Status: In progress (task 2.5 done) · Schema: `insights` · Owner docs: `modules.md` row #15 · First release: v0.1 (board, timeline)
+
+## 1. Purpose
+Read models only (CQRS where it pays off): the **Live Room Board** (task 2.5), the Ops Timeline (2.6) and later KPIs and
+reports. Insights owns no write-side state and has **no synchronous dependency** (modules.md §3): it references other
+modules' Contracts for their integration events only, and it uses plain ids, never their id types (the architecture test
+would count those as a synchronous edge). It publishes no events (no outbox).
+
+## 2. Read models
+### Live Room Board (task 2.5)
+Four dimensions, each owned elsewhere (ADR-0005), composed per room:
+
+| Table | Fed by | Holds |
+|---|---|---|
+| `board_rooms` | `property.room-changed`; `frontdesk.room-occupancy-changed`; `housekeeping.room-cleanliness-changed` | number, floor, type, active; occupancy + stay; cleanliness (null = not reported); the room's board `sequence` |
+| `board_room_types` | `property.room-type-changed` | type code |
+| `board_stays` | `frontdesk.stay-checked-in` / `-extended` / `-room-moved` / `-checked-out` | in-house stay: line, room, VIP, expected departure |
+| `board_arrivals` | `reservations.room-assigned` / `room-unassigned` (new, task 2.5); removed at check-in | the room segment of each line before check-in |
+| `board_periods` | `maintenance.room-operational-status-changed` | OOO/OOS periods `[from, to)`; an early return shortens them |
+| `business_dates` | `frontdesk.business-date-advanced` (first value also from check-in/out events) | Insights' copy of the business date; until one is known the UTC date |
+| `board_sequences` | every change | the board's own monotonic sequence per property (realtime.md §4) |
+
+An entry (`GET /api/insights/room-board`) is computed for the business date: `operational` = the period covering it, else
+`InService`; `privacy` = `None` until GuestServices (v0.2); `arrivalToday` = a segment starting today; `departureToday` =
+occupied and the stay's expected departure is today; flags `Vip` (in-house VIP stay) and `Conflict` (an arrival segment of
+the room overlaps one of its OOO/OOS periods — M2; cleared by reassignment or return to service). No guest names: events
+carry no personal data.
+
+Rooms seeded by SQL never produced `property.room-changed`; the dev seed and the test hotel seed therefore write the board
+rows the structure events would have built (owner, 2026-12-13). A dimension event for an unknown room opens a partial row
+that `room-changed` completes.
+
+## 3. Features
+| Feature | Type | Endpoint | Permission | Release | Status |
+|---|---|---|---|---|---|
+| GetRoomBoard | Query | `GET /api/insights/room-board` → `{businessDate, sequence, rooms[]}` | `hk.board.view` | v0.1 | ☑ |
+
+## 4. Contracts exposed (`Insights.Contracts`)
+`InsightsMessageTypes` — realtime message type names. No synchronous API, no integration events.
+
+## 5. Events
+Consumed (inbox `insights.inbox_messages`), see §2. Every consumer is an upsert to the event's state; the inbox skips
+redeliveries.
+
+## 6. Realtime
+After each change the consumer numbers the changed rooms (next values of `board_sequences`, one row per property — its
+row lock serialises concurrent consumers) and sends `insights.room-board-changed` `{rooms: [entry…]}` with the highest
+sequence to `t:{tid}:p:{pid}:board` (`hk.board.view`). The message leaves **after the commit** (`DbSession.AfterCommitAsync`,
+used by `SignalRRealtimeNotifier` for every message sent inside a unit of work; a rollback sends nothing — realtime.md §6).
+A business-date change resends every room. Clients resync with `GET /api/insights/room-board` on reconnect (task 2.8).
+
+## 7. Data
+Schema `insights`, tables above, inbox; RLS forced on all; no outbox. Migration: `dotnet ef migrations add <Name> --project src/Modules/Insights/HospitalityOS.Modules.Insights --startup-project src/Modules/Insights/HospitalityOS.Modules.Insights --output-dir Infrastructure/Migrations`.
+
+## 8. Tests
+`HospitalityOS.Modules.Insights.Tests` (HTTP + SignalR client, Testcontainers):
+- Board from the owners' events: vacant/DBL/InService/None at start; check-in → occupied with stay and `Vip`; check-out → vacant and `Dirty`; OOS today → `OutOfService`; sequences grow and the board sequence is the highest.
+- `arrivalToday` follows assignment, reassignment (`room-unassigned`) and check-in; `departureToday` after night audit.
+- M2 `Conflict` flag for an arrival in a future OOO period, cleared by reassignment.
+- Realtime: a check-in reaches the board group **in < 1 s** (measured from the request), and the API already shows the change when the hint arrives (sent after the commit). KIT cannot read the board.
+
+## 9. Open issues / decisions
+- Board UI (floor grid, filters, room drawer) and the Playwright < 1 s measurement are part of the screens (2.5 UI).
+- Privacy dimension (DND/MUR) joins with GuestServices (v0.2).

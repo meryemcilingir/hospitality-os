@@ -186,4 +186,22 @@ FROM property.rooms r
 WHERE r.property_id = '0193c000-0000-7000-8000-000000000011'
 ON CONFLICT (tenant_id, room_id) DO NOTHING;
 
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Insights Live Room Board (task 2.5): the read model the structure events would have built (rooms are seeded as SQL,
+-- so no property.room-changed was ever published). Rooms start vacant and Clean, like the Housekeeping rows above;
+-- dimensions already reported by a session are kept.
+-- ---------------------------------------------------------------------------------------------------------------------
+INSERT INTO insights.board_room_types (tenant_id, room_type_id, property_id, code)
+SELECT t.tenant_id, t.id, t.property_id, t.code FROM property.room_types t
+WHERE t.property_id = '0193c000-0000-7000-8000-000000000011'
+ON CONFLICT (tenant_id, room_type_id) DO UPDATE SET code = EXCLUDED.code;
+
+INSERT INTO insights.board_rooms (tenant_id, room_id, property_id, number, floor, room_type_id, is_active, occupancy, stay_id,
+                                  cleanliness, sequence, updated_at)
+SELECT r.tenant_id, r.id, r.property_id, r.number, f.number, r.room_type_id, r.is_active, 'Vacant', NULL, 'Clean', 0, now()
+FROM property.rooms r JOIN property.floors f ON f.id = r.floor_id
+WHERE r.property_id = '0193c000-0000-7000-8000-000000000011'
+ON CONFLICT (tenant_id, room_id) DO UPDATE SET number = EXCLUDED.number, floor = EXCLUDED.floor,
+    room_type_id = EXCLUDED.room_type_id, is_active = EXCLUDED.is_active;
+
 COMMIT;

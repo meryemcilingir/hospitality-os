@@ -20,6 +20,7 @@ namespace HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenantContext) : IAsyncDisposable
 {
     private readonly List<DbContext> _contexts = [];
+    private readonly List<Func<Task>> _afterCommit = [];
     private NpgsqlConnection? _connection;
     private NpgsqlTransaction? _transaction;
     private bool _disposed;
@@ -105,6 +106,23 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
         ActingUserId = userId;
     }
 
+    /// <summary>
+    /// Runs <paramref name="action"/> after the active unit of work commits — never after a rollback (realtime hints are
+    /// sent only once the read model they describe is visible, realtime.md §6). Outside a unit of work it runs at once.
+    /// A failing action does not fail the committed unit of work: it is ignored (hints are best effort; the API is the truth).
+    /// </summary>
+    public Task AfterCommitAsync(Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (_transaction is null)
+        {
+            return action();
+        }
+
+        _afterCommit.Add(action);
+        return Task.CompletedTask;
+    }
+
     private void EnsureNoActiveUnitOfWork()
     {
         if (_transaction is not null)
@@ -164,11 +182,14 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
     internal async Task CompleteAsync(bool commit, CancellationToken cancellationToken)
     {
         var transaction = _transaction ?? throw new InvalidOperationException("No unit of work is active.");
+        var committed = false;
+        Func<Task>[] actions;
         try
         {
             if (commit)
             {
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                committed = true;
             }
             else
             {
@@ -186,6 +207,24 @@ public sealed class DbSession(NpgsqlDataSource dataSource, ITenantContext tenant
             }
 
             await transaction.DisposeAsync().ConfigureAwait(false);
+            actions = [.. _afterCommit];
+            _afterCommit.Clear();
+        }
+
+        if (committed)
+        {
+            foreach (var action in actions)
+            {
+                try
+                {
+                    await action().ConfigureAwait(false);
+                }
+#pragma warning disable CA1031 // Best-effort hints after the commit must not turn a committed unit of work into a failure.
+                catch (Exception)
+#pragma warning restore CA1031
+                {
+                }
+            }
         }
     }
 

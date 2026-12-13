@@ -5,8 +5,8 @@
 
 [![CI](https://github.com/meryemcilingir/hospitality-os/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meryemcilingir/hospitality-os/actions/workflows/ci.yml)
 [![E2E](https://github.com/meryemcilingir/hospitality-os/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/meryemcilingir/hospitality-os/actions/workflows/e2e.yml)
-![Backend tests](https://img.shields.io/badge/backend%20tests-490%20passing-2ea44f)
-![Tenant isolation](https://img.shields.io/badge/tenant%20isolation-78%20endpoint%20checks%2C%200%20leaks-2ea44f)
+![Backend tests](https://img.shields.io/badge/backend%20tests-501%20passing-2ea44f)
+![Tenant isolation](https://img.shields.io/badge/tenant%20isolation-79%20endpoint%20checks%2C%200%20leaks-2ea44f)
 [![Licence: FSL-1.1-ALv2](https://img.shields.io/badge/licence-FSL--1.1--ALv2%20(source--available)-blue)](LICENSE.md)
 
 <!-- The test count and the isolation numbers come from the CI run summary (tenant isolation report, task 0.10) and are

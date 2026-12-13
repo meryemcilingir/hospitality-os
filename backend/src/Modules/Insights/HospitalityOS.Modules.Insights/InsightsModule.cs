@@ -1,0 +1,42 @@
+using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.Modules.Insights.Features.RoomBoard;
+using HospitalityOS.Modules.Insights.Infrastructure;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HospitalityOS.Modules.Insights;
+
+/// <summary>
+/// Composition entry point of the Insights module (schema `insights`, docs/03-modules/insights.md): read models fed by
+/// integration events only. The only public type of the module project.
+/// </summary>
+public static class InsightsModule
+{
+    /// <summary>
+    /// Registers the module's handlers, <c>InsightsDbContext</c> (schema <c>insights</c>) and its inbox with the
+    /// projection consumers. Insights publishes no events (no outbox). Requires <c>AddPersistence()</c>,
+    /// <c>AddMessaging()</c> and <c>AddRealtime()</c>.
+    /// </summary>
+    public static IServiceCollection AddInsightsModule(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<Board>();
+        return services
+            .AddModuleDbContext<InsightsDbContext>(InsightsDbContext.Schema)
+            .AddModuleMessaging(InsightsDbContext.Schema, hasOutbox: false, consumerAssembly: typeof(InsightsModule).Assembly)
+            .AddRequestHandlers(typeof(InsightsModule).Assembly);
+    }
+
+    /// <summary>Maps the module's endpoints under <c>/api/insights</c>.</summary>
+    public static IEndpointRouteBuilder MapInsightsEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        var insights = endpoints.MapGroup("/api/insights").WithTags("Insights");
+        RoomBoardEndpoints.Map(insights);
+        return endpoints;
+    }
+}

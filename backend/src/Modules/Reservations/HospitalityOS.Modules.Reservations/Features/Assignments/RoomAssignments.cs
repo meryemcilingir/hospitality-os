@@ -1,9 +1,11 @@
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Messaging;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
 using HospitalityOS.Modules.PropertySetup.Contracts;
+using HospitalityOS.Modules.Reservations.Contracts.IntegrationEvents;
 using HospitalityOS.Modules.Reservations.Domain.Assignments;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
 using HospitalityOS.Modules.Reservations.Features.Common;
@@ -18,7 +20,13 @@ namespace HospitalityOS.Modules.Reservations.Features.Assignments;
 /// operations (check-in, walk-in, extension, room move): R6 (no overlapping active segments per room — checked here,
 /// guarded by the <c>EXCLUDE</c> constraint) and R7 (type match unless recorded).
 /// </summary>
-internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext tenant, IPropertySetupApi setup, ICurrentUser currentUser, IClock clock)
+internal sealed class RoomAssignments(
+    ReservationsDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    IIntegrationEventPublisher publisher,
+    ICurrentUser currentUser,
+    IClock clock)
 {
     /// <summary>The active segments of the reservation's lines.</summary>
     public Task<List<Domain.Assignments.RoomAssignment>> ActiveOfAsync(Reservation reservation, CancellationToken cancellationToken)
@@ -162,10 +170,13 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
             if (typeFits && !await IsTakenAsync(assignment.RoomId, reservation.Arrival, reservation.Departure, [assignment.Id], cancellationToken))
             {
                 assignment.Reschedule(reservation.Arrival, reservation.Departure);
+                await publisher.PublishAsync(
+                    new RoomAssigned(reservation.Id.Value, assignment.LineId, assignment.RoomId.Value, assignment.From, assignment.To, assignment.IsTypeChange),
+                    cancellationToken);
             }
             else
             {
-                assignment.Cancel();
+                await ReleaseAsync(assignment, cancellationToken);
                 cancelled.Add(assignment);
             }
         }
@@ -178,8 +189,16 @@ internal sealed class RoomAssignments(ReservationsDbContext db, ITenantContext t
     {
         foreach (var assignment in await ActiveOfAsync(reservation, cancellationToken))
         {
-            assignment.Cancel();
+            await ReleaseAsync(assignment, cancellationToken);
         }
+    }
+
+    /// <summary>Cancels one segment and publishes <c>reservations.room-unassigned</c> (task 2.5) in the same unit of work.</summary>
+    public async Task ReleaseAsync(Domain.Assignments.RoomAssignment segment, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(segment);
+        segment.Cancel();
+        await publisher.PublishAsync(new RoomUnassigned(segment.ReservationId.Value, segment.LineId, segment.RoomId.Value, segment.From, segment.To), cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> RoomNumbersAsync(PropertyId propertyId, CancellationToken cancellationToken) =>

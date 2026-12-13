@@ -15,7 +15,7 @@ public sealed record SeededHotel(SeededTenant Tenant, string Currency, string Ti
 /// <summary>
 /// Seeds a property's structure (PropertySetup tables) with raw SQL as <c>hos_app</c> inside a tenant transaction, the
 /// same path the application uses (RLS <c>WITH CHECK</c> applies). It publishes no events: tests that need the
-/// Reservations inventory create it explicitly.
+/// Reservations inventory create it explicitly. Insights' board rows are written as the structure events would have.
 /// </summary>
 public static class HotelSeed
 {
@@ -84,6 +84,17 @@ public static class HotelSeed
                 ("code", code),
                 ("max", maxOccupancy));
 
+            // Insights' board knows the type as property.room-type-changed would have told it (task 2.5).
+            await ExecuteAsync(
+                connection,
+                transaction,
+                "INSERT INTO insights.board_room_types (tenant_id, room_type_id, property_id, code) VALUES (@tenant_id, @id, @property_id, @code)",
+                cancellationToken,
+                ("id", typeId),
+                ("tenant_id", tenant.TenantId.Value),
+                ("property_id", tenant.PropertyId.Value),
+                ("code", code));
+
             var roomIds = new List<Guid>();
             for (var i = 0; i < rooms; i++)
             {
@@ -104,6 +115,21 @@ public static class HotelSeed
                     ("floor_id", floorId),
                     ("type_id", typeId),
                     ("qr", Guid.NewGuid().ToString("N")[..22]));
+
+                // ... and the room as property.room-changed would have (vacant, cleanliness not reported yet).
+                await ExecuteAsync(
+                    connection,
+                    transaction,
+                    """
+                    INSERT INTO insights.board_rooms (tenant_id, room_id, property_id, number, floor, room_type_id, is_active, occupancy, stay_id, cleanliness, sequence, updated_at)
+                    VALUES (@tenant_id, @id, @property_id, @number, 1, @type_id, true, 'Vacant', NULL, NULL, 0, now())
+                    """,
+                    cancellationToken,
+                    ("id", roomId),
+                    ("tenant_id", tenant.TenantId.Value),
+                    ("property_id", tenant.PropertyId.Value),
+                    ("number", roomNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    ("type_id", typeId));
             }
 
             seeded.Add(new SeededRoomType(typeId, code, maxOccupancy, roomIds));

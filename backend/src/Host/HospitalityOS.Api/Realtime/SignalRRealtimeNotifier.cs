@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Observability;
 using HospitalityOS.BuildingBlocks.Realtime;
 using HospitalityOS.BuildingBlocks.Security;
@@ -18,6 +19,7 @@ internal sealed class SignalRRealtimeNotifier(
     IHubContext<OperationsHub> hub,
     ITenantContext tenantContext,
     ICorrelationContext correlation,
+    DbSession session,
     IClock clock)
     : IRealtimeNotifier
 {
@@ -47,6 +49,9 @@ internal sealed class SignalRRealtimeNotifier(
     {
         ArgumentNullException.ThrowIfNull(message);
         var envelope = new RealtimeEnvelope(message.Type, message.Sequence, clock.UtcNow, correlation.CorrelationId, message.Data);
-        return hub.Clients.Group(group).SendAsync(OperationsHub.MessageMethod, envelope, cancellationToken);
+
+        // Inside a unit of work (e.g. an event consumer updating a read model) the hint waits for the commit, so a client
+        // that refetches on receipt sees the new state; a rollback sends nothing (realtime.md §6).
+        return session.AfterCommitAsync(() => hub.Clients.Group(group).SendAsync(OperationsHub.MessageMethod, envelope, CancellationToken.None));
     }
 }
