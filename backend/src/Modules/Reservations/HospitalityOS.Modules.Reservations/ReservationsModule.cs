@@ -4,6 +4,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Infrastructure.Scheduling;
 using HospitalityOS.Modules.Reservations.Features.Inventory;
 using HospitalityOS.Modules.Reservations.Features.Rates;
+using HospitalityOS.Modules.Reservations.Features.SearchAvailability;
 using HospitalityOS.Modules.Reservations.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -40,7 +41,7 @@ public static class ReservationsModule
     /// <summary>
     /// Maps the module's endpoints (REST resources, conventions.md §3), for the property selected in the session:
     /// <c>/api/cancellation-policies</c>, <c>/api/rate-plans</c> with the rate grid <c>/api/rate-plans/{id}/daily-rates</c>,
-    /// <c>/api/room-type-inventory</c>.
+    /// <c>/api/room-type-inventory</c>, <c>/api/availability</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapReservationsEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -51,6 +52,7 @@ public static class ReservationsModule
         RatePlanEndpoints.Map(ratePlans);
         DailyRateEndpoints.Map(ratePlans);
         GetRoomTypeInventoryEndpoint.Map(endpoints);
+        SearchAvailabilityEndpoint.Map(endpoints);
         return endpoints;
     }
 }

@@ -1,6 +1,6 @@
 # Reservations Module
 
-Status: In progress (tasks 1.2–1.3 done) · Schema: `reservations` · Owner docs: `modules.md` row #4 · First release: v0.1
+Status: In progress (tasks 1.2–1.4 done) · Schema: `reservations` · Owner docs: `modules.md` row #4 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for rate plans, daily rates, room-type inventory, reservations, room assignments, cancellation policies and availability search. It does **not** own the stay lifecycle (FrontDesk) or money postings (Billing).
@@ -26,7 +26,10 @@ All rows are tenant- and property-scoped (`tenant_id`, `property_id`, forced RLS
 | SetDailyRates | Command | `PUT /api/rate-plans/{id}/daily-rates` `{roomTypeIds, from, to, daysOfWeek?, amount}` | `rates.manage` | B4 | v0.1 | ☑ |
 | GetRoomTypeInventory | Query | `GET /api/room-type-inventory?from&to` (default 14 days, ≤ 366) | `reservations.view` | R1 | v0.1 | ☑ |
 | ExtendInventoryHorizon | Command (job, no endpoint) | — | — (system) | R1 | v0.1 | ☑ |
+| SearchAvailability | Query | `GET /api/availability?arrival&departure&adults=2&children=0` | `reservations.view` | R1, R2, R9 | v0.1 | ☑ |
 | GetRateGrid | Query | `GET /api/rate-plans/{id}/daily-rates?from&to` (default 14 days from today) | `rates.manage` | — | v0.1 | ☑ |
+
+Availability search (task 1.4): the nights `[arrival, departure)` (R2; departure > arrival, at most 730 nights, arrival not before the property's today → 422 `reservations.arrival_in_the_past`); room types with `maxOccupancy ≥ adults + children` (R9); `available` = minimum over the nights of `physical − ooo + limit − sold − blocked`, never below 0 and 0 when a night has no inventory row (R1); sold-out types stay listed for alternatives (F-4). Per room type every **sellable** plan (active; derived only with an active base) that has a base price for every night, with total, nightly prices and its cancellation policy. Pricing is `StayPricing` — the same code books in 1.5. Three queries: an aggregate over inventory `(tenant, property, date)`, base rates of the range, plans + policies; p95 31 ms on the template hotel (42 rooms, 730 days, in-process HTTP incl. authentication).
 
 Rate grid rules: inclusive `[from, to]`, at most 731 days per edit and 366 per read; `daysOfWeek` ISO 1 (Mon) … 7 (Sun); dates before the property's today → 422 `reservations.rates_in_the_past`; amount in another currency → 422 `reservations.currency_mismatch`; a derived plan → 422 `reservations.rate_plan_derived`; a room type of another property → 404. The edit is one set-based `INSERT … SELECT … ON CONFLICT DO UPDATE` (up to 731 days × all room types in one statement).
 
@@ -57,6 +60,7 @@ Seed (`scripts/seed/dev-seed.sql`): policies FLEX (48 h, first night), ADV (7 da
 `HospitalityOS.Modules.Reservations.Tests` (HTTP with real sessions, Testcontainers):
 - Rates: one base plan, derived needs the base; percent-off validation; grid write and read, derived price `123.45 × 0.90 = 111.1050`; weekday selection and overwrite; currency, past dates, derived plan, foreign room type, range and zero amount refused; policy penalty validation and code uniqueness; REC/HKS refused.
 - Inventory (`InventoryTests`): room type + rooms through the API → 730 nights counting active rooms (none on day 730); inventory appears once settings are configured; deactivation and type change recount from today on, past nights unchanged; R1 broken by deactivating a sold room → applied and `inventory-conflict-detected` with the date (available −1); deleting an unused type removes its rows; the daily job restores the missing last night in two tenants, each row in its own tenant.
+- Availability (`AvailabilityTests`): minimum over the nights (R1), departure night not consumed / arrival night consumed (R2), sold-out and conflicting types listed with 0, R9 filter, BAR and derived totals with nightly prices and policy, plans without full prices and derived plans of an inactive base not offered, departure = arrival 400, arrival in the past 422, **p95 < 300 ms** over 100 random searches on the dev seed.
 - Platform role (`DatabaseRoleTests`): column privileges on the inventory are exactly `tenant_id, property_id`, no table-wide right; `SELECT *`, `SELECT sold`, `UPDATE`, `DELETE` refused (PostgreSQL still allows `count(*)` with any column privilege).
 - Dev seed: 3 plans, BAR prices on day 730, NRF price of STD today; 42 rooms of inventory on day 1 and day 730.
 - Tenant isolation suite: B's rate plans and policies in routes and bodies.

@@ -68,7 +68,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 1.1 | ☑ PropertySetup | CRUD for settings, floors, room types, rooms; seed template hotel "Aurora" (42 rooms); `property.room-changed` events |
 | 1.2 | ☑ Rates | Rate plans (BAR + derived percent-off), daily rate grid editing per room type × date range |
 | 1.3 | ☑ Inventory | Inventory rows generated for a 730-day horizon on property creation and extended daily; physical count follows room changes |
-| 1.4 | Availability search | Returns room types with availability and total price per rate plan for a date range; p95 < 300 ms on seed data (R1, R2) |
+| 1.4 | ☑ Availability search | Returns room types with availability and total price per rate plan for a date range; p95 < 300 ms on seed data (R1, R2) |
 | 1.5 | Create reservation | Idempotent command; price snapshot (R3); test: 20 parallel requests for the last room → exactly 1 success (R1) |
 | 1.6 | Modify / cancel | Atomic release-and-reconsume (R5); cancellation releases inventory and computes penalty (R4); tests for failure leaving original intact |
 | 1.7 | Room assignment | Manual assign + auto-suggest; `EXCLUDE` constraint; test: overlapping insert via raw SQL fails with 23P01 (R6); type match/upgrade recorded (R7) |
@@ -85,6 +85,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 **Note for 1.2 (2026-12-13):** Reservations module created (schema `reservations`). One base plan (BAR) per property, derived plans by percent off only (release-scope.md); derived prices are computed, not stored. Rate grid edits are one set-based upsert (≤ 731 days). Reservations uses the property's local calendar date as "today": it cannot read FrontDesk's business date (sync graph FrontDesk → Reservations). JSON enums are serialised as names (`JsonStringEnumConverter`); OpenAPI descriptions have normalised line endings. Dev seed: 3 policies, BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days.
 
 **Note for 1.3 (2026-12-13):** inventory rows are created and recounted by Reservations' consumers of `property.room-type-changed`, `property.room-changed` and `property.settings-changed` (no `platform.property-created` publisher exists yet; a property gets inventory as soon as it has settings and room types). Recounts never touch past nights; a reduction below what is sold applies and raises `reservations.inventory-conflict-detected` (M1 analogy). Daily extension (owner decision): scheduled property command — `hos_platform` reads only `tenant_id, property_id` (column-level grant, tested), the command runs as `hos_app` per tenant (ADR-0014 note). `GET /api/room-type-inventory` added for the availability calendar.
+
+**Note for 1.4 (2026-12-13):** `GET /api/availability` (`reservations.view`); sold-out types are listed with `available = 0` for alternatives (F-4); pricing shared with booking (`StayPricing`). Measured on the dev seed (100 random searches, in-process HTTP): p50 22 ms, p95 31 ms.
 
 **Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
 

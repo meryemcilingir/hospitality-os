@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Availability search (task 1.4): `GET /api/availability` — room types fitting the party (R9) with rooms left over all nights (R1, R2) and total + nightly price per sellable rate plan with its cancellation policy; p95 < 300 ms test on the template hotel (measured 31 ms).
+
+### Added
 - Room-type inventory (task 1.3): `reservations.room_type_inventory` with `xmin` concurrency token for R1; 730-night horizon created and recounted from PropertySetup's events (Reservations inbox), conflicts published as `reservations.inventory-conflict-detected`; `GET /api/room-type-inventory`; dev seed inventory for 42 rooms.
 - Scheduled per-property commands (`AddPropertyJobs`, `AddPropertyJob<TCommand>`, settings `Scheduling`): the daily inventory horizon job; `hos_platform` reads only `tenant_id, property_id` of the inventory (column-level grant, tested).
 

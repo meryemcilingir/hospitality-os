@@ -3,6 +3,8 @@
 
 export type { GetRoomTypeInventory$Params as GetRoomTypeInventory$Params } from './fn/inventory/get-room-type-inventory';
 export { getRoomTypeInventory as getRoomTypeInventory } from './fn/inventory/get-room-type-inventory';
+export type { SearchAvailability$Params as SearchAvailability$Params } from './fn/availability/search-availability';
+export { searchAvailability as searchAvailability } from './fn/availability/search-availability';
 export type { ListFailedOutboxMessages$Params as ListFailedOutboxMessages$Params } from './fn/outbox/list-failed-outbox-messages';
 export { listFailedOutboxMessages as listFailedOutboxMessages } from './fn/outbox/list-failed-outbox-messages';
 export type { ReplayOutboxMessage$Params as ReplayOutboxMessage$Params } from './fn/outbox/replay-outbox-message';
