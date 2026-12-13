@@ -67,3 +67,7 @@ export type { CreateReservation$Params as CreateReservation$Params } from './fn/
 export { createReservation as createReservation } from './fn/reservations/create-reservation';
 export type { GetReservation$Params as GetReservation$Params } from './fn/reservations/get-reservation';
 export { getReservation as getReservation } from './fn/reservations/get-reservation';
+export type { ModifyReservation$Params as ModifyReservation$Params } from './fn/reservations/modify-reservation';
+export { modifyReservation as modifyReservation } from './fn/reservations/modify-reservation';
+export type { CancelReservation$Params as CancelReservation$Params } from './fn/reservations/cancel-reservation';
+export { cancelReservation as cancelReservation } from './fn/reservations/cancel-reservation';

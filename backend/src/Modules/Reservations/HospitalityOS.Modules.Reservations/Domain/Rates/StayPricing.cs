@@ -7,6 +7,12 @@ namespace HospitalityOS.Modules.Reservations.Domain.Rates;
 internal sealed record StayPrice(IReadOnlyList<NightPrice> Nights)
 {
     public Money Total => Nights.Select(night => night.Amount).Aggregate((sum, amount) => sum + amount);
+
+    /// <summary>Rooms per (room type, night) of lines: every line is one room on each of its nights (R2).</summary>
+    public static Dictionary<(PropertySetup.Contracts.RoomTypeId RoomType, DateOnly Night), int> Demand(IEnumerable<(PropertySetup.Contracts.RoomTypeId Type, IEnumerable<DateOnly> Nights)> lines) =>
+        lines.SelectMany(line => line.Nights.Select(night => (line.Type, night)))
+            .GroupBy(key => key)
+            .ToDictionary(group => group.Key, group => group.Count());
 }
 
 /// <summary>The price of one night.</summary>

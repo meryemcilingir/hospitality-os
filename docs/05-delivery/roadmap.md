@@ -70,7 +70,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 1.3 | ☑ Inventory | Inventory rows generated for a 730-day horizon on property creation and extended daily; physical count follows room changes |
 | 1.4 | ☑ Availability search | Returns room types with availability and total price per rate plan for a date range; p95 < 300 ms on seed data (R1, R2) |
 | 1.5 | ☑ Create reservation | Idempotent command; price snapshot (R3); test: 20 parallel requests for the last room → exactly 1 success (R1) |
-| 1.6 | Modify / cancel | Atomic release-and-reconsume (R5); cancellation releases inventory and computes penalty (R4); tests for failure leaving original intact |
+| 1.6 | ☑ Modify / cancel | Atomic release-and-reconsume (R5); cancellation releases inventory and computes penalty (R4); tests for failure leaving original intact |
 | 1.7 | Room assignment | Manual assign + auto-suggest; `EXCLUDE` constraint; test: overlapping insert via raw SQL fails with 23P01 (R6); type match/upgrade recorded (R7) |
 | 1.8 | Check-in | F1, F2, M4; events consumed by Billing (folio) and Insights; warning + audited override for dirty room. **Business date:** until now Reservations uses the property's *local calendar date* as "today" (it may not call FrontDesk); when FrontDesk introduces `BusinessDay`, Reservations switches to the business date (e.g. via the `frontdesk.business-date-advanced` event or a date passed by the FrontDesk commands) (owner, 2026-12-13) |
 | 1.9 | Walk-in, extension, room move | F3, F4 (proposes move when unavailable), F5 transactional exception with rollback test |
@@ -89,6 +89,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 **Note for 1.4 (2026-12-13):** `GET /api/availability` (`reservations.view`); sold-out types are listed with `available = 0` for alternatives (F-4); pricing shared with booking (`StayPricing`). Measured on the dev seed (100 random searches, in-process HTTP): p50 22 ms, p95 31 ms.
 
 **Note for 1.5 (2026-12-13):** `POST /api/reservations` (Idempotency-Key, `reservations.create`) and `GET /api/reservations/{id}` (`reservations.view`). Guest data is a **booker snapshot on the reservation** (owner decision: no Guests module in phase 1; `bookerGuestId` stays null until it exists) — personal data, so it is not audited, not logged and not in the event; erasure must cover it (note added to 6.3). R1: optimistic concurrency on `xmin` with a savepoint per attempt and up to 3 retries; "20 parallel requests for the last room → exactly 1 success" passes repeatedly. `WalkIn` source is reserved for the walk-in command (1.9). Overbooking beyond the limit (R8) and the ~120 demo reservations of the template (data-and-persistence §7) are not part of 1.5.
+
+**Note for 1.6 (2026-12-13):** `PUT /api/reservations/{id}` (`reservations.modify`, row version → 409 `reservations.stale_version`) replaces dates and the complete set of lines as one net inventory change (R5: a failure rolls the whole transaction back); pricing rule **R10** (owner decision) added to business-rules.md. `POST /api/reservations/{id}/cancellation` (`reservations.cancel`) releases every night and records the penalty from the snapshot policy (R4) as due — there is no folio before arrival. Deadline = arrival day at the property's check-in time minus the free hours. Room assignments follow in 1.7.
 
 **Phase exit**: full guest lifecycle from booking to check-out with correct folio works in UI and tests.
 
@@ -168,7 +170,7 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | # | Task | Acceptance criteria |
 |---|---|---|
 | 6.1 | Onboarding | Self-service tenant creation wizard → first property → owner → sample data option |
-| 6.2 | Custom roles & admin app | Clone/edit roles without escalation (tested); platform admin app; impersonation with reason + MFA, fully audited |
+| 6.2 | Custom roles & admin app | Clone/edit roles without escalation (tested); platform admin app; impersonation with reason + MFA, fully audited. **B6 approval flow** (owner, 2026-12-13): a receptionist's reversal above the limit is created as "pending approval" and an FDM/GM approves it — replaces the plain 403 of v0.1 (`folio.reverse-above-limit`, task 1.10) |
 | 6.3 | Privacy tools | Export, erasure/anonymisation across modules (`guests.guest-data-erased`), retention jobs; **must also cover the booker snapshot on reservations** (`reservations.reservations.booker_*`, task 1.5 — personal data stored outside the Guests module, see `03-modules/reservations.md` §7) (owner, 2026-12-13) |
 | 6.4 | Backup/restore | Runbook + successful restore drill documented |
 | 6.5 | Adapters | KBS, e-invoice, channel manager, payment interfaces with mocks and contract tests |

@@ -18,6 +18,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(reservation => reservation.Notes).HasMaxLength(Reservation.NotesMaxLength);
         builder.Property(reservation => reservation.Currency).HasColumnType("char(3)");
         builder.Property(reservation => reservation.RowVersion).IsRowVersion();
+        builder.Property(reservation => reservation.CancellationPenalty).HasColumnType("numeric(19,4)");
         builder.Ignore(reservation => reservation.Total);
 
         // Personal data of the booker (erasure: task 6.3).

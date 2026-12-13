@@ -99,52 +99,30 @@ internal sealed class CreateReservationHandler(
         }
 
         var nights = StayPricing.Nights(request.Arrival, request.Departure);
-        var roomTypes = (await setup.GetRoomTypesAsync(scope.PropertyId, cancellationToken)).ToDictionary(type => type.Id.Value);
-        var plans = StayPricing.Sellable(await db.RatePlans.AsNoTracking().Where(plan => plan.PropertyId == scope.PropertyId).ToListAsync(cancellationToken))
-            .ToDictionary(plan => plan.Id.Value);
-        var policies = await db.CancellationPolicies.AsNoTracking()
-            .Where(policy => policy.PropertyId == scope.PropertyId)
-            .ToDictionaryAsync(policy => policy.Id, cancellationToken);
-        var baseRates = await BaseRatesAsync(scope, request, cancellationToken);
+        var context = await BookingContext.LoadAsync(db, setup, scope, request.Arrival, request.Departure, cancellationToken);
 
         // Price and check every line before touching the inventory (R3, R9).
         var priced = new List<(ReservationLineInput Input, RoomTypeInfo Type, RatePlan Plan, StayPrice Price)>();
         foreach (var line in request.Lines)
         {
-            if (!roomTypes.TryGetValue(line.RoomTypeId, out var type))
+            var checkedLine = context.Check(line.RoomTypeId, line.RatePlanId, line.Adults, line.Children);
+            if (checkedLine.IsFailure)
             {
-                return ReservationsErrors.RoomTypeNotFound;
+                return checkedLine.Error;
             }
 
-            if (line.Adults + line.Children > type.MaxOccupancy)
+            var (type, plan) = checkedLine.Value;
+            var price = context.Price(plan, type.Id, nights);
+            if (price.IsFailure)
             {
-                return ReservationsErrors.OccupancyExceeded;
+                return price.Error;
             }
 
-            if (!plans.TryGetValue(line.RatePlanId, out var plan))
-            {
-                return ReservationsErrors.RatePlanNotSellable;
-            }
-
-            var price = StayPricing.Price(plan, type.Id, nights, baseRates);
-            if (price is null)
-            {
-                return ReservationsErrors.RateNotAvailable;
-            }
-
-            if (price.Nights.Any(night => night.Amount.Currency != scope.Settings.Currency))
-            {
-                return ReservationsErrors.CurrencyMismatch;
-            }
-
-            priced.Add((line, type, plan, price));
+            priced.Add((line, type, plan, price.Value));
         }
 
         // R1: consume the inventory (optimistic concurrency, retried) before the reservation exists.
-        var demand = priced
-            .SelectMany(line => nights.Select(night => (line.Type.Id, night)))
-            .GroupBy(key => key)
-            .ToDictionary(group => group.Key, group => group.Count());
+        var demand = StayPrice.Demand(priced.Select(line => (line.Type.Id, (IEnumerable<DateOnly>)nights)));
         var consumed = await inventory.ConsumeAsync(scope.PropertyId, demand, cancellationToken);
         if (consumed.IsFailure)
         {
@@ -168,7 +146,7 @@ internal sealed class CreateReservationHandler(
                 reservationId,
                 line.Type.Id,
                 line.Plan,
-                policies[line.Plan.CancellationPolicyId],
+                context.Policies[line.Plan.CancellationPolicyId],
                 line.Input.Adults,
                 line.Input.Children,
                 line.Price,
@@ -188,19 +166,7 @@ internal sealed class CreateReservationHandler(
                 reservation.Booker.VipLevel > 0),
             cancellationToken);
 
-        return ReservationResponse.From(reservation, roomTypes.ToDictionary(pair => pair.Key, pair => pair.Value.Code));
-    }
-
-    private async Task<Dictionary<(RoomTypeId, DateOnly), BuildingBlocks.Domain.Money>> BaseRatesAsync(
-        PropertyScope scope,
-        CreateReservation request,
-        CancellationToken cancellationToken)
-    {
-        var rates = await db.DailyRates.AsNoTracking()
-            .Where(rate => rate.PropertyId == scope.PropertyId && rate.Date >= request.Arrival && rate.Date < request.Departure)
-            .Join(db.RatePlans.Where(plan => !plan.IsDerived), rate => rate.RatePlanId, plan => plan.Id, (rate, _) => rate)
-            .ToListAsync(cancellationToken);
-        return rates.ToDictionary(rate => (rate.RoomTypeId, rate.Date), rate => rate.Amount);
+        return ReservationResponse.From(reservation, context.RoomTypes.ToDictionary(pair => pair.Key, pair => pair.Value.Code));
     }
 }
 

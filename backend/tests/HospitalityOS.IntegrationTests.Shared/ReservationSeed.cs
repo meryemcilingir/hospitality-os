@@ -26,9 +26,9 @@ public static class ReservationSeed
             """
             INSERT INTO reservations.reservations (id, tenant_id, property_id, confirmation_number, status, arrival, departure, source,
                 booker_first_name, booker_last_name, booker_email, booker_phone, booker_language, booker_vip_level, booker_guest_id,
-                notes, currency, created_at, created_by)
+                notes, currency, created_at, updated_at, created_by)
             VALUES (@id, @tenant_id, @property_id, upper(substr(md5(@id::text), 1, 8)), 'Confirmed', @arrival, @arrival + 1, 'Direct',
-                'Seeded', 'Guest', 'seeded.guest@example.test', NULL, 'en', 0, NULL, NULL, @currency, now(), NULL);
+                'Seeded', 'Guest', 'seeded.guest@example.test', NULL, 'en', 0, NULL, NULL, @currency, now(), now(), NULL);
             INSERT INTO reservations.reservation_lines (id, tenant_id, reservation_id, room_type_id, rate_plan_id, rate_plan_code, rate_plan_name,
                 meal_plan, adults, children, policy_code, policy_name, policy_free_until_hours_before_arrival, policy_penalty_type, policy_penalty_value)
             VALUES (@line, @tenant_id, @id, @room_type, @plan, 'BAR', 'Best available rate', 'RoomOnly', 2, 0, 'FLEX', 'Flexible', 48, 'FirstNight', 0);

@@ -58,4 +58,15 @@ internal sealed class RoomTypeInventory
 
         Sold += rooms;
     }
+
+    /// <summary>Gives back <paramref name="rooms"/> (R4, R5, F7); never below zero.</summary>
+    public void Release(int rooms)
+    {
+        if (rooms < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rooms), "Release at least one room.");
+        }
+
+        Sold = Math.Max(0, Sold - rooms);
+    }
 }
