@@ -7,7 +7,7 @@ namespace HospitalityOS.TenantIsolationTests.Endpoints;
 /// scope, so authorization never stops a request before the code that must isolate the tenants. B has a staff user;
 /// its ids and e-mail are the markers that must never appear in a response to A.
 /// </summary>
-internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTenant B, SeededUser UserB, SeededHotel HotelB, SeededRates RatesB, SeededReservation ReservationB)
+internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTenant B, SeededUser UserB, SeededHotel HotelB, SeededRates RatesB, SeededReservation ReservationB, Guid StayB)
 {
     private static readonly string[] _tenantRoles = ["OW", "GM", "FDM", "REC", "HKS", "HK", "MTS", "TEC", "FBM", "KIT", "SRV"];
 
@@ -17,7 +17,7 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
             B.TenantId.ToString(), B.PropertyId.ToString(), UserB.UserId.ToString(), UserB.Email, HotelB.FloorId.ToString(),
             .. HotelB.RoomTypes.Select(type => type.Id.ToString()),
             .. HotelB.RoomTypes.SelectMany(type => type.RoomIds).Select(id => id.ToString()),
-            RatesB.PolicyId.ToString(), RatesB.BasePlanId.ToString(), RatesB.DerivedPlanId.ToString(), ReservationB.Id.ToString(), ReservationB.LineId.ToString(),
+            RatesB.PolicyId.ToString(), RatesB.BasePlanId.ToString(), RatesB.DerivedPlanId.ToString(), ReservationB.Id.ToString(), ReservationB.LineId.ToString(), StayB.ToString(),
             "seeded.guest@example.test",
         ];
 
@@ -42,7 +42,8 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         var today = RateSeed.LocalToday();
         var ratesB = await database.SeedRatesAsync(hotelB, today, today.AddDays(30), cancellationToken);
         var reservationB = await database.SeedReservationAsync(hotelB, ratesB, today.AddDays(1), cancellationToken);
-        return new IsolationSeed(a, userA, b, userB, hotelB, ratesB, reservationB);
+        var stayB = await database.SeedStayAsync(hotelB, reservationB, today.AddDays(1), cancellationToken);
+        return new IsolationSeed(a, userA, b, userB, hotelB, ratesB, reservationB, stayB);
     }
 
     /// <summary>
@@ -61,6 +62,7 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         ("CANCELLATIONPOLICYID", _) or ("ID", "CANCELLATION-POLICIES") => RatesB.PolicyId.ToString(),
         ("RESERVATIONID", _) or ("ID", "RESERVATIONS") => ReservationB.Id.ToString(),
         ("LINEID", _) or ("ID", "LINES") => ReservationB.LineId.ToString(),
+        ("STAYID", _) or ("ID", "STAYS") => StayB.ToString(),
 
         // Platform resource across tenants: A has no platform permission, so any id must be refused with 403.
         ("ID", "OUTBOX-MESSAGES") => B.TenantId.ToString(),
@@ -80,6 +82,7 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         _ when property.EndsWith("CancellationPolicyId", StringComparison.OrdinalIgnoreCase) => RatesB.PolicyId,
         _ when property.EndsWith("ReservationId", StringComparison.OrdinalIgnoreCase) => ReservationB.Id,
         _ when property.EndsWith("LineId", StringComparison.OrdinalIgnoreCase) => ReservationB.LineId,
+        _ when property.EndsWith("StayId", StringComparison.OrdinalIgnoreCase) => StayB,
         _ => null,
     };
 }

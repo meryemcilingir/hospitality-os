@@ -81,6 +81,14 @@ internal static class ReservationsErrors
         "reservations.room_already_assigned",
         "The room is already assigned to another reservation for these nights (R6).");
 
+    public static readonly Error ArrivalNotToday = Error.BusinessRule(
+        "reservations.arrival_not_today",
+        "Only reservations arriving on the current business date can be checked in (F1).");
+
+    public static readonly Error NoRoomAssigned = Error.BusinessRule(
+        "reservations.no_room_assigned",
+        "The reservation line has no room assigned for tonight; assign one first (F1).");
+
     public static readonly Error CurrencyMismatch = Error.BusinessRule(
         "reservations.currency_mismatch",
         "Amounts must be in the property currency (B4).");

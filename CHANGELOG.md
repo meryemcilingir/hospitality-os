@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- FrontDesk module and check-in (task 1.8): `POST /api/stays` (idempotent, `stays.check-in`), `GET /api/stays/{id}`, `GET /api/business-day`; business day per property, stays, occupancy dimension, audited dirty-room override (F1), room readiness port for M4/F1 (phase 2 connects Housekeeping/Maintenance); events `frontdesk.stay-checked-in`, `frontdesk.room-occupancy-changed`; `IReservationsApi` (Reservations part of check-in).
+- ADR-0016: stay lifecycle operations are atomic (supersedes ADR-0004); test helpers for fault injection (per-tenant triggers).
+
+### Added
 - Room assignment (task 1.7): assign/unassign/suggest per reservation line (`reservations.assign-room`), R6 exclusion constraint on `reservations.room_assignments` (btree_gist) translated to 409, R7 recorded type changes, `reservations.room-assigned`; modification and cancellation keep or release rooms; `IPropertySetupApi.GetRoomsAsync`.
 
 ### Added

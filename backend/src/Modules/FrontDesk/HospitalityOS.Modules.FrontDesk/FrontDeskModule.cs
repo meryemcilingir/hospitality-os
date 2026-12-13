@@ -1,0 +1,49 @@
+using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
+using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.Modules.FrontDesk.Features.CheckIn;
+using HospitalityOS.Modules.FrontDesk.Features.Common;
+using HospitalityOS.Modules.FrontDesk.Features.Stays;
+using HospitalityOS.Modules.FrontDesk.Infrastructure;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace HospitalityOS.Modules.FrontDesk;
+
+/// <summary>
+/// Composition entry point of the FrontDesk module (schema `frontdesk`, docs/03-modules/front-desk.md). The only public
+/// type of the module project; the host calls it, other modules never do (they use HospitalityOS.Modules.FrontDesk.Contracts).
+/// </summary>
+public static class FrontDeskModule
+{
+    /// <summary>
+    /// Registers the module's handlers, validators, <c>FrontDeskDbContext</c> (schema <c>frontdesk</c>) and its outbox.
+    /// Requires <c>AddPersistence()</c>, <c>AddMessaging()</c> and the Reservations and PropertySetup modules.
+    /// </summary>
+    public static IServiceCollection AddFrontDeskModule(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<BusinessDates>();
+        services.AddScoped<StayOperations>();
+
+        // Phase 2 (tasks 2.1, 2.3) replaces this with queries to Housekeeping and Maintenance.
+        services.TryAddScoped<IRoomReadiness, NoRoomReadinessData>();
+        return services
+            .AddModuleDbContext<FrontDeskDbContext>(FrontDeskDbContext.Schema)
+            .AddModuleMessaging(FrontDeskDbContext.Schema, hasOutbox: true, consumerAssembly: null)
+            .AddRequestHandlers(typeof(FrontDeskModule).Assembly);
+    }
+
+    /// <summary>Maps the module's endpoints: <c>/api/stays</c> and <c>/api/business-day</c>.</summary>
+    public static IEndpointRouteBuilder MapFrontDeskEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        var stays = endpoints.MapGroup("/api/stays").WithTags("Stays");
+        CheckInGuestEndpoint.Map(stays);
+        StayEndpoints.Map(endpoints, stays);
+        return endpoints;
+    }
+}

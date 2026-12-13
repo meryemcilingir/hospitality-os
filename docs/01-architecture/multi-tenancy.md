@@ -86,7 +86,7 @@ switches it off and proves `SET LOCAL` alone does not leak; a companion test pro
   then `SET TRANSACTION READ ONLY` (queries) and `set_config('app.tenant_id', …, true)` in one round trip.
 - Every module DbContext is registered with `AddModuleDbContext<T>(schema)`: it uses the scope's connection and is
   **enlisted** in the active transaction, whether it was resolved before or after `BEGIN`. This is the shared
-  connection/transaction ADR-0004's transactional exceptions need. Nested units of work in one scope are rejected.
+  connection/transaction ADR-0016's atomic stay operations need. Nested units of work in one scope are rejected.
 - Dispatcher pipeline: logging → validation → **transaction** → handler. `CommandTransactionBehavior` commits only a
   successful `Result`; a failure `Result` or an exception rolls back. `QueryTransactionBehavior` runs queries read-only.
 - `TenantTransactionInterceptor` (EF Core) applies the same `SET LOCAL` when a module DbContext starts its own transaction

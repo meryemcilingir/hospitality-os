@@ -22,7 +22,7 @@ public sealed record ApiResponse(HttpStatusCode Status, JsonElement Body, HttpRe
 public static class StaffClients
 {
     /// <summary>
-    /// A client of a new user holding <paramref name="roleCode"/> for the tenant's property (property scope) or the
+    /// A client (of <paramref name="api"/>, default the shared API) of a new user holding <paramref name="roleCode"/> for the tenant's property (property scope) or the
     /// tenant (organisation scope; <paramref name="selectProperty"/> then picks the property after login).
     /// </summary>
     public static async Task<HttpClient> SignInAsync(
@@ -31,12 +31,13 @@ public static class StaffClients
         string roleCode,
         CancellationToken cancellationToken,
         bool propertyScoped = true,
-        bool selectProperty = true)
+        bool selectProperty = true,
+        ApiFactory? api = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(tenant);
         var user = await database.CreateStaffAsync(tenant, roleCode, cancellationToken, propertyScoped);
-        var client = database.Api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = TestTokens.BaseAddress, HandleCookies = false });
+        var client = (api ?? database.Api).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = TestTokens.BaseAddress, HandleCookies = false });
 
         var login = await client.SendJsonAsync(HttpMethod.Post, "/api/sessions", new { email = user.Email, password = user.Password }, cancellationToken);
         if (login.Status != HttpStatusCode.OK)

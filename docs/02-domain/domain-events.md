@@ -63,11 +63,11 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 ### FrontDesk
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
-| `frontdesk.stay-checked-in` | stayId, reservationLineId, roomId, guestIds, vip, expectedDeparture | Billing (open folio), Identity (guest token), Guests, Housekeeping, Insights | v0.1 | ● | ● |
+| `frontdesk.stay-checked-in` | stayId, reservationId, reservationLineId, roomId, guestIds (empty until Guests), vip, businessDate, expectedDeparture, isWalkIn | Billing (open folio), Identity (guest token), Guests, Housekeeping, Insights | v0.1 | ● | ● |
 | `frontdesk.stay-checked-out` | stayId, roomId, early | Housekeeping (Dirty + task), Identity (revoke), Guests, GuestServices, Insights | v0.1 | ● | ● |
 | `frontdesk.stay-extended` | stayId, newDeparture | Housekeeping, Insights | v0.1 | ● | ● |
 | `frontdesk.stay-room-moved` | stayId, fromRoomId, toRoomId, reason | Housekeeping (old room Dirty), Insights | v0.1 | ● | ● |
-| `frontdesk.room-occupancy-changed` | roomId, state | Insights (board) | v0.1 | — | — |
+| `frontdesk.room-occupancy-changed` | roomId, state (`Occupied`/`Vacant`), stayId | Insights (board) | v0.1 | — | — |
 | `frontdesk.room-charge-due` | stayId, businessDate, amount, ratePlan | Billing (post charge) | v0.1 | — | — |
 | `frontdesk.night-audit-completed` | businessDate, summary | Insights (DailyKpi), Notifications | v0.1 | ● | ● |
 | `frontdesk.business-date-advanced` | newBusinessDate | All caches, Insights | v0.1 | — | ● |
