@@ -45,9 +45,9 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 ### PropertySetup
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
-| `property.room-type-changed` | roomTypeId, name, maxOccupancy | Reservations, Insights | v0.1 | — | — |
-| `property.room-changed` | roomId, number, roomTypeId, floor, isActive | Reservations (physical count), Housekeeping, Insights | v0.1 | — | — |
-| `property.settings-changed` | changed keys | All (cache) | v0.1 | — | — |
+| `property.room-type-changed` | roomTypeId, code, name, maxOccupancy, isDeleted | Reservations (inventory rows), Insights | v0.1 | — | — |
+| `property.room-changed` | roomId, number, roomTypeId, previousRoomTypeId?, floor, isActive | Reservations (physical count), Housekeeping, Insights | v0.1 | — | — |
+| `property.settings-changed` | changedKeys | All (cache) | v0.1 | — | — |
 
 ### Reservations
 | Event | Key data | Consumers | Rel | Auto | TL |

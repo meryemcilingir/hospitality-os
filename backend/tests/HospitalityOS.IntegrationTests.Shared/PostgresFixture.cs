@@ -20,6 +20,10 @@ public sealed class PostgresFixture : IAsyncLifetime
     private const string DatabaseName = "hospitality_os";
     private const string InitScript = "Database/01-roles.sh";
 
+    // Every test project starts its own container and they run in parallel; on a busy machine opening a connection can
+    // take longer than Npgsql's default of 15 s.
+    private const int ConnectTimeoutSeconds = 60;
+
     // Fresh per run; the container is private to the run and removed afterwards.
     private readonly string _migratorPassword = Guid.NewGuid().ToString("N");
     private readonly string _appPassword = Guid.NewGuid().ToString("N");
@@ -47,7 +51,8 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>The bootstrap superuser. Bypasses RLS: only for tests that must look past both isolation layers.</summary>
-    public string SuperuserConnectionString => _container.GetConnectionString();
+    public string SuperuserConnectionString =>
+        new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Timeout = ConnectTimeoutSeconds }.ConnectionString;
 
     /// <summary>Owner role <c>hos_migrator</c> (subject to RLS because every policy is forced).</summary>
     public string MigratorConnectionString => ConnectionStringFor(DatabaseRoles.Migrator, _migratorPassword);

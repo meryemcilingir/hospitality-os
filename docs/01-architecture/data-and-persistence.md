@@ -90,6 +90,7 @@ ALTER TABLE reservations.room_assignments
 - Live Room Board row per room: occupancy, cleanliness, operational, privacy, current stay summary, flags, `last_event_sequence`.
 
 ## 7. Seed and demo data
+- **Current state (task 1.1):** the template hotel's structure lives in `scripts/seed/dev-seed.sql` (local development and E2E; loaded by a test against the migrated schema): Aurora Boutique Hotel with 3 floors, 42 rooms and 5 room types. Rates, inventory and reservations are added by the Reservations tasks; whether the demo template (2.9) keeps SQL or moves to per-module `SeedData` is decided there.
 - `SeedData` per module creates the template hotel "Aurora Boutique Hotel" (fictional): 3 floors, 42 rooms, 5 room types, 3 rate plans, ~120 reservations spread over ±30 days, menus, staff for every role.
 - Demo sandbox cloning uses the template tenant's rows with id remapping via `COPY`/`INSERT … SELECT` in one transaction (ADR-0006), target < 2 s.
 

@@ -48,6 +48,20 @@ internal static class OpenApiSetup
                 return Task.CompletedTask;
             });
 
+            // Descriptions come from XML doc comments and keep the source file's line endings (CRLF on a Windows checkout,
+            // LF in CI); normalise them so the document is the same on every machine.
+            options.AddSchemaTransformer((schema, _, _) =>
+            {
+                schema.Description = schema.Description?.ReplaceLineEndings("\n");
+                return Task.CompletedTask;
+            });
+            options.AddOperationTransformer((operation, _, _) =>
+            {
+                operation.Summary = operation.Summary?.ReplaceLineEndings("\n");
+                operation.Description = operation.Description?.ReplaceLineEndings("\n");
+                return Task.CompletedTask;
+            });
+
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info = new OpenApiInfo

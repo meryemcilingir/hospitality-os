@@ -1,38 +1,57 @@
 # PropertySetup Module
 
-Status: In progress (skeleton, task 0.5) · Schema: `property` · Owner docs: `modules.md` row #3 · First release: v0.1
+Status: In progress (task 1.1 done) · Schema: `property` · Owner docs: `modules.md` row #3 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for property settings (timezone, currency, check-in/out times, policies), floors, room types, rooms, departments and outlets. It does **not** own room status (four dimensions, ADR-0005) or prices (Reservations).
 
 ## 2. Aggregates and key entities
-None yet. See `02-domain/entities.md` for the planned model.
+All rows are tenant- and property-scoped (`tenant_id`, `property_id`, forced RLS); every feature works on the property selected in the session and answers 403 `tenant.property_context_missing` without one (e.g. an owner at organisation level).
+
+| Entity | Invariants |
+|---|---|
+| **PropertySettings** (one per property, key = `property_id`) | IANA time zone; ISO currency, **fixed after the first configuration** (`property.currency_locked`, 422) because rates, folios and payments are stored in it and v1 has no multi-currency (B4); `languages` always contains `defaultLanguage`; `reversalLimit` is `Money` in the property currency (B6). `[Audited]`. |
+| **Floor** | Number −5…200, unique per property. Deletable only without rooms (active or inactive). `[Audited]`. |
+| **RoomType** | Code 2–10 letters/digits, stored upper case, unique per property; `1 ≤ baseOccupancy ≤ maxOccupancy ≤ 12` (check constraint; R9 uses `maxOccupancy`). Deletable only if **no room ever used it** — its physical inventory was then always 0, so no reservation can depend on it. `[Audited]`. |
+| **Room** | Number 1–10 characters, stored upper case, unique per property; floor and room type of the same property; `staticQrCode` = 16 random bytes (base64url), globally unique (G2 path b, task 3.1). Never deleted: `DELETE` deactivates (soft delete), `PUT` with `isActive: true` reactivates. Only active rooms are physical inventory. `[Audited]`. |
 
 ## 3. Features (vertical slices)
 | Feature | Type | Endpoint | Permission | Rules | Release | Status |
 |---|---|---|---|---|---|---|
-| — | | | | | | |
+| GetPropertySettings | Query | `GET /api/property-settings` | `property.setup.manage` | — | v0.1 | ☑ |
+| ConfigurePropertySettings | Command | `PUT /api/property-settings` | `property.setup.manage` | B4, B6 | v0.1 | ☑ |
+| ListFloors / CreateFloor / UpdateFloor / DeleteFloor | Query / Commands | `GET, POST /api/floors`, `PUT, DELETE /api/floors/{id}` | `property.setup.manage` | — | v0.1 | ☑ |
+| ListRoomTypes / CreateRoomType / UpdateRoomType / DeleteRoomType | Query / Commands | `GET, POST /api/room-types`, `PUT, DELETE /api/room-types/{id}` | `property.setup.manage` | R9 | v0.1 | ☑ |
+| ListRooms / CreateRoom / UpdateRoom / DeactivateRoom | Query / Commands | `GET, POST /api/rooms` (`?floorId&roomTypeId&includeInactive`), `PUT, DELETE /api/rooms/{id}` | `property.setup.manage` | — | v0.1 | ☑ |
 
-Task 1.1 adds CRUD for settings, floors, room types and rooms, the "Aurora" seed template and `property.room-changed` events.
+Reads use `property.setup.manage` too: they serve the Settings screens. Other modules read the structure through `IPropertySetupApi`; front-desk screens get room types from availability search (Reservations) and rooms from the Live Room Board (Insights).
 
 ## 4. Contracts exposed (`PropertySetup.Contracts`)
-- Queries: none yet.
-- Commands (only for orchestrators / transactional exceptions): none yet.
+- Ids: `RoomTypeId`, `RoomId`, `FloorId`.
+- Queries (`IPropertySetupApi`, runs in the caller's unit of work and tenant): `GetSettingsAsync(propertyId)` → time zone, currency, check-in/out (+ `LocalDate(utcNow)`); `GetRoomTypesAsync(propertyId)` → room types with `ActiveRoomCount`.
+- Commands: none.
 
-Sync dependencies: `Platform.Contracts` (modules.md §3). Most business modules depend on `PropertySetup.Contracts`.
+Sync dependencies: `Platform.Contracts` (modules.md §3). Reservations depends on `PropertySetup.Contracts`.
 
 ## 5. Events
-- Published: none yet.
-- Consumed: none yet.
+- Published (outbox `property.outbox_messages`): `property.room-type-changed` (create, update, delete — `isDeleted`), `property.room-changed` (create, update, deactivate; renumbering a floor publishes it for each of the floor's rooms; `previousRoomTypeId` when the type changed), `property.settings-changed` (`changedKeys`; nothing when nothing changed). See `02-domain/domain-events.md`.
+- Consumed: none.
 
 ## 6. Realtime
 None yet.
 
 ## 7. Data
-No tables yet; the `property` schema is created with the module's first DbContext.
+`property.property_settings` (PK `property_id`, `reversal_limit_amount numeric(19,4)` + `reversal_limit_currency char(3)` as an EF complex type), `property.floors` (unique `tenant_id, property_id, number`), `property.room_types` (unique `tenant_id, property_id, code`, check constraint on occupancy), `property.rooms` (unique `tenant_id, property_id, number`; FKs to floor and room type with `RESTRICT`; global unique `static_qr_code` — the guest app resolves it before a tenant is known). Every table has forced RLS (`EnableTenantRowLevelSecurity`) and an EF tenant query filter. Migration: `dotnet ef migrations add <Name> --project src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup --startup-project src/Modules/PropertySetup/HospitalityOS.Modules.PropertySetup --output-dir Infrastructure/Migrations`.
+
+Seed: `scripts/seed/dev-seed.sql` creates the template hotel **Aurora Boutique Hotel** (Europe/Istanbul, EUR, floors 1–3 with rooms x01–x14: STD ×14, TWN ×8, DLX ×10, FAM ×6, STE ×4 = 42) and settings for **Aurora Bodrum** (no rooms). Seeded rows publish no events.
 
 ## 8. Tests
-- Architecture tests (`HospitalityOS.ArchitectureTests`) cover the module automatically: no dependency on other modules' internals, only `PropertySetupModule` is public, Contracts free of EF Core/ASP.NET Core/infrastructure, acyclic sync graph.
+`HospitalityOS.Modules.PropertySetup.Tests` (HTTP with real sessions, Testcontainers):
+- Settings: not configured → 404; configure/read; B4 currency lock; only changed keys published; field validation (time zone, currency, amount scale/sign); REC refused (403); owner without property → 403 `tenant.property_context_missing`.
+- Structure: create/list with floor and type; duplicate number/code → 409; occupancy validation; delete guards (floor/type in use, also by inactive rooms); deactivate/reactivate; a floor of another property of the same tenant → 404; events in the outbox (`room-type-changed`, `room-changed` incl. type change, deactivation, floor renumbering).
+- Dev seed: `dev-seed.sql` loads (twice, idempotent) against the migrated schema; the owner sees 3 floors × 14 rooms, 5 types with 42 active rooms.
+- Tenant isolation suite: all 14 endpoints, B's floor/room type/room ids in routes and bodies.
 
 ## 9. Open issues / decisions
-- Composition: `PropertySetupModule.AddPropertySetupModule()` registers handlers and validators of the module assembly; `PropertySetupModule.MapPropertySetupEndpoints()` maps its endpoints (REST resource routes, conventions.md §3; none yet).
+- Departments and outlets follow with the modules that need them (Housekeeping/Maintenance, Dining).
+- `property.settings-changed` and `property.room-type-changed` have no consumer yet except Reservations (task 1.3); Insights follows in 2.5.

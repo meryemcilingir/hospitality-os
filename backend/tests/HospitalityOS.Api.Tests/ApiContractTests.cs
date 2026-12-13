@@ -43,7 +43,27 @@ public sealed class ApiContractTests(PostgresFixture database)
         var committed = (await File.ReadAllTextAsync(path, Token)).ReplaceLineEndings("\n");
         Assert.True(
             committed == actual,
-            $"{path} is out of date. Run the backend tests with {UpdateVariable}=1, then `npm run api:generate` in frontend/, and commit both.");
+            $"{path} is out of date. Run the backend tests with {UpdateVariable}=1, then `npm run api:generate` in frontend/, and commit both. "
+            + FirstDifference(committed, actual));
+    }
+
+    /// <summary>The first differing line, so a mismatch that only happens on another machine (CI) can be diagnosed.</summary>
+    private static string FirstDifference(string committed, string actual)
+    {
+        const char LineFeed = (char)10;
+        var expected = committed.Split(LineFeed);
+        var served = actual.Split(LineFeed);
+        for (var line = 0; line < Math.Max(expected.Length, served.Length); line++)
+        {
+            var left = line < expected.Length ? expected[line] : "(end of file)";
+            var right = line < served.Length ? served[line] : "(end of file)";
+            if (left != right)
+            {
+                return $"First difference at line {line + 1}: committed `{left.Trim()}`, served `{right.Trim()}`.";
+            }
+        }
+
+        return string.Empty;
     }
 
     [Fact]

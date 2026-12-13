@@ -7,13 +7,17 @@ namespace HospitalityOS.TenantIsolationTests.Endpoints;
 /// scope, so authorization never stops a request before the code that must isolate the tenants. B has a staff user;
 /// its ids and e-mail are the markers that must never appear in a response to A.
 /// </summary>
-internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTenant B, SeededUser UserB)
+internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTenant B, SeededUser UserB, SeededHotel HotelB)
 {
     private static readonly string[] _tenantRoles = ["OW", "GM", "FDM", "REC", "HKS", "HK", "MTS", "TEC", "FBM", "KIT", "SRV"];
 
     /// <summary>Values that identify B; none may appear in any answer given to A.</summary>
     public IReadOnlyList<string> ForeignMarkers =>
-        [B.TenantId.ToString(), B.PropertyId.ToString(), UserB.UserId.ToString(), UserB.Email];
+        [
+            B.TenantId.ToString(), B.PropertyId.ToString(), UserB.UserId.ToString(), UserB.Email, HotelB.FloorId.ToString(),
+            .. HotelB.RoomTypes.Select(type => type.Id.ToString()),
+            .. HotelB.RoomTypes.SelectMany(type => type.RoomIds).Select(id => id.ToString()),
+        ];
 
     public static async Task<IsolationSeed> CreateAsync(PostgresFixture database, CancellationToken cancellationToken)
     {
@@ -28,7 +32,8 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         }
 
         var userB = await database.CreateStaffAsync(b, "GM", cancellationToken);
-        return new IsolationSeed(a, userA, b, userB);
+        var hotelB = await database.SeedHotelAsync(b, cancellationToken);
+        return new IsolationSeed(a, userA, b, userB, hotelB);
     }
 
     /// <summary>
@@ -40,6 +45,9 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         ("TENANTID", _) or ("ID", "TENANTS") => B.TenantId.ToString(),
         ("PROPERTYID", _) or ("ID", "PROPERTIES") => B.PropertyId.ToString(),
         ("USERID", _) or ("ID", "USERS") => UserB.UserId.ToString(),
+        ("FLOORID", _) or ("ID", "FLOORS") => HotelB.FloorId.ToString(),
+        ("ROOMTYPEID", _) or ("ID", "ROOM-TYPES") => HotelB.RoomTypes[0].Id.ToString(),
+        ("ROOMID", _) or ("ID", "ROOMS") => HotelB.RoomTypes[0].RoomIds[0].ToString(),
 
         // Platform resource across tenants: A has no platform permission, so any id must be refused with 403.
         ("ID", "OUTBOX-MESSAGES") => B.TenantId.ToString(),
@@ -52,6 +60,9 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
         _ when property.EndsWith("TenantId", StringComparison.OrdinalIgnoreCase) => B.TenantId.Value,
         _ when property.EndsWith("PropertyId", StringComparison.OrdinalIgnoreCase) => B.PropertyId.Value,
         _ when property.EndsWith("UserId", StringComparison.OrdinalIgnoreCase) => UserB.UserId,
+        _ when property.EndsWith("FloorId", StringComparison.OrdinalIgnoreCase) => HotelB.FloorId,
+        _ when property.EndsWith("RoomTypeId", StringComparison.OrdinalIgnoreCase) => HotelB.RoomTypes[0].Id,
+        _ when property.EndsWith("RoomId", StringComparison.OrdinalIgnoreCase) => HotelB.RoomTypes[0].RoomIds[0],
         _ => null,
     };
 }

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- PropertySetup (task 1.1): property settings (time zone, currency fixed after first configuration, check-in/out, languages, inspection, charge-to-room, reversal limit as `Money`), floors, room types and rooms (`/api/property-settings`, `/api/floors`, `/api/room-types`, `/api/rooms`, permission `property.setup.manage`), soft deactivation of rooms, static in-room QR codes; events `property.room-type-changed`, `property.room-changed`, `property.settings-changed` through the module's outbox; `IPropertySetupApi` for other modules; `MoneyDto` (amount as string) and `TenancyErrors.PropertyContextMissing` in BuildingBlocks.
+- Template hotel **Aurora Boutique Hotel** in the dev seed (3 floors, 42 rooms, 5 room types); a test loads the seed against the migrated schema.
+
+### Changed
+- Dev seed: "Aurora Istanbul" renamed to "Aurora Boutique Hotel"; E2E updated.
+- Tenant isolation suite covers B's floors, room types and rooms; its probe strings pass field validation so foreign ids reach the handlers. Integration tests use a 60 s connect timeout.
+
 ### Changed
 - README rewritten as the project showcase (task 0.13): built vs. planned highlights, Mermaid architecture diagram, stack, how to run with the dev seed, tests, CI/E2E/test/tenant-isolation badges, ADR links, roadmap and licence note.
 
