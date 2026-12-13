@@ -4,6 +4,7 @@
 --   Aurora Boutique Hotel  the template hotel (data-and-persistence.md §7, fictional): Europe/Istanbul, EUR, 3 floors,
 --                          42 rooms, 5 room types — STD ×14, TWN ×8, DLX ×10, FAM ×6, STE ×4
 --                          rates: BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days (task 1.2)
+--                          inventory: 730 nights per room type (task 1.3)
 --   Aurora Bodrum          a second property with settings only (no rooms), for the property picker
 --
 -- Idempotent (fixed ids, upserts): run it as often as you like with scripts/seed-dev.sh or scripts/seed-dev.ps1.
@@ -153,5 +154,19 @@ FROM (VALUES ('0193c000-0000-7000-8000-000000000501'::uuid, 110.00),   -- STD
      generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
                      (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
 ON CONFLICT (tenant_id, rate_plan_id, room_type_id, date) DO NOTHING;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Reservations inventory (task 1.3): 730 nights from the hotel's current date per room type, physical count = active
+-- rooms. The API's daily job extends the horizon afterwards; existing rows are kept.
+-- ---------------------------------------------------------------------------------------------------------------------
+INSERT INTO reservations.room_type_inventory (tenant_id, room_type_id, date, property_id, physical_count, out_of_order,
+                                              sold, blocked, overbooking_limit)
+SELECT '0193c000-0000-7000-8000-000000000001', types.id, day::date, '0193c000-0000-7000-8000-000000000011',
+       (SELECT count(*) FROM property.rooms r WHERE r.room_type_id = types.id AND r.is_active), 0, 0, 0, 0
+FROM property.room_types types,
+     generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
+                     (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
+WHERE types.property_id = '0193c000-0000-7000-8000-000000000011'
+ON CONFLICT (tenant_id, room_type_id, date) DO NOTHING;
 
 COMMIT;

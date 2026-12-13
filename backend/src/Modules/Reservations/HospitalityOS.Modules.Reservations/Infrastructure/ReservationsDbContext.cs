@@ -2,6 +2,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.Modules.PropertySetup.Contracts;
 using HospitalityOS.Modules.Reservations.Contracts;
+using HospitalityOS.Modules.Reservations.Domain.Inventory;
 using HospitalityOS.Modules.Reservations.Domain.Rates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -19,6 +20,8 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
     public DbSet<RatePlan> RatePlans => Set<RatePlan>();
 
     public DbSet<DailyRate> DailyRates => Set<DailyRate>();
+
+    public DbSet<RoomTypeInventory> Inventory => Set<RoomTypeInventory>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -38,6 +41,7 @@ internal sealed class ReservationsDbContext(DbContextOptions<ReservationsDbConte
         modelBuilder.Entity<CancellationPolicy>().HasQueryFilter(policy => policy.TenantId == CurrentTenantId);
         modelBuilder.Entity<RatePlan>().HasQueryFilter(plan => plan.TenantId == CurrentTenantId);
         modelBuilder.Entity<DailyRate>().HasQueryFilter(rate => rate.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RoomTypeInventory>().HasQueryFilter(row => row.TenantId == CurrentTenantId);
     }
 
     private sealed class RoomTypeIdConverter() : ValueConverter<RoomTypeId, Guid>(id => id.Value, value => new RoomTypeId(value));

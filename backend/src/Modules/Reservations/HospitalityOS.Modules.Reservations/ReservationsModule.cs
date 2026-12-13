@@ -1,5 +1,8 @@
 using HospitalityOS.BuildingBlocks.Dispatching;
+using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Infrastructure.Scheduling;
+using HospitalityOS.Modules.Reservations.Features.Inventory;
 using HospitalityOS.Modules.Reservations.Features.Rates;
 using HospitalityOS.Modules.Reservations.Infrastructure;
 using Microsoft.AspNetCore.Builder;
@@ -15,21 +18,29 @@ namespace HospitalityOS.Modules.Reservations;
 /// </summary>
 public static class ReservationsModule
 {
+    /// <summary>Name of the daily job that extends the inventory horizon (task 1.3).</summary>
+    public const string InventoryJobName = "reservations.inventory-horizon";
+
     /// <summary>
-    /// Registers the module's handlers, validators and <c>ReservationsDbContext</c> (schema <c>reservations</c>). Requires
-    /// <c>AddPersistence()</c>, <c>AddMessaging()</c> and the PropertySetup module (<c>IPropertySetupApi</c>).
+    /// Registers the module's handlers, validators, <c>ReservationsDbContext</c> (schema <c>reservations</c>), its outbox
+    /// and inbox with the consumers of PropertySetup's events, and the daily inventory job. Requires
+    /// <c>AddPersistence()</c>, <c>AddMessaging()</c>, <c>AddPropertyJobs()</c> and the PropertySetup module (<c>IPropertySetupApi</c>).
     /// </summary>
     public static IServiceCollection AddReservationsModule(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<InventorySync>();
         return services
             .AddModuleDbContext<ReservationsDbContext>(ReservationsDbContext.Schema)
+            .AddModuleMessaging(ReservationsDbContext.Schema, hasOutbox: true, consumerAssembly: typeof(ReservationsModule).Assembly)
+            .AddPropertyJob<ExtendInventoryHorizon>(InventoryJobName, ReservationsDbContext.Schema, "room_type_inventory")
             .AddRequestHandlers(typeof(ReservationsModule).Assembly);
     }
 
     /// <summary>
     /// Maps the module's endpoints (REST resources, conventions.md §3), for the property selected in the session:
-    /// <c>/api/cancellation-policies</c>, <c>/api/rate-plans</c> with the rate grid <c>/api/rate-plans/{id}/daily-rates</c>.
+    /// <c>/api/cancellation-policies</c>, <c>/api/rate-plans</c> with the rate grid <c>/api/rate-plans/{id}/daily-rates</c>,
+    /// <c>/api/room-type-inventory</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapReservationsEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -39,6 +50,7 @@ public static class ReservationsModule
         var ratePlans = endpoints.MapGroup("/api/rate-plans").WithTags("Rate plans");
         RatePlanEndpoints.Map(ratePlans);
         DailyRateEndpoints.Map(ratePlans);
+        GetRoomTypeInventoryEndpoint.Map(endpoints);
         return endpoints;
     }
 }

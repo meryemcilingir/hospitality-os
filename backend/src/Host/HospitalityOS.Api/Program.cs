@@ -12,6 +12,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Idempotency;
 using HospitalityOS.BuildingBlocks.Infrastructure.Maintenance;
 using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Infrastructure.Scheduling;
 using HospitalityOS.BuildingBlocks.Infrastructure.Security;
 using HospitalityOS.BuildingBlocks.Infrastructure.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
@@ -39,6 +40,9 @@ try
     // Scheduled maintenance as hos_platform (task 0.11b, ADR-0014): audit partitions ahead, expired idempotency
     // records, processed outbox rows.
     builder.Services.AddMaintenance(builder.Configuration);
+    // Scheduled per-property commands (task 1.3): hos_platform lists (tenant, property) pairs, each command runs as
+    // hos_app in that tenant (T4). Today: the daily inventory horizon of Reservations.
+    builder.Services.AddPropertyJobs(builder.Configuration);
     builder.Services.AddHealthProbes();
     // Staff access tokens (JWT, issued by Identity); fails at startup without a signing key of at least 256 bits.
     builder.Services.AddJwtAuthentication(builder.Configuration);

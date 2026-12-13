@@ -121,6 +121,11 @@ public sealed class DatabaseRoleTests(PostgresFixture database)
     [InlineData("CREATE TABLE audit.platform_role_probe (id int)")]
     [InlineData("SELECT audit.secure_partition('audit_logs_default')")]
     [InlineData("CREATE TABLE platform.platform_role_probe (id int)")]
+    [InlineData("SELECT * FROM reservations.room_type_inventory")]
+    [InlineData("SELECT sold FROM reservations.room_type_inventory")]
+    [InlineData("UPDATE reservations.room_type_inventory SET sold = sold")]
+    [InlineData("DELETE FROM reservations.room_type_inventory")]
+    [InlineData("SELECT count(*) FROM reservations.daily_rates")]
     public async Task Platform_role_cannot_touch_business_tables_or_create_objects(string sql)
     {
         // BYPASSRLS without table rights reads nothing: the role sees only what migrations grant (outbox tables).
@@ -152,5 +157,32 @@ public sealed class DatabaseRoleTests(PostgresFixture database)
         Assert.True(forced);
         Assert.Equal(0L, deleted);
         await transaction.RollbackAsync(Token);
+    }
+
+    [Fact]
+    public async Task Platform_role_reads_only_tenant_and_property_columns_of_the_inventory()
+    {
+        // Task 1.3 (owner decision): the daily inventory job lists (tenant, property) pairs as hos_platform. The grant is
+        // column-level — those two columns, SELECT only — so BYPASSRLS exposes no inventory figures of any tenant.
+        // (PostgreSQL still allows count(*) with any column privilege: it reveals the number of nights, nothing sold.)
+        const string Sql = """
+            SELECT string_agg(a.attname, ',' ORDER BY a.attname)
+            FROM pg_attribute a
+            WHERE a.attrelid = 'reservations.room_type_inventory'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+              AND has_column_privilege(@role, a.attrelid, a.attnum, 'SELECT')
+            """;
+        const string TablePrivileges = """
+            SELECT count(*) FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) AS p(privilege)
+            WHERE has_table_privilege(@role, 'reservations.room_type_inventory', p.privilege)
+            """;
+
+        var readable = await SqlHelpers.ScalarAsync<string>(database.SuperuserConnectionString, Sql, Token, ("role", DatabaseRoles.Platform));
+        var tableWide = await SqlHelpers.ScalarAsync<long>(database.SuperuserConnectionString, TablePrivileges, Token, ("role", DatabaseRoles.Platform));
+        await using var connection = new NpgsqlConnection(database.PlatformConnectionString);
+        await connection.OpenAsync(Token);
+        await connection.ExecuteAsync("SELECT DISTINCT tenant_id, property_id FROM reservations.room_type_inventory", null, Token);
+
+        Assert.Equal("property_id,tenant_id", readable);
+        Assert.Equal(0L, tableWide);
     }
 }

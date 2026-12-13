@@ -26,4 +26,19 @@ public sealed class DevSeedRateTests(PostgresFixture database)
         var weekend = today.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday;
         Assert.Equal(weekend ? "112.2000" : "93.5000", std.GetProperty("rates")[0].GetProperty("amount").GetProperty("amount").GetString());
     }
+
+    [Fact]
+    public async Task Template_hotel_has_730_nights_of_inventory_counting_its_42_rooms()
+    {
+        await database.LoadDevSeedAsync(Token);
+        using var client = await database.SignInSeedUserAsync(DevSeed.ReceptionistEmail, DevSeed.BoutiqueHotel, Token);
+        var today = RateSeed.LocalToday();
+
+        var first = await InventoryApi.NightAsync(client, today, Token);
+        var last = await InventoryApi.NightAsync(client, today.AddDays(729), Token);
+
+        Assert.Equal(42, first.Values.Sum(night => night.GetProperty("physical").GetInt32()));
+        Assert.Equal(42, last.Values.Sum(night => night.GetProperty("available").GetInt32()));
+        Assert.Equal(14, first["STD"].GetProperty("physical").GetInt32());
+    }
 }
