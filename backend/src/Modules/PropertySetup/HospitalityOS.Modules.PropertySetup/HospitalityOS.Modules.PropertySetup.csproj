@@ -3,8 +3,18 @@
   <!-- PropertySetup module internals: features, domain, infrastructure. Everything is internal except PropertySetupModule. -->
 
   <ItemGroup>
+    <!-- Design-time only (`dotnet ef migrations add`); not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Module tests use internal domain types directly. -->
+    <InternalsVisibleTo Include="HospitalityOS.Modules.PropertySetup.Tests" />
   </ItemGroup>
 
 </Project>

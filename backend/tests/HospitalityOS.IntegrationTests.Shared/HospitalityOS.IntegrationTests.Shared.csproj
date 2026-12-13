@@ -24,6 +24,8 @@
   <ItemGroup>
     <!-- The same role script Docker Compose mounts (ADR-0012): tests run against the production role setup. -->
     <None Include="..\..\..\deploy\postgres\init\01-roles.sh" Link="Database\01-roles.sh" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The development seed: tests load it against the migrated schema, so schema changes cannot silently break it. -->
+    <None Include="..\..\..\scripts\seed\dev-seed.sql" Link="Database\dev-seed.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

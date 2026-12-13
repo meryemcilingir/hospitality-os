@@ -17,7 +17,7 @@ test('receptionist signs in, picks a property, sees the empty dashboard and sign
   // Two property-level assignments → the picker lists both properties of the tenant, with names.
   await expect(page).toHaveURL(/\/select-property$/);
   await expect(page.getByRole('heading', { name: 'Aurora Hotels' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Aurora Istanbul' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aurora Boutique Hotel' })).toBeVisible();
   await page.getByRole('button', { name: 'Aurora Bodrum' }).click();
 
   await expect(page).toHaveURL(/\/$/);

@@ -227,7 +227,9 @@ internal static class EndpointIsolationSuite
             {
                 body[name] = type switch
                 {
-                    _ when type == typeof(string) => "isolation-probe",
+                    // Short and alphanumeric, so it passes typical field validation (codes, room numbers) and the request reaches
+                    // the handler that must isolate the tenants; a 400 from validation would prove nothing.
+                    _ when type == typeof(string) => "Probe1",
                     _ when type == typeof(bool) => false,
                     _ when type == typeof(int) || type == typeof(long) || type == typeof(decimal) || type == typeof(double) => 1,
                     _ when type == typeof(DateOnly) => DateOnly.FromDateTime(DateTime.UtcNow).ToString("O", CultureInfo.InvariantCulture),

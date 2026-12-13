@@ -32,5 +32,6 @@
   <Folder Name="/tests/Modules/">
     <Project Path="tests/Modules/HospitalityOS.Modules.Identity.Tests/HospitalityOS.Modules.Identity.Tests.csproj" />
     <Project Path="tests/Modules/HospitalityOS.Modules.Platform.Tests/HospitalityOS.Modules.Platform.Tests.csproj" />
+    <Project Path="tests/Modules/HospitalityOS.Modules.PropertySetup.Tests/HospitalityOS.Modules.PropertySetup.Tests.csproj" />
   </Folder>
 </Solution>
