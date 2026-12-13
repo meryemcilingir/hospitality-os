@@ -55,6 +55,16 @@ public static class HotelSeed
             ("tz", timeZoneId),
             ("currency", currency));
 
+        // Insights knows the time zone as property.settings-changed would have told it (its "today" before a business date).
+        await ExecuteAsync(
+            connection,
+            transaction,
+            "INSERT INTO insights.properties (tenant_id, property_id, time_zone_id) VALUES (@tenant_id, @property_id, @tz) ON CONFLICT DO NOTHING",
+            cancellationToken,
+            ("property_id", tenant.PropertyId.Value),
+            ("tenant_id", tenant.TenantId.Value),
+            ("tz", timeZoneId));
+
         var floorId = Guid.CreateVersion7();
         await ExecuteAsync(
             connection,

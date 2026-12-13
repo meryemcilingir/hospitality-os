@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `property.settings-changed` carries the property's `timeZoneId` (additive).
 - Ops Timeline backend (task 2.6): one entry per TL event with its own per-property sequence, i18n summary key and arguments, actor, room and payload; `GET /api/insights/timeline` with `afterSequence` catch-up; live feed `insights.timeline-entry-added`; daily 90-day retention job.
 
 ### Added

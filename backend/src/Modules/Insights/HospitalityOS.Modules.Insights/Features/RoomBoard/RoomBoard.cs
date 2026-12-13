@@ -53,10 +53,23 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
         return room;
     }
 
-    /// <summary>The property's business date: Insights' copy of FrontDesk's, else the UTC calendar date.</summary>
-    public async Task<DateOnly> BusinessDateAsync(PropertyId propertyId, CancellationToken cancellationToken) =>
-        (await db.BusinessDates.AsNoTracking().Where(row => row.PropertyId == propertyId).Select(row => (DateOnly?)row.Date).SingleOrDefaultAsync(cancellationToken))
-        ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+    /// <summary>
+    /// The property's business date: Insights' copy of FrontDesk's; before FrontDesk reported one, the property's local
+    /// date (FrontDesk starts its business date there too); without a known time zone the UTC date.
+    /// </summary>
+    public async Task<DateOnly> BusinessDateAsync(PropertyId propertyId, CancellationToken cancellationToken)
+    {
+        var copy = await db.BusinessDates.AsNoTracking().Where(row => row.PropertyId == propertyId).Select(row => (DateOnly?)row.Date).SingleOrDefaultAsync(cancellationToken);
+        if (copy is { } date)
+        {
+            return date;
+        }
+
+        var zone = await db.Properties.AsNoTracking().Where(row => row.PropertyId == propertyId).Select(row => row.TimeZoneId).SingleOrDefaultAsync(cancellationToken);
+        return zone is null
+            ? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime)
+            : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(zone)).DateTime);
+    }
 
     /// <summary>Moves Insights' business date forward (F8) or sets it the first time.</summary>
     public async Task SetBusinessDateAsync(PropertyId propertyId, DateOnly date, bool onlyIfMissing, CancellationToken cancellationToken)

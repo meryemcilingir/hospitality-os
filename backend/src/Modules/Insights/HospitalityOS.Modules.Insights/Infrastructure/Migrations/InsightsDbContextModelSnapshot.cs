@@ -271,6 +271,28 @@ namespace HospitalityOS.Modules.Insights.Infrastructure.Migrations
                     b.ToTable("business_dates", "insights");
                 });
 
+            modelBuilder.Entity("HospitalityOS.Modules.Insights.Domain.InsightsProperty", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone_id");
+
+                    b.HasKey("TenantId", "PropertyId")
+                        .HasName("pk_properties");
+
+                    b.ToTable("properties", "insights");
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Insights.Domain.TimelineEntry", b =>
                 {
                     b.Property<Guid>("TenantId")

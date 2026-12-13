@@ -29,6 +29,9 @@ public sealed class RoomBoardTests(PostgresFixture database)
         await supervisor.PostJsonAsync("/api/maintenance/periods", new { roomId = rooms[1], state = "OutOfService", from = hotel.Today, reason = "Leak" }, Token, Guid.NewGuid().ToString("N"));
         var outOfService = await RoomWhenAsync(hotel, rooms[1], room => room.GetProperty("operational").GetString() == "OutOfService");
 
+        // Before FrontDesk reported a business date, "today" is the property's local date (not the UTC date: CI found
+        // the difference between 21:00 and 24:00 UTC, when it is already tomorrow in Istanbul).
+        Assert.Equal(Iso(hotel.Today), initial.GetProperty("businessDate").GetString());
         var first = Room(initial, rooms[0]);
         Assert.Equal("Vacant", first.GetProperty("occupancy").GetString());
         Assert.Equal("DBL", first.GetProperty("roomTypeCode").GetString());

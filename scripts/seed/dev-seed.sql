@@ -191,6 +191,11 @@ ON CONFLICT (tenant_id, room_id) DO NOTHING;
 -- so no property.room-changed was ever published). Rooms start vacant and Clean, like the Housekeeping rows above;
 -- dimensions already reported by a session are kept.
 -- ---------------------------------------------------------------------------------------------------------------------
+INSERT INTO insights.properties (tenant_id, property_id, time_zone_id)
+SELECT s.tenant_id, s.property_id, s.time_zone_id FROM property.property_settings s
+WHERE s.tenant_id = '0193c000-0000-7000-8000-000000000001'
+ON CONFLICT (tenant_id, property_id) DO UPDATE SET time_zone_id = EXCLUDED.time_zone_id;
+
 INSERT INTO insights.board_room_types (tenant_id, room_type_id, property_id, code)
 SELECT t.tenant_id, t.id, t.property_id, t.code FROM property.room_types t
 WHERE t.property_id = '0193c000-0000-7000-8000-000000000011'
