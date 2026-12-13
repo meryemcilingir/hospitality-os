@@ -1724,6 +1724,137 @@
           }
         }
       }
+    },
+    "/api/reservations": {
+      "post": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "CreateReservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReservation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservations/{id}": {
+      "get": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "GetReservation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1808,6 +1939,82 @@
           }
         }
       },
+      "BookerDto": {
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "language",
+          "vipLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "vipLevel": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BookerInput": {
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "language",
+          "vipLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "vipLevel": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CancellationPolicyBody": {
         "required": [
           "code",
@@ -1852,6 +2059,35 @@
             "type": "string",
             "format": "uuid"
           },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "freeUntilHoursBeforeArrival": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "penaltyType": {
+            "$ref": "#/components/schemas/PenaltyType"
+          },
+          "penaltyValue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CancellationPolicySnapshotDto": {
+        "required": [
+          "code",
+          "name",
+          "freeUntilHoursBeforeArrival",
+          "penaltyType",
+          "penaltyValue"
+        ],
+        "type": "object",
+        "properties": {
           "code": {
             "type": "string"
           },
@@ -1996,6 +2232,45 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "CreateReservation": {
+        "required": [
+          "arrival",
+          "departure",
+          "source",
+          "booker",
+          "notes",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "arrival": {
+            "type": "string",
+            "format": "date"
+          },
+          "departure": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ReservationSource"
+          },
+          "booker": {
+            "$ref": "#/components/schemas/BookerInput"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservationLineInput"
+            }
           }
         }
       },
@@ -2325,6 +2600,22 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "NightDto": {
+        "required": [
+          "date",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
           }
         }
       },
@@ -2674,6 +2965,177 @@
             "type": "boolean"
           }
         }
+      },
+      "ReservationLineInput": {
+        "required": [
+          "roomTypeId",
+          "ratePlanId",
+          "adults",
+          "children"
+        ],
+        "type": "object",
+        "properties": {
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ratePlanId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReservationLineResponse": {
+        "required": [
+          "id",
+          "roomTypeId",
+          "roomTypeCode",
+          "ratePlanId",
+          "ratePlanCode",
+          "ratePlanName",
+          "mealPlan",
+          "adults",
+          "children",
+          "cancellationPolicy",
+          "total",
+          "nights"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomTypeCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ratePlanId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ratePlanCode": {
+            "type": "string"
+          },
+          "ratePlanName": {
+            "type": "string"
+          },
+          "mealPlan": {
+            "$ref": "#/components/schemas/MealPlan"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancellationPolicy": {
+            "$ref": "#/components/schemas/CancellationPolicySnapshotDto"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "nights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightDto"
+            }
+          }
+        }
+      },
+      "ReservationResponse": {
+        "required": [
+          "id",
+          "confirmationNumber",
+          "status",
+          "arrival",
+          "departure",
+          "source",
+          "booker",
+          "notes",
+          "total",
+          "createdAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmationNumber": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReservationStatus"
+          },
+          "arrival": {
+            "type": "string",
+            "format": "date"
+          },
+          "departure": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ReservationSource"
+          },
+          "booker": {
+            "$ref": "#/components/schemas/BookerDto"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservationLineResponse"
+            }
+          }
+        }
+      },
+      "ReservationSource": {
+        "enum": [
+          "Direct",
+          "Phone",
+          "WalkIn",
+          "Ota"
+        ]
+      },
+      "ReservationStatus": {
+        "enum": [
+          "Confirmed",
+          "Cancelled",
+          "NoShow",
+          "InHouse",
+          "CheckedOut"
+        ]
       },
       "RoomBody": {
         "required": [
@@ -3154,6 +3616,9 @@
     },
     {
       "name": "Rate plans"
+    },
+    {
+      "name": "Reservations"
     }
   ]
 }

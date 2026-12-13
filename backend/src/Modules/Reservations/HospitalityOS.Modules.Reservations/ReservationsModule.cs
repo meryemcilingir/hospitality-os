@@ -2,6 +2,7 @@ using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Infrastructure.Scheduling;
+using HospitalityOS.Modules.Reservations.Features.CreateReservation;
 using HospitalityOS.Modules.Reservations.Features.Inventory;
 using HospitalityOS.Modules.Reservations.Features.Rates;
 using HospitalityOS.Modules.Reservations.Features.SearchAvailability;
@@ -31,6 +32,7 @@ public static class ReservationsModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<InventorySync>();
+        services.AddScoped<InventoryConsumption>();
         return services
             .AddModuleDbContext<ReservationsDbContext>(ReservationsDbContext.Schema)
             .AddModuleMessaging(ReservationsDbContext.Schema, hasOutbox: true, consumerAssembly: typeof(ReservationsModule).Assembly)
@@ -41,7 +43,7 @@ public static class ReservationsModule
     /// <summary>
     /// Maps the module's endpoints (REST resources, conventions.md §3), for the property selected in the session:
     /// <c>/api/cancellation-policies</c>, <c>/api/rate-plans</c> with the rate grid <c>/api/rate-plans/{id}/daily-rates</c>,
-    /// <c>/api/room-type-inventory</c>, <c>/api/availability</c>.
+    /// <c>/api/room-type-inventory</c>, <c>/api/availability</c>, <c>/api/reservations</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapReservationsEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -53,6 +55,10 @@ public static class ReservationsModule
         DailyRateEndpoints.Map(ratePlans);
         GetRoomTypeInventoryEndpoint.Map(endpoints);
         SearchAvailabilityEndpoint.Map(endpoints);
+
+        var reservations = endpoints.MapGroup("/api/reservations").WithTags("Reservations");
+        CreateReservationEndpoint.Map(reservations);
+        GetReservationEndpoint.Map(reservations);
         return endpoints;
     }
 }

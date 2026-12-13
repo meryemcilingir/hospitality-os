@@ -1,0 +1,50 @@
+using Npgsql;
+
+namespace HospitalityOS.IntegrationTests;
+
+/// <summary>
+/// A confirmed one-night reservation written with raw SQL as <c>hos_app</c> in a tenant transaction — for tests that need
+/// another tenant's reservation (isolation suite) without going through booking.
+/// </summary>
+public static class ReservationSeed
+{
+    public static async Task<Guid> SeedReservationAsync(this PostgresFixture database, SeededHotel hotel, SeededRates rates, DateOnly arrival, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(hotel);
+        ArgumentNullException.ThrowIfNull(rates);
+        var reservationId = Guid.CreateVersion7();
+        var lineId = Guid.CreateVersion7();
+
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await HotelSeed.ExecuteAsync(connection, transaction, "SELECT set_config('app.tenant_id', @tenant_id::text, true)", cancellationToken, ("tenant_id", hotel.Tenant.TenantId.Value));
+        await HotelSeed.ExecuteAsync(
+            connection,
+            transaction,
+            """
+            INSERT INTO reservations.reservations (id, tenant_id, property_id, confirmation_number, status, arrival, departure, source,
+                booker_first_name, booker_last_name, booker_email, booker_phone, booker_language, booker_vip_level, booker_guest_id,
+                notes, currency, created_at, created_by)
+            VALUES (@id, @tenant_id, @property_id, upper(substr(md5(@id::text), 1, 8)), 'Confirmed', @arrival, @arrival + 1, 'Direct',
+                'Seeded', 'Guest', 'seeded.guest@example.test', NULL, 'en', 0, NULL, NULL, @currency, now(), NULL);
+            INSERT INTO reservations.reservation_lines (id, tenant_id, reservation_id, room_type_id, rate_plan_id, rate_plan_code, rate_plan_name,
+                meal_plan, adults, children, policy_code, policy_name, policy_free_until_hours_before_arrival, policy_penalty_type, policy_penalty_value)
+            VALUES (@line, @tenant_id, @id, @room_type, @plan, 'BAR', 'Best available rate', 'RoomOnly', 2, 0, 'FLEX', 'Flexible', 48, 'FirstNight', 0);
+            INSERT INTO reservations.reservation_nights (tenant_id, line_id, date, amount, currency)
+            VALUES (@tenant_id, @line, @arrival, 100, @currency);
+            """,
+            cancellationToken,
+            ("id", reservationId),
+            ("line", lineId),
+            ("tenant_id", hotel.Tenant.TenantId.Value),
+            ("property_id", hotel.Tenant.PropertyId.Value),
+            ("arrival", arrival),
+            ("currency", hotel.Currency),
+            ("room_type", hotel.RoomTypes[0].Id),
+            ("plan", rates.BasePlanId));
+        await transaction.CommitAsync(cancellationToken);
+        return reservationId;
+    }
+}

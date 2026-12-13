@@ -1,0 +1,124 @@
+using System.Security.Cryptography;
+using HospitalityOS.BuildingBlocks.Domain;
+using HospitalityOS.BuildingBlocks.Security;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.Modules.Reservations.Contracts;
+
+namespace HospitalityOS.Modules.Reservations.Domain.Reservations;
+
+/// <summary>
+/// A booking (entities.md): stay dates <c>[Arrival, Departure)</c> (R2), one or more lines (rooms), the booker and the
+/// price snapshot (R3). Created <see cref="ReservationStatus.Confirmed"/> only after its inventory was consumed (R1).
+/// Not <c>[Audited]</c>: the audit log would copy the booker's personal data; the event and the reservation itself are
+/// the record.
+/// </summary>
+internal sealed class Reservation
+{
+    public const int ConfirmationNumberLength = 8;
+    public const int NotesMaxLength = 2000;
+
+    // No 0/O, 1/I/L: read out over the phone without mistakes.
+    private const string ConfirmationAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+    private readonly List<ReservationLine> _lines = [];
+
+    private Reservation()
+    {
+        ConfirmationNumber = string.Empty;
+        Currency = string.Empty;
+        Booker = null!;
+    }
+
+    public ReservationId Id { get; private set; }
+
+    public TenantId TenantId { get; private set; }
+
+    public PropertyId PropertyId { get; private set; }
+
+    /// <summary>8 characters, unique per tenant, given to the guest.</summary>
+    public string ConfirmationNumber { get; private set; }
+
+    public ReservationStatus Status { get; private set; }
+
+    public DateOnly Arrival { get; private set; }
+
+    public DateOnly Departure { get; private set; }
+
+    public ReservationSource Source { get; private set; }
+
+    public Booker Booker { get; private set; }
+
+    /// <summary>The Guests profile once that module links it; <see langword="null"/> in v0.1.</summary>
+    public Guid? BookerGuestId { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    /// <summary>The property currency at booking; every night of every line is in it (B4).</summary>
+    public string Currency { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public UserId? CreatedBy { get; private set; }
+
+    /// <summary>PostgreSQL <c>xmin</c>: concurrent edits (1.6) answer 409.</summary>
+    public uint RowVersion { get; private set; }
+
+    public IReadOnlyList<ReservationLine> Lines => _lines;
+
+    public Money Total => _lines.Select(line => line.Total).Aggregate((sum, amount) => sum + amount);
+
+    /// <summary>A confirmed reservation; the caller has consumed the inventory of every line in the same transaction.</summary>
+    public static Reservation Create(
+        TenantId tenantId,
+        PropertyId propertyId,
+        DateOnly arrival,
+        DateOnly departure,
+        ReservationSource source,
+        Booker booker,
+        string? notes,
+        string currency,
+        UserId? createdBy,
+        DateTimeOffset now,
+        Func<ReservationId, IEnumerable<ReservationLine>> lines)
+    {
+        ArgumentNullException.ThrowIfNull(booker);
+        ArgumentNullException.ThrowIfNull(lines);
+        if (departure <= arrival)
+        {
+            throw new ArgumentException("Departure must be after arrival (R2).", nameof(departure));
+        }
+
+        var reservation = new Reservation
+        {
+            Id = ReservationId.New(now),
+            TenantId = tenantId,
+            PropertyId = propertyId,
+            ConfirmationNumber = NewConfirmationNumber(),
+            Status = ReservationStatus.Confirmed,
+            Arrival = arrival,
+            Departure = departure,
+            Source = source,
+            Booker = booker,
+            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+            Currency = Money.Zero(currency).Currency,
+            CreatedAt = now,
+            CreatedBy = createdBy,
+        };
+        reservation._lines.AddRange(lines(reservation.Id));
+        if (reservation._lines.Count == 0 || reservation._lines.Any(line => line.Nights.Count != departure.DayNumber - arrival.DayNumber))
+        {
+            throw new ArgumentException("Every line prices every night of the stay (R2, R3).", nameof(lines));
+        }
+
+        return reservation;
+    }
+
+    private static string NewConfirmationNumber() =>
+        string.Create(ConfirmationNumberLength, 0, (chars, _) =>
+        {
+            for (var i = 0; i < chars.Length; i++)
+            {
+                chars[i] = ConfirmationAlphabet[RandomNumberGenerator.GetInt32(ConfirmationAlphabet.Length)];
+            }
+        });
+}

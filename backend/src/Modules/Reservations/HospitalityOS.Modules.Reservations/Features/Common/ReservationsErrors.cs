@@ -41,6 +41,24 @@ internal static class ReservationsErrors
         "reservations.arrival_in_the_past",
         "The arrival must not be before the property's current date.");
 
+    public static readonly Error NoAvailability = Error.BusinessRule(
+        "reservations.no_availability",
+        "No availability for the requested room type and dates — the last room was just sold (R1).");
+
+    public static readonly Error OccupancyExceeded = Error.BusinessRule(
+        "reservations.occupancy_exceeded",
+        "The party is larger than the room type's maximum occupancy (R9).");
+
+    public static readonly Error RatePlanNotSellable = Error.BusinessRule(
+        "reservations.rate_plan_not_sellable",
+        "The rate plan does not exist or is not sold (inactive, or derived from an inactive base plan).");
+
+    public static readonly Error RateNotAvailable = Error.BusinessRule(
+        "reservations.rate_not_available",
+        "The rate plan has no price for every night of the stay.");
+
+    public static readonly Error ReservationNotFound = Error.NotFound("reservations.not_found", "The reservation does not exist.");
+
     public static readonly Error CurrencyMismatch = Error.BusinessRule(
         "reservations.currency_mismatch",
         "Amounts must be in the property currency (B4).");
