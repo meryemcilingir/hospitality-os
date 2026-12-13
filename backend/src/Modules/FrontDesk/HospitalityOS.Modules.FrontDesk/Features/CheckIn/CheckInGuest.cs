@@ -53,7 +53,7 @@ internal sealed class CheckInGuestHandler(FrontDeskDbContext db, StayOperations 
         RoomReadinessInfo? room = null;
         if (line?.RoomId is { } assigned)
         {
-            var checkedRoom = await operations.CheckRoomAsync(assigned, request.OverrideReason, cancellationToken);
+            var checkedRoom = await operations.CheckRoomAsync(assigned, businessDate, request.OverrideReason, cancellationToken);
             if (checkedRoom.IsFailure)
             {
                 return checkedRoom.Error;

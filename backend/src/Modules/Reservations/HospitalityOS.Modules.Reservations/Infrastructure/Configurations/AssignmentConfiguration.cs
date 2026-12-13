@@ -22,3 +22,16 @@ internal sealed class AssignmentConfiguration : IEntityTypeConfiguration<RoomAss
         builder.HasIndex(assignment => new { assignment.TenantId, assignment.PropertyId, assignment.RoomId });
     }
 }
+
+internal sealed class RoomBlockConfiguration : IEntityTypeConfiguration<Domain.Blocks.RoomBlock>
+{
+    public void Configure(EntityTypeBuilder<Domain.Blocks.RoomBlock> builder)
+    {
+        builder.ToTable("room_blocks");
+        builder.HasKey(block => new { block.TenantId, block.PeriodId });
+        builder.Property(block => block.Kind).HasConversion<string>().HasMaxLength(32);
+        builder.Property(block => block.From).HasColumnName("from_date");
+        builder.Property(block => block.To).HasColumnName("to_date");
+        builder.HasIndex(block => new { block.TenantId, block.RoomId });
+    }
+}

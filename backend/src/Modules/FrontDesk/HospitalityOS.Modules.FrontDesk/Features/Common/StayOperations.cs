@@ -45,9 +45,9 @@ internal sealed class StayOperations(
     /// M4: out of order / out of service blocks the check-in. F1: a room that is not clean or inspected needs
     /// <paramref name="overrideReason"/>; the confirmed override is audited (returned to be recorded with the stay).
     /// </summary>
-    public async Task<Result<RoomReadinessInfo>> CheckRoomAsync(RoomId roomId, string? overrideReason, CancellationToken cancellationToken)
+    public async Task<Result<RoomReadinessInfo>> CheckRoomAsync(RoomId roomId, DateOnly businessDate, string? overrideReason, CancellationToken cancellationToken)
     {
-        var room = await readiness.GetAsync(tenant.PropertyId!.Value, roomId, cancellationToken);
+        var room = await readiness.GetAsync(tenant.PropertyId!.Value, roomId, businessDate, cancellationToken);
         if (room.Operational != OperationalState.InService)
         {
             return FrontDeskErrors.RoomOutOfService;

@@ -18,7 +18,7 @@ internal sealed class FakeRoomReadiness : IRoomReadiness
     public static void Set(Guid roomId, OperationalState operational, CleanlinessState cleanliness) =>
         _rooms[roomId] = new RoomReadinessInfo(operational, cleanliness);
 
-    public Task<RoomReadinessInfo> GetAsync(PropertyId propertyId, RoomId roomId, CancellationToken cancellationToken) =>
+    public Task<RoomReadinessInfo> GetAsync(PropertyId propertyId, RoomId roomId, DateOnly businessDate, CancellationToken cancellationToken) =>
         Task.FromResult(_rooms.TryGetValue(roomId.Value, out var info) ? info : new RoomReadinessInfo(OperationalState.InService, CleanlinessState.Unknown));
 }
 

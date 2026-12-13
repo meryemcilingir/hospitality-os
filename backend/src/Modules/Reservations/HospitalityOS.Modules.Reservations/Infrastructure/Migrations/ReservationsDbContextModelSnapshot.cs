@@ -95,6 +95,51 @@ namespace HospitalityOS.Modules.Reservations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.Blocks.RoomBlock", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("room_id");
+
+                    b.Property<Guid>("RoomTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("room_type_id");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date");
+
+                    b.HasKey("TenantId", "PeriodId")
+                        .HasName("pk_room_blocks");
+
+                    b.HasIndex("TenantId", "RoomId")
+                        .HasDatabaseName("ix_room_blocks_tenant_id_room_id");
+
+                    b.ToTable("room_blocks", "reservations");
+                });
+
             modelBuilder.Entity("HospitalityOS.Modules.Reservations.Domain.BusinessDates.BusinessDateCopy", b =>
                 {
                     b.Property<Guid>("PropertyId")

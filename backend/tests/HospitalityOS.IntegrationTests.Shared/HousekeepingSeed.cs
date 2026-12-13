@@ -37,3 +37,38 @@ public static class HousekeepingSeed
         return taskId;
     }
 }
+
+/// <summary>Maintenance rows (raw SQL as <c>hos_app</c>), for tests needing another tenant's work orders and periods.</summary>
+public static class MaintenanceSeed
+{
+    /// <summary>An open work order and an out-of-service period (from <paramref name="from"/>, open-ended) for the room.</summary>
+    public static async Task<(Guid WorkOrderId, Guid PeriodId)> SeedMaintenanceAsync(this PostgresFixture database, SeededHotel hotel, Guid roomId, DateOnly from, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(hotel);
+        var workOrderId = Guid.CreateVersion7();
+        var periodId = Guid.CreateVersion7();
+        await using var connection = new NpgsqlConnection(database.AppConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await HotelSeed.ExecuteAsync(connection, transaction, "SELECT set_config('app.tenant_id', @tenant_id::text, true)", cancellationToken, ("tenant_id", hotel.Tenant.TenantId.Value));
+        await HotelSeed.ExecuteAsync(
+            connection,
+            transaction,
+            """
+            INSERT INTO maintenance.work_orders (id, tenant_id, property_id, room_id, location, category, priority, status, description, created_at)
+            VALUES (@order, @tenant_id, @property_id, @room, NULL, 'Hvac', 'High', 'Open', 'Seeded', now());
+            INSERT INTO maintenance.operational_periods (id, tenant_id, property_id, room_id, state, from_date, to_date, reason, work_order_id, created_at)
+            VALUES (@period, @tenant_id, @property_id, @room, 'OutOfService', @from, NULL, 'Seeded', @order, now());
+            """,
+            cancellationToken,
+            ("order", workOrderId),
+            ("period", periodId),
+            ("room", roomId),
+            ("from", from),
+            ("tenant_id", hotel.Tenant.TenantId.Value),
+            ("property_id", hotel.Tenant.PropertyId.Value));
+        await transaction.CommitAsync(cancellationToken);
+        return (workOrderId, periodId);
+    }
+}

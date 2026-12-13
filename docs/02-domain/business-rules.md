@@ -31,7 +31,7 @@ Single source of truth for behaviour. Other docs and test names reference these 
 
 ## M — Operational status and availability changes
 - **M1** Setting a room OOO for a period increments `OutOfOrder` for those dates. If this violates R1 for any date, the change is still applied (reality wins) and `InventoryConflictDetected` is raised.
-- **M2** Active assignments of an OOO room inside the period are flagged as conflicts for the front desk; the system never silently reassigns guests.
+- **M2** Active assignments of an OOO or OOS room inside the period are flagged as conflicts for the front desk; the system never silently reassigns guests. The `reason` of `InventoryConflictDetected` tells them apart: `RoomOutOfOrder` is critical (the room is not sellable), `RoomOutOfService` is a warning (the room is sellable but cannot be checked into until returned to service, M3/M4) (owner, 2026-12-13).
 - **M3** OOS does not change inventory; it blocks new assignments and check-ins for that room until returned to service.
 - **M4** A room cannot be checked into while OOO or OOS.
 - **M5** Returning a room to service before `To` decrements `OutOfOrder` for the remaining dates.

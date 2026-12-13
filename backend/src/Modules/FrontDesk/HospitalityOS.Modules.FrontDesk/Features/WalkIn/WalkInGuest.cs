@@ -62,7 +62,7 @@ internal sealed class WalkInGuestHandler(FrontDeskDbContext db, StayOperations o
         }
 
         var roomId = new RoomId(request.RoomId);
-        var room = await operations.CheckRoomAsync(roomId, request.OverrideReason, cancellationToken);
+        var room = await operations.CheckRoomAsync(roomId, day.Value.Date, request.OverrideReason, cancellationToken);
         if (room.IsFailure)
         {
             return room.Error;
