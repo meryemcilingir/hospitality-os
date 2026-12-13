@@ -1,6 +1,6 @@
 # FrontDesk Module
 
-Status: In progress (task 1.8 done) · Schema: `frontdesk` · Owner docs: `modules.md` row #5 · First release: v0.1
+Status: In progress (tasks 1.8–1.9 done) · Schema: `frontdesk` · Owner docs: `modules.md` row #5 · First release: v0.1
 
 ## 1. Purpose
 Source of truth for stays, check-in/out, walk-in, extension, room move, no-show handling in the night audit, the
@@ -22,6 +22,9 @@ session (403 `tenant.property_context_missing` without one).
 | Feature | Type | Endpoint | Permission | Rules | Release | Status |
 |---|---|---|---|---|---|---|
 | CheckInGuest | Command, idempotent (E5) | `POST /api/stays` `{reservationId, lineId, overrideReason?}` + `Idempotency-Key` | `stays.check-in` | F1, F2, M4, ADR-0016 | v0.1 | ☑ |
+| WalkInGuest | Command, idempotent | `POST /api/stays/walk-in` `{roomId, departure, ratePlanId, adults, children, booker, overrideReason?}` | `stays.check-in` | F3, R1, R6, R9, M4, F1, ADR-0016 | v0.1 | ☑ |
+| ExtendStay | Command | `POST /api/stays/{id}/extension` `{departure}` | `stays.extend` | F4, R1, R6, ADR-0016 | v0.1 | ☑ |
+| MoveRoom | Command | `POST /api/stays/{id}/room-move` `{roomId, reason, allowTypeChange, overrideReason?}` | `stays.move` | F5, R6, R7, M4, F1, ADR-0016 | v0.1 | ☑ |
 | GetStay | Query | `GET /api/stays/{id}` | `reservations.view` | — | v0.1 | ☑ |
 | GetBusinessDay | Query | `GET /api/business-day` | `reservations.view` | F8 | v0.1 | ☑ |
 
@@ -32,6 +35,12 @@ session (403 `tenant.property_context_missing` without one).
 date, active assignment for the night → `InHouse`) → stay, occupancy, events. Everything is one transaction: a failure in
 FrontDesk rolls back the reservation status, a failure in Reservations leaves no stay and no occupied room (tested by
 fault injection from both sides).
+
+**Walk-in** (F3): readiness of the chosen room (M4, F1) → `IReservationsApi.CreateWalkInAsync(…, businessDate)`: books the room's type from the business date (`WalkIn` source, R1 with retries, R9, BAR or another sellable plan), assigns that room (R6) and puts the reservation in house → stay. One transaction (ADR-0016): no reservation, inventory or assignment survives a failure in FrontDesk, no stay survives one in Reservations.
+
+**Extension** (F4): `IReservationsApi.ExtendStayAsync(…, newDeparture, businessDate)`: one-room, in-house reservations only in v0.1 (`reservations.extension_multi_line`); added nights priced at the line's plan (existing nights keep their snapshot, R3), consumed (R1), the room's segment extended (R6). **If the room is taken for the added nights nothing changes** and the answer is `200 {extended: false, proposedRooms}` — free rooms of the type for the rest of the stay — so the desk can move the guest first (F4: "proposes a room move instead of failing silently").
+
+**Room move** (F5): target room readiness (M4, F1) → `IReservationsApi.MoveRoomAsync(…, businessDate)`: the current segment ends on the business date (cancelled when it started that day), a new segment starts there on the target room until departure (R6; R7 with `allowTypeChange`, inventory stays on the booked type) → stay room, occupancy of both rooms (old vacant first, then new occupied) and `frontdesk.stay-room-moved`. Housekeeping sets the old room dirty from that event (2.1).
 
 **Room readiness port** (`IRoomReadiness`): the operational (Maintenance) and cleanliness (Housekeeping) dimensions are
 queried synchronously (ADR-0005). Those modules come in phase 2; until then `NoRoomReadinessData` answers "in service,
@@ -45,7 +54,7 @@ Sync dependencies: `Reservations.Contracts` (`IReservationsApi`; writes only in 
 (settings for the first business date, room numbers).
 
 ## 5. Events
-- Published (outbox `frontdesk.outbox_messages`): `frontdesk.stay-checked-in` (stay, reservation, line, room, `guestIds` empty until Guests, vip, business date, expected departure, walk-in), `frontdesk.room-occupancy-changed`.
+- Published (outbox `frontdesk.outbox_messages`): `frontdesk.stay-extended` (stay, room, previous and new departure), `frontdesk.stay-room-moved` (stay, from, to, business date, reason), `frontdesk.stay-checked-in` (stay, reservation, line, room, `guestIds` empty until Guests, vip, business date, expected departure, walk-in), `frontdesk.room-occupancy-changed`.
 - Consumed: none yet. Billing opens the folio from `stay-checked-in` (task 1.10); Insights follows in 2.5.
 
 ## 6. Realtime
@@ -63,6 +72,9 @@ None yet (board updates come with Insights, 2.5).
 - **ADR-0016 rollback**: fault injected on `frontdesk.stays` INSERT → reservation stays `Confirmed` (and the retry succeeds); fault on `reservations.reservations` UPDATE → no stay, no occupied room, no event.
 - **M4** (fake: out of order / out of service) → 422 even with a reason; **F1** (fake: dirty) → 422 without reason, 201 with reason and an audit entry containing the state and the reason.
 - HKS 403. Tenant isolation suite: B's stay id in routes and bodies.
+- Walk-in, extension, room move (`StayOperationTests`): F3 happy path; R6 (assigned room) and R1 (type sold out) — the failed walk-in leaves inventory unchanged; M4 with the fake; F4 extension consumes, prices (300 total) and extends the segment; F4 taken room → `extended: false` with the two free rooms, nothing changed; F4 no inventory → 422; F5 move: one active segment on the new room from today, occupancy swapped, event; R6 taken target 409, R7 other type 422, recorded upgrade 200 with inventory on DBL.
+- **ADR-0016 rollback for walk-in, extension and room move from both sides**: fault on `frontdesk.stays` INSERT/UPDATE → no reservation/assignment/inventory change survives; fault on `reservations.room_assignments` INSERT/UPDATE → stay and occupancy unchanged.
+- Deliberate break: not ending the old segment on a move fails the move test.
 - Deliberate break: letting a reason bypass M4 fails both M4 cases.
 
 ## 9. Open issues / decisions

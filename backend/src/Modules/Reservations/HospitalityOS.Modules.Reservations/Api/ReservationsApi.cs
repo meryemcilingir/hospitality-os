@@ -1,10 +1,16 @@
+using HospitalityOS.BuildingBlocks.Messaging;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
+using HospitalityOS.Modules.PropertySetup.Contracts;
 using HospitalityOS.Modules.Reservations.Contracts;
+using HospitalityOS.Modules.Reservations.Contracts.IntegrationEvents;
 using HospitalityOS.Modules.Reservations.Domain.Assignments;
+using HospitalityOS.Modules.Reservations.Domain.Rates;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
+using HospitalityOS.Modules.Reservations.Features.Assignments;
 using HospitalityOS.Modules.Reservations.Features.Common;
+using HospitalityOS.Modules.Reservations.Features.CreateReservation;
 using HospitalityOS.Modules.Reservations.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +20,15 @@ namespace HospitalityOS.Modules.Reservations.Api;
 /// <see cref="IReservationsApi"/>: runs in the caller's unit of work (the module DbContexts share the scope's connection and
 /// transaction), so FrontDesk's atomic stay operations (ADR-0016) commit or roll back as one.
 /// </summary>
-internal sealed class ReservationsApi(ReservationsDbContext db, ITenantContext tenant, IClock clock) : IReservationsApi
+internal sealed class ReservationsApi(
+    ReservationsDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    ReservationBooking booking,
+    InventoryConsumption inventory,
+    RoomAssignments assignments,
+    IIntegrationEventPublisher publisher,
+    IClock clock) : IReservationsApi
 {
     public async Task<ReservationLineInfo?> GetLineAsync(ReservationId reservationId, Guid lineId, CancellationToken cancellationToken)
     {
@@ -77,8 +91,206 @@ internal sealed class ReservationsApi(ReservationsDbContext db, ITenantContext t
         return new CheckInInfo(segment.RoomId, reservation.Arrival, reservation.Departure, reservation.Booker.VipLevel > 0);
     }
 
-    private Task<RoomAssignment?> ActiveSegmentOnAsync(Guid lineId, DateOnly night, CancellationToken cancellationToken) =>
-        db.Assignments.AsNoTracking().SingleOrDefaultAsync(
+    public async Task<Result<WalkInInfo>> CreateWalkInAsync(WalkInRequest request, DateOnly businessDate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        if (loaded.IsFailure)
+        {
+            return loaded.Error;
+        }
+
+        if (request.Departure <= businessDate)
+        {
+            return ReservationsErrors.ExtensionNotLater;
+        }
+
+        var room = (await setup.GetRoomsAsync(loaded.Value.PropertyId, cancellationToken)).SingleOrDefault(candidate => candidate.Id == request.RoomId);
+        if (room is null)
+        {
+            return ReservationsErrors.RoomNotFound;
+        }
+
+        if (!room.IsActive)
+        {
+            return ReservationsErrors.RoomInactive;
+        }
+
+        // F3: the walk-in books the chosen room's type (R1, R9 inside), then holds that very room (R6).
+        var booked = await booking.BookAsync(
+            loaded.Value,
+            businessDate,
+            request.Departure,
+            ReservationSource.WalkIn,
+            Booker.Create(request.FirstName, request.LastName, request.Email, request.Phone, request.Language, request.VipLevel),
+            notes: null,
+            [new ReservationLineInput(room.RoomTypeId.Value, request.RatePlanId.Value, request.Adults, request.Children)],
+            cancellationToken);
+        if (booked.IsFailure)
+        {
+            return booked.Error;
+        }
+
+        var reservation = booked.Value.Reservation;
+        var line = reservation.Lines[0];
+        var assigned = await assignments.AssignAsync(reservation, line, request.RoomId, allowTypeChange: false, reservation.Arrival, reservation.Departure, [], cancellationToken);
+        if (assigned.IsFailure)
+        {
+            return assigned.Error;
+        }
+
+        reservation.CheckIn(clock.UtcNow);
+        var saved = await assignments.SaveAsync(cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await publisher.PublishAsync(
+            new RoomAssigned(reservation.Id.Value, line.Id, request.RoomId.Value, reservation.Arrival, reservation.Departure, IsTypeChange: false),
+            cancellationToken);
+        return new WalkInInfo(reservation.Id, line.Id, request.RoomId, reservation.Departure, reservation.Booker.VipLevel > 0);
+    }
+
+    public async Task<Result<ExtensionOutcome>> ExtendStayAsync(ReservationId reservationId, Guid lineId, DateOnly newDeparture, DateOnly businessDate, CancellationToken cancellationToken)
+    {
+        var loaded = await PropertyScope.LoadAsync(tenant, setup, clock, cancellationToken);
+        if (loaded.IsFailure)
+        {
+            return loaded.Error;
+        }
+
+        var scope = loaded.Value;
+        var reservation = await ReservationLoader.LoadAsync(db, reservationId, scope.PropertyId, cancellationToken);
+        if (reservation?.Line(lineId) is not { } line)
+        {
+            return reservation is null ? ReservationsErrors.ReservationNotFound : ReservationsErrors.LineNotFound;
+        }
+
+        if (reservation.Status != ReservationStatus.InHouse)
+        {
+            return ReservationsErrors.NotInHouse;
+        }
+
+        if (reservation.Lines.Count != 1)
+        {
+            return ReservationsErrors.ExtensionMultiLine;
+        }
+
+        if (newDeparture <= reservation.Departure)
+        {
+            return ReservationsErrors.ExtensionNotLater;
+        }
+
+        var segment = await ActiveSegmentOnAsync(lineId, reservation.Departure.AddDays(-1), cancellationToken, tracked: true);
+        if (segment is null)
+        {
+            return ReservationsErrors.NoCurrentRoom;
+        }
+
+        var oldDeparture = reservation.Departure;
+
+        // F4: the room must be free for the added nights; otherwise propose rooms free for the rest of the stay.
+        if (await assignments.IsTakenAsync(segment.RoomId, oldDeparture, newDeparture, [segment.Id], cancellationToken))
+        {
+            var proposals = new List<PropertySetup.Contracts.RoomId>();
+            var from = businessDate > reservation.Arrival ? businessDate : reservation.Arrival;
+            foreach (var room in (await setup.GetRoomsAsync(scope.PropertyId, cancellationToken)).Where(room => room.IsActive && room.RoomTypeId == line.RoomTypeId && room.Id != segment.RoomId))
+            {
+                if (!await assignments.IsTakenAsync(room.Id, from, newDeparture, [], cancellationToken))
+                {
+                    proposals.Add(room.Id);
+                }
+            }
+
+            return new ExtensionOutcome(false, oldDeparture, proposals);
+        }
+
+        var added = StayPricing.Nights(oldDeparture, newDeparture);
+        var context = await BookingContext.LoadAsync(db, setup, scope, oldDeparture, newDeparture, cancellationToken);
+        if (!context.Plans.TryGetValue(line.RatePlanId.Value, out var plan))
+        {
+            return ReservationsErrors.RatePlanNotSellable;
+        }
+
+        var price = context.Price(plan, line.RoomTypeId, added);
+        if (price.IsFailure)
+        {
+            return price.Error;
+        }
+
+        var consumed = await inventory.ConsumeAsync(scope.PropertyId, StayPrice.Demand([(line.RoomTypeId, added)]), cancellationToken);
+        if (consumed.IsFailure)
+        {
+            return consumed.Error;
+        }
+
+        line.AddNights(price.Value.Nights);
+        reservation.Extend(newDeparture, clock.UtcNow);
+        segment.ExtendTo(newDeparture);
+        var saved = await assignments.SaveAsync(cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await publisher.PublishAsync(new ReservationModified(reservation.Id.Value, [ReservationModified.Dates]), cancellationToken);
+        return new ExtensionOutcome(true, newDeparture, []);
+    }
+
+    public async Task<Result<RoomMoveInfo>> MoveRoomAsync(ReservationId reservationId, Guid lineId, RoomId roomId, bool allowTypeChange, DateOnly businessDate, CancellationToken cancellationToken)
+    {
+        if (tenant.PropertyId is not { } propertyId)
+        {
+            return TenancyErrors.PropertyContextMissing;
+        }
+
+        var reservation = await ReservationLoader.LoadAsync(db, reservationId, propertyId, cancellationToken);
+        if (reservation?.Line(lineId) is not { } line)
+        {
+            return reservation is null ? ReservationsErrors.ReservationNotFound : ReservationsErrors.LineNotFound;
+        }
+
+        if (reservation.Status != ReservationStatus.InHouse)
+        {
+            return ReservationsErrors.NotInHouse;
+        }
+
+        var current = await ActiveSegmentOnAsync(lineId, businessDate, cancellationToken, tracked: true);
+        if (current is null)
+        {
+            return ReservationsErrors.NoCurrentRoom;
+        }
+
+        if (current.RoomId == roomId)
+        {
+            return ReservationsErrors.SameRoom;
+        }
+
+        // F5: the old segment ends on the move date, the new one starts there and runs to departure (R6, R7).
+        var fromRoom = current.RoomId;
+        current.EndOn(businessDate);
+        var assigned = await assignments.AssignAsync(reservation, line, roomId, allowTypeChange, businessDate, reservation.Departure, [current.Id], cancellationToken);
+        if (assigned.IsFailure)
+        {
+            return assigned.Error;
+        }
+
+        var saved = await assignments.SaveAsync(cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        var segment = assigned.Value;
+        await publisher.PublishAsync(
+            new RoomAssigned(reservation.Id.Value, line.Id, roomId.Value, segment.From, segment.To, segment.IsTypeChange),
+            cancellationToken);
+        return new RoomMoveInfo(fromRoom, roomId, segment.IsTypeChange);
+    }
+
+    private Task<RoomAssignment?> ActiveSegmentOnAsync(Guid lineId, DateOnly night, CancellationToken cancellationToken, bool tracked = false) =>
+        (tracked ? db.Assignments : db.Assignments.AsNoTracking()).SingleOrDefaultAsync(
             assignment => assignment.LineId == lineId && assignment.Status == AssignmentStatus.Active && assignment.From <= night && night < assignment.To,
             cancellationToken);
 }

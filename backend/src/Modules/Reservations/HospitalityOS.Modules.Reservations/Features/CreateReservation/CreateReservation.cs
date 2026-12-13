@@ -3,18 +3,13 @@ using HospitalityOS.BuildingBlocks.Authorization;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Idempotency;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
-using HospitalityOS.BuildingBlocks.Messaging;
 using HospitalityOS.BuildingBlocks.Results;
-using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
 using HospitalityOS.Modules.PropertySetup.Contracts;
-using HospitalityOS.Modules.Reservations.Contracts.IntegrationEvents;
-using HospitalityOS.Modules.Reservations.Domain.Rates;
 using HospitalityOS.Modules.Reservations.Domain.Reservations;
 using HospitalityOS.Modules.Reservations.Features.Common;
 using HospitalityOS.Modules.Reservations.Features.SearchAvailability;
-using HospitalityOS.Modules.Reservations.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -73,14 +68,7 @@ internal sealed class CreateReservationValidator : AbstractValidator<CreateReser
     }
 }
 
-internal sealed class CreateReservationHandler(
-    ReservationsDbContext db,
-    ITenantContext tenant,
-    IPropertySetupApi setup,
-    InventoryConsumption inventory,
-    IIntegrationEventPublisher publisher,
-    ICurrentUser currentUser,
-    IClock clock)
+internal sealed class CreateReservationHandler(ITenantContext tenant, IPropertySetupApi setup, ReservationBooking booking, IClock clock)
     : ICommandHandler<CreateReservation, Result<ReservationResponse>>
 {
     public async Task<Result<ReservationResponse>> HandleAsync(CreateReservation request, CancellationToken cancellationToken)
@@ -98,74 +86,21 @@ internal sealed class CreateReservationHandler(
             return ReservationsErrors.ArrivalInThePast;
         }
 
-        var nights = StayPricing.Nights(request.Arrival, request.Departure);
-        var context = await BookingContext.LoadAsync(db, setup, scope, request.Arrival, request.Departure, cancellationToken);
-
-        // Price and check every line before touching the inventory (R3, R9).
-        var priced = new List<(ReservationLineInput Input, RoomTypeInfo Type, RatePlan Plan, StayPrice Price)>();
-        foreach (var line in request.Lines)
-        {
-            var checkedLine = context.Check(line.RoomTypeId, line.RatePlanId, line.Adults, line.Children);
-            if (checkedLine.IsFailure)
-            {
-                return checkedLine.Error;
-            }
-
-            var (type, plan) = checkedLine.Value;
-            var price = context.Price(plan, type.Id, nights);
-            if (price.IsFailure)
-            {
-                return price.Error;
-            }
-
-            priced.Add((line, type, plan, price.Value));
-        }
-
-        // R1: consume the inventory (optimistic concurrency, retried) before the reservation exists.
-        var demand = StayPrice.Demand(priced.Select(line => (line.Type.Id, (IEnumerable<DateOnly>)nights)));
-        var consumed = await inventory.ConsumeAsync(scope.PropertyId, demand, cancellationToken);
-        if (consumed.IsFailure)
-        {
-            return consumed.Error;
-        }
-
-        var now = clock.UtcNow;
-        var reservation = Reservation.Create(
-            scope.TenantId,
-            scope.PropertyId,
+        var booked = await booking.BookAsync(
+            scope,
             request.Arrival,
             request.Departure,
             request.Source,
             Booker.Create(request.Booker.FirstName, request.Booker.LastName, request.Booker.Email, request.Booker.Phone, request.Booker.Language, request.Booker.VipLevel),
             request.Notes,
-            scope.Settings.Currency,
-            currentUser.UserId,
-            now,
-            reservationId => priced.Select(line => ReservationLine.Create(
-                scope.TenantId,
-                reservationId,
-                line.Type.Id,
-                line.Plan,
-                context.Policies[line.Plan.CancellationPolicyId],
-                line.Input.Adults,
-                line.Input.Children,
-                line.Price,
-                now)));
-        db.Reservations.Add(reservation);
-        await db.SaveChangesAsync(cancellationToken);
-
-        await publisher.PublishAsync(
-            new ReservationCreated(
-                reservation.Id.Value,
-                reservation.ConfirmationNumber,
-                reservation.Arrival,
-                reservation.Departure,
-                [.. reservation.Lines.Select(line => line.RoomTypeId.Value).Distinct()],
-                GuestId: null,
-                reservation.Source.ToString(),
-                reservation.Booker.VipLevel > 0),
+            request.Lines,
             cancellationToken);
+        if (booked.IsFailure)
+        {
+            return booked.Error;
+        }
 
+        var (reservation, context) = booked.Value;
         return ReservationResponse.From(reservation, context.RoomTypes.ToDictionary(pair => pair.Key, pair => pair.Value.Code));
     }
 }

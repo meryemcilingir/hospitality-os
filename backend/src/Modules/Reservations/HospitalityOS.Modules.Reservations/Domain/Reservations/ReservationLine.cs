@@ -79,6 +79,13 @@ internal sealed class ReservationLine
         _nights.AddRange(price.Nights.Select(night => ReservationNight.Create(TenantId, Id, night.Date, night.Amount)));
     }
 
+    /// <summary>F4: added nights at their price; existing nights keep their snapshot (R3).</summary>
+    internal void AddNights(IEnumerable<Rates.NightPrice> nights)
+    {
+        ArgumentNullException.ThrowIfNull(nights);
+        _nights.AddRange(nights.Select(night => ReservationNight.Create(TenantId, Id, night.Date, night.Amount)));
+    }
+
     /// <summary>The snapshot price of each night (R3).</summary>
     public IReadOnlyDictionary<DateOnly, Money> NightPrices() => _nights.ToDictionary(night => night.Date, night => night.Amount);
 

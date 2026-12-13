@@ -3,7 +3,10 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.Modules.FrontDesk.Features.CheckIn;
 using HospitalityOS.Modules.FrontDesk.Features.Common;
+using HospitalityOS.Modules.FrontDesk.Features.ExtendStay;
+using HospitalityOS.Modules.FrontDesk.Features.MoveRoom;
 using HospitalityOS.Modules.FrontDesk.Features.Stays;
+using HospitalityOS.Modules.FrontDesk.Features.WalkIn;
 using HospitalityOS.Modules.FrontDesk.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -43,6 +46,9 @@ public static class FrontDeskModule
         ArgumentNullException.ThrowIfNull(endpoints);
         var stays = endpoints.MapGroup("/api/stays").WithTags("Stays");
         CheckInGuestEndpoint.Map(stays);
+        WalkInGuestEndpoint.Map(stays);
+        ExtendStayEndpoint.Map(stays);
+        MoveRoomEndpoint.Map(stays);
         StayEndpoints.Map(endpoints, stays);
         return endpoints;
     }
