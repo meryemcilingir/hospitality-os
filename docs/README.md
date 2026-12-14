@@ -52,4 +52,5 @@ docs/
 | `05-delivery/repository-structure.md` | Folder and solution layout |
 | `05-delivery/conventions.md` | Coding, naming, git, API conventions |
 | `05-delivery/definition-of-done.md` | Checklist for "done" |
+| `05-delivery/performance-measurements.md` | Measured outbox drain and bundle size, with recommendations |
 | `adr/README.md` | ADR index and template |

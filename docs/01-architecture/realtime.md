@@ -76,6 +76,23 @@ Realtime notifications are sent **after** read models are updated, so a client t
 
 Single instance in all v0.x releases. For multiple instances: Redis backplane (`AddStackExchangeRedis`) and sticky sessions or Azure SignalR-like service. Nothing in the design depends on in-memory connection state beyond the hub itself.
 
+**Known limitation — order of board messages with several API instances (owner, 2026-12-15).** Every instance runs
+its own outbox processor; they claim different messages of the same outbox at the same time. Two consequences:
+
+- *Hints can arrive out of order.* Instance A commits board sequence 41 and instance B sequence 42; their after-commit
+  sends travel through the backplane independently, so a client may receive 42 before 41. The client is safe for the
+  board — `mergeRooms` applies an entry only when its sequence is higher than the room's current one, so the late 41
+  is dropped for that room — and the timeline sorts by its own sequence. A screen can still briefly show a state that
+  is one hint behind until the next hint or the resync after a reconnect.
+- *Projections can apply events out of order.* Two events about the same room (e.g. a check-out and the room's
+  cleanliness change) may be handled by different instances in reverse order. Insights' consumers upsert the state an
+  event carries, so the older event could overwrite the newer one in the read model — not only on the screen.
+
+Before more than one instance runs: route the consumers of a property's events to one processor (lease per
+tenant/property partition, or per-aggregate ordering keys in the outbox), or make the projections compare an event
+version/`occurred_at` per room before writing. Until then the single-instance setup is a correctness requirement,
+not only a cost choice.
+
 **After the commit (task 2.5):** `SignalRRealtimeNotifier` hands every message sent inside a unit of work to
 `DbSession.AfterCommitAsync`: it leaves after the commit, never after a rollback; outside a unit of work it leaves at once.
 A failing send does not fail the committed work (hints are best effort). The first stream is the Live Room Board:
