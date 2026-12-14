@@ -5625,6 +5625,16 @@
           "available": {
             "type": "integer",
             "format": "int32"
+          },
+          "baseRate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
           }
         }
       },
