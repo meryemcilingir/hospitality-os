@@ -120,6 +120,7 @@ Not used, on purpose: MediatR, AutoMapper, MassTransit (license changes; we keep
 ### Testing
 - Invariants in `business-rules.md` that involve concurrency, money, tenancy or inventory must have an integration test against real PostgreSQL (Testcontainers).
 - Reference the rule ID in the test name, e.g. `R1_parallel_bookings_for_last_room_only_one_succeeds`.
+- In a deliberate break attempt, first verify that the build succeeded: code that does not compile can leave the old binary in place and make the test look as if it passed.
 
 ## 6. How to work on a task
 

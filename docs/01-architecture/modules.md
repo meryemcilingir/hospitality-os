@@ -39,6 +39,7 @@
 3. Synchronous calls are **queries**, except:
    - **Atomic stay operations** (ADR-0016, supersedes ADR-0004): `CheckIn`, `WalkIn`, `ExtendStay`, `MoveRoom` (FrontDesk → Reservations) and `CheckOut` (FrontDesk → Billing) share one DB transaction.
    - **Orchestrators** (Night Audit in FrontDesk, Concierge, Automation, Simulation) may call whitelisted public commands; each call is its own transaction and each step is idempotent and resumable.
+   - **Insights rebuild** (owner, 2026-12-14) is an orchestrator of the same kind: a maintenance job an administrator starts by hand, outside normal run time, that may call the source modules' **query** contracts to rebuild the read models. Only this job may do so; Insights' run-time rule — fed by integration events only, no synchronous dependency — is unchanged. Not in v0.1 (roadmap, phase 5).
 4. All other cross-module side effects are integration events through the outbox (eventual consistency).
 
 ## 3. Synchronous dependency graph
@@ -59,7 +60,7 @@ Notifications   → Identity (recipients by role/property)
 Concierge       → Dining, GuestServices, Reservations, FrontDesk, Guests
 Automation      → GuestServices, Housekeeping, Maintenance, Notifications
 Simulation      → public command contracts of all modules (demo tenants only)
-Insights        → (none; event-fed)
+Insights        → (none; event-fed — the manual rebuild job of phase 5 is an orchestrator, §2)
 
 * write calls only inside the atomic stay operations of ADR-0016 (Reservations: check-in, walk-in, extension, room move; Billing: check-out)
 ```

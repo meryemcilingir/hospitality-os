@@ -187,13 +187,15 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 | 5.9 | Feature flags, CSV | Flags UI; CSV import with validation report; export |
 | 5.10 | Release v0.4 | F-10 green; article on automation safety |
 
+**Note for phase 5 — Insights rebuild (owner, 2026-12-14):** add a rebuild command for the Insights read models (board, timeline where the sources still hold the data, KPIs). It is a maintenance job an administrator starts by hand — an orchestrator in the sense of modules.md §2 — and the only Insights code that may call the source modules' query contracts; at run time Insights stays event-fed. Once it exists, the dev seed and the test hotel seed no longer need to write the board rows themselves (task 2.5): they run the rebuild instead. Also for 5.4: the timeline payload is an allow-list (no guest ids, no staff free text) — dry-run conditions can only use those fields.
+
 ## Phase 6 — SaaS Readiness → v1.0 (weeks 39–50)
 
 | # | Task | Acceptance criteria |
 |---|---|---|
 | 6.1 | Onboarding | Self-service tenant creation wizard → first property → owner → sample data option |
 | 6.2 | Custom roles & admin app | Clone/edit roles without escalation (tested); platform admin app; impersonation with reason + MFA, fully audited. **B6 approval flow** (owner, 2026-12-13): a receptionist's reversal above the limit is created as "pending approval" and an FDM/GM approves it — replaces the plain 403 of v0.1 (`folio.reverse-above-limit`, task 1.10) |
-| 6.3 | Privacy tools | Export, erasure/anonymisation across modules (`guests.guest-data-erased`), retention jobs; **must also cover the booker snapshot on reservations** (`reservations.reservations.booker_*`, task 1.5 — personal data stored outside the Guests module, see `03-modules/reservations.md` §7) (owner, 2026-12-13) |
+| 6.3 | Privacy tools | Export, erasure/anonymisation across modules (`guests.guest-data-erased`), retention jobs; **must also cover the booker snapshot on reservations** (`reservations.reservations.booker_*`, task 1.5 — personal data stored outside the Guests module, see `03-modules/reservations.md` §7) (owner, 2026-12-13); **and the Ops Timeline** (`insights.timeline_entries`, task 2.6 — payload allow-list without guest ids or free text, `data-and-persistence.md` §9) (owner, 2026-12-14) |
 | 6.4 | Backup/restore | Runbook + successful restore drill documented |
 | 6.5 | Adapters | KBS, e-invoice, channel manager, payment interfaces with mocks and contract tests |
 | 6.6 | Night audit (full) | Configurable steps, reports, re-open rules |

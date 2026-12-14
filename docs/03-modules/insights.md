@@ -31,7 +31,8 @@ carry no personal data.
 
 Rooms seeded by SQL never produced `property.room-changed`; the dev seed and the test hotel seed therefore write the board
 rows the structure events would have built (owner, 2026-12-13). A dimension event for an unknown room opens a partial row
-that `room-changed` completes.
+that `room-changed` completes. The manual rebuild job (phase 5, an orchestrator — modules.md §2, data-and-persistence.md §6)
+will replace these seed rows.
 
 ### Ops Timeline (task 2.6)
 `timeline_entries`: one entry per integration event marked **TL** in domain-events.md that exists in v0.1 (reservations
@@ -44,7 +45,11 @@ room cleanliness changed; work order created/completed, room operational status 
 - `summaryKey` = `timeline.<event type>` and `summaryArgs` (strings: room number, dates, amounts `0.00` + currency, reason…)
   — the EN/TR texts are client translations (Transloco) that come with the screens (owner, 2026-12-13);
 - `actorType`/`actorId` and `correlationId` from the envelope (no actor name: Insights may not read Identity), `roomId` +
-  `roomNumber` from the board, `occurredAt`, and the event's data as `payload` (no personal data by contract);
+  `roomNumber` from the board, `occurredAt`, and the event's data as `payload` — **filtered by an allow-list**
+  (`TimelinePayload`, owner 2026-12-14): every field of every TL event is either allowed or excluded (tested, so a new
+  event field fails the build's tests until it is classified); guest identifiers (`guestId`, `guestIds`) and staff free
+  text (room-move, reversal and OOO/OOS `reason`) are excluded from the payload and from `summaryArgs`, so the room-move
+  entry shows no reason (it stays in FrontDesk). GDPR erasure (task 6.3) must still cover the timeline;
 - unique `(tenant_id, event_id)` — an event appears once.
 **Retention 90 days** (entities.md): the daily property job `insights.timeline-retention` (`PruneTimeline`) deletes older
 entries; `hos_platform` lists the pairs with `SELECT (tenant_id, property_id)` only (and `USAGE` on the schema).
@@ -80,8 +85,10 @@ Schema `insights`, tables above, inbox; RLS forced on all; no outbox. Migration:
 - `arrivalToday` follows assignment, reassignment (`room-unassigned`) and check-in; `departureToday` after night audit.
 - M2 `Conflict` flag for an arrival in a future OOO period, cleared by reassignment.
 - Realtime: a check-in reaches the board group **in < 1 s** after the commit (best of three; isolated 52–220 ms), and the API already shows the change when the hint arrives (sent after the commit). KIT cannot read the board.
-- Timeline (`TimelineTests`): TL events become entries with key, arguments (room number, VIP), actor (the receptionist), payload, ordered unique sequences, `latestSequence`; non-TL events are absent. Catch-up returns only later entries, `resetRequired` when behind by more than `limit`. Live feed reaches REC (`timeline.view`) and not HK (also 403 on the API). Duplicate event id refused by the unique index; the daily job deletes an entry of 91 days and keeps one of 89. `hos_platform` reads only `tenant_id, property_id`.
+- Timeline (`TimelineTests`): TL events become entries with key, arguments (room number, VIP), actor (the receptionist), payload, ordered unique sequences, `latestSequence`; non-TL events are absent. Catch-up returns only later entries, `resetRequired` when behind by more than `limit`. Live feed reaches REC (`timeline.view`) and not HK (also 403 on the API). Payload allow-list (`TimelinePayloadTests`): every TL event has one, every field is classified, no allowed field is a guest id or free text, serialisation drops them (the check-in entry has no `guestIds`). Duplicate event id refused by the unique index; the daily job deletes an entry of 91 days and keeps one of 89. `hos_platform` reads only `tenant_id, property_id`.
 
 ## 9. Open issues / decisions
 - Board UI (floor grid, filters, room drawer) and the Playwright < 1 s measurement are part of the screens (2.5 UI).
 - Privacy dimension (DND/MUR) joins with GuestServices (v0.2).
+- Rebuild command (phase 5): manual maintenance job, the only Insights code allowed to call query contracts.
+- GDPR erasure/retention of task 6.3 covers the timeline (data-and-persistence.md §9).

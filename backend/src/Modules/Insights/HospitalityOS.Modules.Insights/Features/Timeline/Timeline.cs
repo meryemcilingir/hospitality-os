@@ -91,7 +91,7 @@ internal sealed class TimelineRecorder(InsightsDbContext db, IRealtimeNotifier n
             RoomNumber = roomNumber,
             OccurredAt = context.OccurredAt,
             CorrelationId = context.CorrelationId,
-            Payload = JsonSerializer.Serialize(integrationEvent, _json),
+            Payload = TimelinePayload.Serialize(integrationEvent),
         };
         db.Timeline.Add(entry);
         await db.SaveChangesAsync(cancellationToken);
