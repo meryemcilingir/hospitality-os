@@ -9,6 +9,9 @@ import { A11Y_THEMES, A11Y_VIEWPORTS, A11yTheme, expectNoSeriousA11yViolations }
 const receptionist = { email: 'reception@aurora.test', password: 'Aurora-Demo-2026!' };
 const owner = { email: 'owner@aurora.test', password: 'Aurora-Demo-2026!' };
 const frontOffice = { email: 'frontoffice@aurora.test', password: 'Aurora-Demo-2026!' };
+const hkSupervisor = { email: 'hk.supervisor@aurora.test', password: 'Aurora-Demo-2026!' };
+const housekeeper = { email: 'housekeeper@aurora.test', password: 'Aurora-Demo-2026!' };
+const maintenance = { email: 'maintenance@aurora.test', password: 'Aurora-Demo-2026!' };
 
 async function signIn(page: Page, user: { email: string; password: string }): Promise<void> {
   await page.getByLabel('Email').fill(user.email);
@@ -103,6 +106,43 @@ for (const viewport of A11Y_VIEWPORTS) {
 
         await openPage(page, '/night-audit', 'Night Audit');
         await check('Night audit');
+      });
+
+      test('housekeeping and maintenance screens have no serious accessibility violations', async ({
+        page,
+      }, testInfo) => {
+        const check = (label: string) =>
+          expectNoSeriousA11yViolations(page, testInfo, `${label} (${theme}, ${viewport.name})`);
+
+        await page.goto('/login');
+        await signIn(page, housekeeper);
+        await openPage(page, '/housekeeping/my-tasks', 'My tasks');
+        await check('My tasks');
+        await page.getByTestId('notification-bell').click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await check('Notification panel');
+        await page.keyboard.press('Escape');
+        await page.context().clearCookies();
+
+        await page.goto('/login');
+        await signIn(page, hkSupervisor);
+        await openPage(page, '/housekeeping/tasks', 'Tasks & inspection');
+        await check('Housekeeping tasks');
+        await page.context().clearCookies();
+
+        await page.goto('/login');
+        await signIn(page, maintenance);
+        await openPage(page, '/maintenance/work-orders', 'Work orders');
+        await check('Work orders');
+        await page.getByRole('button', { name: 'Report a problem' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check('Report a problem dialog');
+        await page.keyboard.press('Escape');
+        await openPage(page, '/maintenance/rooms', 'Out of order & service');
+        await check('Out of order & service');
+        await page.getByRole('button', { name: 'Block a room' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check('Block a room dialog');
       });
 
       // The navigation is a drawer only on narrow screens.

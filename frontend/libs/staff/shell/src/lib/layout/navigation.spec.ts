@@ -30,4 +30,19 @@ describe('visibleNavigation', () => {
 
     expect(visible.flatMap((section) => section.items.map((item) => item.label))).toEqual(['dashboard']);
   });
+
+  it('a_page_shared_by_staff_and_supervisors_shows_with_any_of_its_permissions', () => {
+    const shared: NavSection[] = [
+      {
+        label: 'maintenance',
+        items: [
+          { path: '/wo', label: 'workOrders', icon: 'handyman', anyOf: ['workorders.execute', 'workorders.assign'] },
+        ],
+      },
+    ];
+
+    expect(visibleNavigation(new Set(['workorders.execute']), true, shared)).toHaveLength(1);
+    expect(visibleNavigation(new Set(['workorders.assign']), true, shared)).toHaveLength(1);
+    expect(visibleNavigation(new Set(['hk.board.view']), true, shared)).toHaveLength(0);
+  });
 });

@@ -24,3 +24,14 @@ export function permissionGuard(permission: string): CanActivateFn {
   return () =>
     inject(AuthStore).permissionSet().has(permission) || inject(Router).createUrlTree([inject(AUTH_ROUTES).home]);
 }
+
+/** Like {@link permissionGuard} for pages open to several roles: any one of `permissions` lets the user in. */
+export function anyPermissionGuard(...permissions: string[]): CanActivateFn {
+  return () => {
+    const granted = inject(AuthStore).permissionSet();
+    return (
+      permissions.some((permission) => granted.has(permission)) ||
+      inject(Router).createUrlTree([inject(AUTH_ROUTES).home])
+    );
+  };
+}

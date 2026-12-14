@@ -1,0 +1,19 @@
+{
+  "name": "staff-feature-maintenance",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/staff/feature-maintenance/src",
+  "prefix": "hos",
+  "projectType": "library",
+  "tags": ["scope:staff", "type:feature"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "libs/staff/feature-maintenance/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

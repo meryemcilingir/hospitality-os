@@ -1,6 +1,6 @@
 # Maintenance Module
 
-Status: In progress (task 2.3 done) · Schema: `maintenance` · Owner docs: `modules.md` row #9 · First release: v0.1 (basic)
+Status: In progress (tasks 2.3, 2.4 done) · Schema: `maintenance` · Owner docs: `modules.md` row #9 · First release: v0.1 (basic)
 
 ## 1. Purpose
 Source of truth for work orders and the **operational dimension** of every room (ADR-0005): out-of-order (OOO) and
@@ -25,6 +25,16 @@ out-of-service (OOS) periods with reason and dates. It does not own inventory nu
 | ListOperationalPeriods | Query | `GET /api/maintenance/periods` (current and future) | `rooms.set-ooo` | — | v0.1 | ☑ |
 | StartOperationalPeriod | Command, idempotent | `POST /api/maintenance/periods` `{roomId, state, from, to?, reason, workOrderId?}` | `rooms.set-ooo` | M1, M3 | v0.1 | ☑ |
 | ReturnRoomToService | Command | `POST /api/maintenance/periods/{id}/return-to-service` | `rooms.set-ooo` | M5 | v0.1 | ☑ |
+| GetWorkOrder | Query | `GET /api/work-orders/{id}` (the technician's mobile detail; the assignee or a supervisor, else 403 `not_your_work_order`) | `workorders.execute` | — | v0.1 | ☑ |
+| ListWorkOrderAssignees | Query | `GET /api/work-orders/assignees` → `[{id, displayName}]` (Identity: holders of `workorders.execute`) | `workorders.assign` | — | v0.1 | ☑ |
+
+**Assignee check (owner, 2026-12-15):** `AssignWorkOrder` asks Identity whether the assignee holds `workorders.execute` in
+this tenant and property; otherwise 422 `maintenance.assignee_not_eligible`, nothing written, no event. A successful
+assignment publishes `maintenance.work-order-assigned` (Notifications → the technician).
+
+Periods in the list carry `workOrderCompleted` (the linked work order is done but the room is still blocked — return it?),
+`prolonged` (open-ended out of service for at least the property's `oosWarningDays`, default 7) and `days`. The affected
+reservations of the out-of-order screen come from Reservations (`GET /api/reservations/room-conflicts`, `rooms.set-ooo`).
 
 Flow F-3 says "technician marks 305 OOO"; the permission matrix gives `rooms.set-ooo` to GM and MTS only, so the
 technician reports a work order and the supervisor sets the period (matrix wins).
@@ -37,12 +47,13 @@ technician reports a work order and the supervisor sets the period (matrix wins)
 Sync dependencies: `PropertySetup.Contracts` (rooms, settings). Consumes FrontDesk's `business-date-advanced` (asynchronous).
 
 ## 5. Events
-- Published (outbox `maintenance.outbox_messages`): `maintenance.work-order-created`, `work-order-completed`, `room-operational-status-changed` (with `periodId`, `workOrderId`; a start carries the period's state and dates, a return `InService` from the return date with `to` = the former end).
+- Published (outbox `maintenance.outbox_messages`): `maintenance.work-order-created`, `work-order-assigned` (task 2.4), `work-order-completed` (`openPeriodId`, additive, 2.7), `room-out-of-service-prolonged` (2.7: once per period, when the business date advances past the property's `oosWarningDays`; flag `prolonged_warned_at`), `room-operational-status-changed` (with `periodId`, `workOrderId`; a start carries the period's state and dates, a return `InService` from the return date with `to` = the former end).
 - Consumed: `frontdesk.business-date-advanced` → local business date.
 - Effects in Reservations (consumer of `room-operational-status-changed`, see reservations.md): local `room_blocks`; OOO → `out_of_order` +1 per night (M1, reality wins); conflicts (M2) as `reservations.inventory-conflict-detected` with reason `RoomOutOfOrder` (critical) or `RoomOutOfService` (warning), `roomId` and the affected reservations; no new assignment in a blocked period (M3, 422 `reservations.room_out_of_service`; suggestions and extensions skip the room); return → the remaining OOO nights are given back (M5).
 
 ## 6. Realtime
-None in 2.3 (board: Insights 2.5; notifications: 2.7).
+`maintenance.work-orders-changed` `{workOrderId | periodId}` to the maintenance department group (holders of
+`workorders.execute` or `workorders.assign`) after every work order and period change — a hint; the screens reload.
 
 ## 7. Data
 `maintenance.work_orders`, `operational_periods` (checks: state, range, OOO end; `EXCLUDE` constraint, `btree_gist` in schema `maintenance`), `business_dates`, outbox, inbox; RLS forced on all.
@@ -56,8 +67,9 @@ None in 2.3 (board: Insights 2.5; notifications: 2.7).
 - Periods: overlap 409 (also with an open end), past 422, OOO without end 400, adjacent periods allowed, raw overlapping insert → 23P01.
 - Work orders: HK reports, MTS assigns, other technician 403, assignee starts and completes, the linked period stays open; REC reports but cannot set OOO.
 - Isolation suite: B's work order and period in the routes, B's work order id in the body.
+- Tasks 2.4/2.7 (`MaintenanceUiSupportTests`): assignee check (housekeeper, other tenant, other property, unknown id → 422, no event; technician → 200 + `work-order-assigned`), assignee list, detail only for the assignee or a supervisor; completing the linked work order → `openPeriodId` + `workOrderCompleted`; an open-ended OOS of 8 days → one `room-out-of-service-prolonged` at the night audit (2-day one not), flag set; the out-of-order screen's affected reservations (no guest name, 403 for housekeeping, empty after reassignment).
 
 ## 9. Open issues / decisions
-- Assignees are not checked against Identity (as in Housekeeping); start/complete need the caller to be the assignee.
-- Task 2.7: "return to service?" reminder when a linked work order is completed; warning for long open-ended OOS periods (owner).
+- ~~Assignees are not checked against Identity~~ — checked since task 2.4 (owner, 2026-12-15).
+- ~~Task 2.7 reminders~~ — done: `openPeriodId` on completion and `room-out-of-service-prolonged` (Notifications to `rooms.set-ooo` holders).
 - Housekeeping does not consume `room-operational-status-changed` yet (no effect defined in v0.1).

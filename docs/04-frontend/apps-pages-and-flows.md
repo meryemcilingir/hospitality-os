@@ -27,7 +27,7 @@ Release in brackets. Pages are listed under the shell that owns them; access is 
 - **Guest profile** (preferences, history) [v0.1 basic, v0.2 full]
 
 ### Housekeeping shell (mobile-first)
-- **My tasks** (priority-sorted, swipe to start/complete, DND indicator) [v0.1]
+- **My tasks** (priority-sorted with the arrival ETA, one large button per card to take/start/complete — swipe deferred to the polish pass, owner 2026-12-15; DND indicator with GuestServices, v0.2) [v0.1]
 - **Room board** (cleanliness focus) [v0.1]
 - **Supervisor: assign tasks** (drag tasks to housekeepers, workload view) [v0.1]
 - **Supervisor: inspections** [v0.1]
@@ -94,7 +94,7 @@ Receptionist searches availability → creates reservation (BAR, 2 nights) → a
 Receptionist opens stay → folio shows room charges posted by night audit → records card payment → checks out (atomic close) → board: 214 Vacant/Dirty → housekeeper's phone receives departure task at top priority → starts → completes → supervisor inspects → board: 214 Inspected; front desk sees "room ready".
 
 **F-3 Out of order with conflict [v0.1]**
-Technician marks 305 OOO for 3 days (AC broken) → inventory drops → reservation assigned to 305 tomorrow is flagged → FDM notification → receptionist reassigns to 307.
+Technician marks 305 OOO for 3 days (AC broken) → inventory drops → reservation assigned to 305 tomorrow is flagged → FDM notification → receptionist reassigns to 307. (The matrix gives `rooms.set-ooo` to the maintenance supervisor: the E2E test blocks the room as MTS; the notification goes to everyone with `reservations.assign-room`.)
 
 **F-4 Concurrent last room [v0.1]**
 Two receptionists book the last Deluxe for the same night simultaneously → one succeeds, the other gets "No availability — just sold" with alternatives. (Also shown in the Engineering Deep Dive as a test.)

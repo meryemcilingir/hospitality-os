@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Housekeeping screens (task 2.2): **My tasks** for the housekeeper's phone (priority order with today's arrival ETA, one large button to take, start and complete) and **Tasks & inspection** for supervisors (assign, pass/fail with notes for the touch-up). Task lists rank a room expecting a guest today first (+30), earliest ETA first; `arrivalToday` and `expectedArrivalTime` on cleaning tasks (additive).
+- Maintenance screens (task 2.4): **Work orders** (mine / all, assign, report a problem), the technician's **work order detail**, **Out of order & service** (periods with the reservations they affect, block a room, return to service, "work done — return?" and "out of service for long" marks). `GET /api/work-orders/{id}`, `GET /api/work-orders/assignees`, `GET /api/housekeeping/tasks/assignees`, `GET /api/reservations/room-conflicts`.
+- Notifications module (task 2.7): bell and panel with unread count, live; notifications for task and work-order assignments, conflicts (critical for out of order), rooms ready for today's arrival, "return to service?" when a blocked room's work order is done, and long open-ended out-of-service periods. `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read`; permission `notifications.view` for every staff role.
+- Events: `maintenance.work-order-assigned`, `maintenance.room-out-of-service-prolonged`; additive `readyForArrival` on `housekeeping.room-cleanliness-changed`, `openPeriodId` on `maintenance.work-order-completed`. Property setting `oosWarningDays` (default 7). Realtime department groups with `housekeeping.tasks-changed` and `maintenance.work-orders-changed`.
+- Playwright F-2 (check-out to clean room, housekeeper at 360 px) and F-3 (out of order with conflict and reassignment); axe checks for every new screen.
+
+### Security
+- Housekeeping and Maintenance check every assignee on the server through Identity: only a user with the executing permission in the same tenant and property can be assigned (422 otherwise).
+
 ### Changed
 - Room rack (Command Center, Room Board): "colour = meaning" — Clean is neutral, Inspected only a light neutral accent, colour only for Dirty, Cleaning, OOO, OOS, DND and MUR; only OOO fills the cell. Cells have one height with short labels (Occ, Vac, Dirty, Clng., Clean, Insp.) and corner icons for due in/out, VIP and conflict (legend extended); the full state is the tooltip and accessible name.
 - Requires attention: a dirty arrival shows the guest's ETA ("208 — due 15:20, still dirty") and an Overdue mark once it has passed; overdue first, then by ETA.

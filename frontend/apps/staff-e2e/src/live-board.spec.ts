@@ -42,9 +42,11 @@ const isReady = (room: BoardRoom) => room.cleanliness === 'Clean' || room.cleanl
  * clean yet is taken with the front desk's documented override (F1).
  */
 async function freeRoom(api: APIRequestContext, except: string[] = []): Promise<BoardRoom & { businessDate: string }> {
-  const { rooms } = await board(api);
-  // FrontDesk owns the business date; right after a night audit the board may still be catching up.
+  // FrontDesk owns the business date; right after a night audit (F-5) the board may still be on the old date, and its
+  // "arrival today" flags with it — a room booked for the new day would look free. Wait until the board caught up.
   const businessDate = ((await (await api.get('/api/business-day')).json()) as { date: string }).date;
+  await expect.poll(async () => (await board(api)).businessDate, { timeout: 30_000 }).toBe(businessDate);
+  const { rooms } = await board(api);
   const candidates = rooms.filter(
     (candidate) =>
       candidate.occupancy === 'Vacant' &&

@@ -36,10 +36,11 @@ Tenant-less access is decided in ADR-0013 (rule T7).
 - Rejections that must be stored (failed-login count, revocation on reuse) are returned as a successful command whose `SessionOutcome` carries the error, so the unit of work commits them (ADR-0013 §6).
 
 ## 4. Contracts exposed (`Identity.Contracts`)
-- Queries: none yet. The module implements `BuildingBlocks.Authorization.IPermissionResolver` (platform permissions from the `platform` claim; tenant permissions via `GetEffectivePermissions`, cached per request scope).
+- Queries: `IIdentityApi` (tasks 2.2/2.4/2.7, owner 2026-12-15) — `HasPermissionAsync(userId, permission)`: is the user an active user with an active membership in the **current** tenant and a role covering the **current** (active) property that grants the permission; `ListWithPermissionAsync(permission)`: those users as `StaffMember(id, displayName)` (no e-mail, no roles), ordered by name. Same rules as `GetEffectivePermissions`; another tenant's or property's user never qualifies. Used to check assignees on the server (never trust a client's id) and to resolve notification recipients.
+- The module implements `BuildingBlocks.Authorization.IPermissionResolver` (platform permissions from the `platform` claim; tenant permissions via `GetEffectivePermissions`, cached per request scope).
 - Commands (only for orchestrators / transactional exceptions): none yet.
 
-Sync dependencies: `Platform.Contracts` (`IPropertyRegistry`: is the active `pid` an active property of the tenant; `ITenantDirectory`: names for the property picker). Notifications depends on `Identity.Contracts`.
+Sync dependencies: `Platform.Contracts` (`IPropertyRegistry`: is the active `pid` an active property of the tenant; `ITenantDirectory`: names for the property picker). Housekeeping, Maintenance and Notifications depend on `Identity.Contracts` (queries).
 
 ## 5. Events
 - Published: none yet.

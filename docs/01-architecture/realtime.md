@@ -93,6 +93,11 @@ tenant/property partition, or per-aggregate ordering keys in the outbox), or mak
 version/`occurred_at` per room before writing. Until then the single-instance setup is a correctness requirement,
 not only a cost choice.
 
+**Department and user groups (tasks 2.2, 2.4, 2.7):** a connection joins `…:d:housekeeping` with `hk.tasks.execute` or
+`hk.tasks.assign`, `…:d:maintenance` with `workorders.execute` or `workorders.assign` (`IRealtimeNotifier.NotifyDepartmentAsync`),
+and always its user group. Messages: `housekeeping.tasks-changed`, `maintenance.work-orders-changed` (department hints, the
+screens reload through the API) and `notifications.created` (user group). All leave after the commit.
+
 **After the commit (task 2.5):** `SignalRRealtimeNotifier` hands every message sent inside a unit of work to
 `DbSession.AfterCommitAsync`: it leaves after the commit, never after a rollback; outside a unit of work it leaves at once.
 A failing send does not fail the committed work (hints are best effort). The first stream is the Live Room Board:

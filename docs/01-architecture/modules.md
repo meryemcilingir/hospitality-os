@@ -52,11 +52,11 @@ Billing         → PropertySetup
 Guests          → (none)
 FrontDesk       → Reservations*, Billing*, Housekeeping, Maintenance, Guests, PropertySetup
                   (Housekeeping, Maintenance: room readiness queries for F1 and M4, tasks 2.1 and 2.3)
-Housekeeping    → PropertySetup
-Maintenance     → PropertySetup
+Housekeeping    → PropertySetup, Identity (query: may this user clean here — assignee check; who can be assigned; task 2.2)
+Maintenance     → PropertySetup, Identity (query: may this user carry out work orders here; who can be assigned; task 2.4)
 GuestServices   → FrontDesk (active stay lookup), PropertySetup
 Dining          → FrontDesk (charge-to-room eligibility), PropertySetup
-Notifications   → Identity (recipients by role/property)
+Notifications   → Identity (recipients by permission in the property, owner 2026-12-15), PropertySetup (room numbers)
 Concierge       → Dining, GuestServices, Reservations, FrontDesk, Guests
 Automation      → GuestServices, Housekeeping, Maintenance, Notifications
 Simulation      → public command contracts of all modules (demo tenants only)
@@ -76,8 +76,11 @@ Insights        → (none; event-fed — the manual rebuild job of phase 5 is an
 | FrontDesk → `NightAuditCompleted` | Insights: daily KPIs · Notifications |
 | Reservations → `ReservationCreated/Modified/Cancelled` | Guests: history · Housekeeping: sequencing inputs · Insights |
 | Maintenance → `RoomOperationalStatusChanged` | Reservations: adjust sellable inventory, raise conflicts · Housekeeping · Insights |
-| Reservations → `InventoryConflictDetected` | Notifications: front desk alert · Insights |
-| Housekeeping → `RoomCleanlinessChanged` | Insights: board · Notifications: "room ready" for waiting arrivals |
+| Reservations → `InventoryConflictDetected` | Notifications: front desk alert (holders of `reservations.assign-room`) · Insights |
+| Reservations → `RoomAssigned` (with ETA) | Housekeeping: arrival priority · Insights: board flags |
+| Housekeeping → `RoomCleanlinessChanged` | Insights: board · Notifications: "room ready" (`readyForArrival`) to holders of `stays.check-in` |
+| Housekeeping → `CleaningTaskAssigned` · Maintenance → `WorkOrderAssigned` | Notifications: the assignee |
+| Maintenance → `WorkOrderCompleted` (`openPeriodId`) · `RoomOutOfServiceProlonged` | Notifications: supervisors (`rooms.set-ooo`) — return to service? / long out of service |
 | GuestServices → `ServiceRequestRouted` | Housekeeping / Maintenance / Dining: create task / work order / order |
 | Housekeeping/Maintenance/Dining → `*Completed` / `OrderDelivered` with `SourceRequestId` | GuestServices: close request, stop SLA clock |
 | GuestServices → `SlaBreached`, `RequestEscalated`, `RecoveryCaseOpened` | Notifications · Automation · Insights |

@@ -95,13 +95,15 @@ Column legend: **Rel** = first release · **Auto** = available as Automation tri
 | `housekeeping.cleaning-task-assigned` | taskId, roomId, assigneeId | Notifications, Insights | v0.1 | — | ● |
 | `housekeeping.cleaning-task-completed` | taskId, roomId, durationMinutes, sourceRequestId? | GuestServices (close request), Insights | v0.1 | ● | ● |
 | `housekeeping.cleaning-task-deferred` | taskId, reason (DND) | GuestServices (welfare signal), Insights | v0.2 | ● | ● |
-| `housekeeping.room-cleanliness-changed` | roomId, state | Insights (board), Notifications (room ready), FrontDesk (UI hint) | v0.1 | ● | ● |
+| `housekeeping.room-cleanliness-changed` | roomId, state, `readyForArrival` (additive, 2.7: just became ready and a guest is expected today) | Insights (board), Notifications (room ready), FrontDesk (UI hint) | v0.1 | ● | ● |
 
 ### Maintenance
 | Event | Key data | Consumers | Rel | Auto | TL |
 |---|---|---|---|---|---|
 | `maintenance.work-order-created` | workOrderId, roomId?, category, priority, sourceRequestId? | Notifications (MTS), Insights | v0.1 | ● | ● |
-| `maintenance.work-order-completed` | workOrderId, roomId?, sourceRequestId? | GuestServices, Insights | v0.1 | ● | ● |
+| `maintenance.work-order-completed` | workOrderId, roomId?, sourceRequestId?, `openPeriodId` (additive, 2.7: the linked period still blocks the room) | GuestServices, Insights, Notifications (return to service?) | v0.1 | ● | ● |
+| `maintenance.work-order-assigned` | workOrderId, roomId?, assigneeId (task 2.4) | Notifications (assignee) | v0.1 | ● | — |
+| `maintenance.room-out-of-service-prolonged` | periodId, roomId, from, days (task 2.7: open-ended OOS ≥ the property's `oosWarningDays`, once per period) | Notifications (MTS, GM) | v0.1 | ● | — |
 | `maintenance.room-operational-status-changed` | periodId, roomId, state (`OutOfOrder`/`OutOfService` at start, `InService` at an early return), from, to (null = open-ended OOS), reason, workOrderId? | Reservations (inventory, conflicts), Housekeeping, Insights | v0.1 | ● | ● |
 
 ### GuestServices
