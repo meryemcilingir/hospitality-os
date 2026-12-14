@@ -17,14 +17,14 @@ Four dimensions, each owned elsewhere (ADR-0005), composed per room:
 | `board_rooms` | `property.room-changed`; `frontdesk.room-occupancy-changed`; `housekeeping.room-cleanliness-changed` | number, floor, type, active; occupancy + stay; cleanliness (null = not reported); the room's board `sequence` |
 | `board_room_types` | `property.room-type-changed` | type code |
 | `board_stays` | `frontdesk.stay-checked-in` / `-extended` / `-room-moved` / `-checked-out` | in-house stay: line, room, VIP, expected departure |
-| `board_arrivals` | `reservations.room-assigned` / `room-unassigned` (new, task 2.5); removed at check-in | the room segment of each line before check-in |
+| `board_arrivals` | `reservations.room-assigned` / `room-unassigned` (new, task 2.5); removed at check-in | the room segment of each line before check-in, with the booker's ETA (`expected_arrival_time`, additive) |
 | `board_periods` | `maintenance.room-operational-status-changed` | OOO/OOS periods `[from, to)`; an early return shortens them |
 | `business_dates` | `frontdesk.business-date-advanced` (first value also from check-in/out events) | Insights' copy of the business date |
 | `properties` | `property.settings-changed` (`timeZoneId`, additive) | the time zone: until a business date is known, "today" is the property's local date (as FrontDesk starts it); the seeds write it too |
 | `board_sequences` | every change | the board's own monotonic sequence per property (realtime.md §4) |
 
 An entry (`GET /api/insights/room-board`) is computed for the business date: `operational` = the period covering it, else
-`InService`; `privacy` = `None` until GuestServices (v0.2); `arrivalToday` = a segment starting today; `departureToday` =
+`InService`; `privacy` = `None` until GuestServices (v0.2); `arrivalToday` = a segment starting today (`expectedArrivalTime` = the earliest ETA of those segments, null without one); `departureToday` =
 occupied and the stay's expected departure is today; flags `Vip` (in-house VIP stay) and `Conflict` (an arrival segment of
 the room overlaps one of its OOO/OOS periods — M2; cleared by reassignment or return to service). No guest names: events
 carry no personal data.

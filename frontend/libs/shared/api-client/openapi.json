@@ -6745,6 +6745,13 @@
           "sequence": {
             "type": "integer",
             "format": "int64"
+          },
+          "expectedArrivalTime": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },

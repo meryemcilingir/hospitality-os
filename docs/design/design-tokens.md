@@ -759,10 +759,10 @@ replaced by `body { font-size: var(--text-base) }`.
     --room-cleanliness-color: var(--color-clean-cleaning-indicator);
   }
   .room-cell[data-cleanliness="clean"] {
-    --room-cleanliness-color: var(--color-clean-clean-indicator);
+    --room-cleanliness-color: var(--color-border);
   }
   .room-cell[data-cleanliness="inspected"] {
-    --room-cleanliness-color: var(--color-clean-inspected-indicator);
+    --room-cleanliness-color: var(--color-border-strong);
   }
   .critical-status {
     background: var(--color-danger-bg);
@@ -817,6 +817,9 @@ document.documentElement.dataset.theme = 'dark';
 - DND is a guest preference, not an error. MUR is cyan, not Cleaning blue.
 - Dirty: broom; Cleaning: circular arrows; Clean: checkmark; Inspected: verification seal.
 - Normal occupancy, in-service and no-privacy-request states remain neutral gray.
+- Quiet normal states (owner, 2026-12-14): a squint at the rack shows only the rooms that need someone. Colored stripe and icon only for Dirty, Cleaning, OOO, OOS, DND and MUR. Clean: neutral stripe (`--color-border`), muted icon and label. Inspected: one light accent only — a slightly stronger neutral stripe (`--color-border-strong`), secondary icon and label (no green: a squint at the rack must not find it). A filled background only for OOO; Dirty is stripe + icon + label.
+- Room cells all have the same height (72 px) and four fixed lines: number (corner: conflict, VIP), occupancy (end: DND/MUR icon), cleanliness, operational (corner: due in, due out). Short labels never truncate: Occ, Vac, Dirty, Clng., Clean, Insp. (TR: Dolu, Boş, Kirli, Tmzl., Temiz, Kont.); the full state is the cell's accessible name and tooltip, and the legend explains every corner icon.
+- A dirty room with an arrival today shows the guest's ETA in Requires attention ("208 — due 15:20, still dirty"); once the ETA has passed it is marked Overdue (`schedule` icon, danger tone) and moves to the top of its group.
 - Never communicate a state by color alone. Reserve solid colored badges for critical states. Background tokens are optional, not mandatory chips.
 - No decorative colored KPI icon containers.
 

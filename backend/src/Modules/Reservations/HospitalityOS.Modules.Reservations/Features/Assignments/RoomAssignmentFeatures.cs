@@ -83,7 +83,7 @@ internal sealed class AssignRoomHandler(
 
         var assignment = assigned.Value;
         await publisher.PublishAsync(
-            new RoomAssigned(reservation.Id.Value, line.Id, assignment.RoomId.Value, assignment.From, assignment.To, assignment.IsTypeChange),
+            new RoomAssigned(reservation.Id.Value, line.Id, assignment.RoomId.Value, assignment.From, assignment.To, assignment.IsTypeChange, reservation.ExpectedArrivalTime),
             cancellationToken);
         return await ReservationViews.DescribeAsync(reservation, setup, assignments, cancellationToken);
     }

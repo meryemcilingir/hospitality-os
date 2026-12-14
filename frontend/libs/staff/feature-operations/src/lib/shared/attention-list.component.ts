@@ -16,7 +16,10 @@ const TONE: Readonly<Record<string, string>> = {
   info: 'text-hos-text-secondary',
 };
 
-/** Short, actionable entries (design-tokens.md §6), most urgent first; selecting one opens the room. */
+/**
+ * Short, actionable entries (design-tokens.md §6), most urgent first; selecting one opens the room. A dirty arrival
+ * shows the guest's ETA ("208 — due 15:20, still dirty") and an Overdue badge once that time has passed.
+ */
 @Component({
   selector: 'hos-attention-list',
   imports: [TranslocoPipe, IconComponent],
@@ -31,10 +34,11 @@ const TONE: Readonly<Record<string, string>> = {
               type="button"
               class="flex w-full cursor-pointer items-start gap-2.5 border-0 bg-transparent px-1 py-2.5 text-left text-hos-sm text-hos-text-primary hover:bg-hos-surface-hover"
               [attr.data-kind]="item.kind"
+              [attr.data-overdue]="item.overdue || null"
               (click)="selectRoom.emit(item.roomId)"
             >
               <hos-icon
-                [name]="icon[item.kind] ?? 'info'"
+                [name]="item.overdue ? 'schedule' : (icon[item.kind] ?? 'info')"
                 size="sm"
                 [variant]="item.severity === 'critical' ? 'critical' : 'status'"
                 class="mt-0.5"
@@ -42,7 +46,17 @@ const TONE: Readonly<Record<string, string>> = {
               />
               <span>
                 <span class="data-text font-semibold">{{ item.number }}</span>
-                — {{ 'commandCenter.attention.' + item.kind | transloco }}
+                —
+                @if (item.eta) {
+                  {{ 'commandCenter.attention.arrivalDirtyEta' | transloco: { eta: item.eta } }}
+                } @else {
+                  {{ 'commandCenter.attention.' + item.kind | transloco }}
+                }
+                @if (item.overdue) {
+                  <span class="status-inline ms-1 rounded-hos-sm bg-hos-danger-bg px-1 text-hos-danger">
+                    {{ 'commandCenter.attention.overdue' | transloco }}
+                  </span>
+                }
               </span>
             </button>
           </li>

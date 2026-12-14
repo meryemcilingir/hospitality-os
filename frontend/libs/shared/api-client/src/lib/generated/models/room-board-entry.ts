@@ -5,6 +5,7 @@ export interface RoomBoardEntry {
   arrivalToday: boolean;
   cleanliness: (string | null);
   departureToday: boolean;
+  expectedArrivalTime?: (string | null);
   flags: Array<string>;
   floor: (number | null);
   number: (string | null);

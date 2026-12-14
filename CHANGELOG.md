@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Room rack (Command Center, Room Board): "colour = meaning" — Clean is neutral, Inspected only a light neutral accent, colour only for Dirty, Cleaning, OOO, OOS, DND and MUR; only OOO fills the cell. Cells have one height with short labels (Occ, Vac, Dirty, Clng., Clean, Insp.) and corner icons for due in/out, VIP and conflict (legend extended); the full state is the tooltip and accessible name.
+- Requires attention: a dirty arrival shows the guest's ETA ("208 — due 15:20, still dirty") and an Overdue mark once it has passed; overdue first, then by ETA.
+
+### Added
+- `reservations.room-assigned` carries `expectedArrivalTime`; the room board entry returns `expectedArrivalTime` for today's arrival (both additive).
+
 ### Added
 - Front desk screens (task 1.13): dashboard, availability calendar, reservations list, new reservation wizard, reservation detail with room assignment and check-in, stay with folio, night audit wizard; check-in, check-out, walk-in, extend, room move, payment, charge and reversal dialogs; EN/TR. Playwright flows F-1, F-4, F-5 and axe checks for every new page.
 - `GET /api/room-type-inventory` nights carry the base plan's price (`baseRate`, additive).

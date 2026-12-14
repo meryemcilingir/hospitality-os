@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { AuthStore } from '@hos/shared/auth';
 import { RealtimeConnection, RealtimeEnvelope } from '@hos/shared/realtime';
 import { room } from './board.fixture';
+import { BusinessDayStore } from './business-day.store';
 import { ROOM_BOARD_CHANGED, RoomBoardStore } from './room-board.store';
 import { TIMELINE_ENTRY_ADDED, TimelineStore } from './timeline.store';
 
@@ -49,6 +50,7 @@ describe('operations stores', () => {
         provideHttpClientTesting(),
         RoomBoardStore,
         TimelineStore,
+        { provide: BusinessDayStore, useValue: { timeZoneId: signal('Europe/Istanbul') } },
         { provide: RealtimeConnection, useValue: realtime },
         {
           provide: AuthStore,

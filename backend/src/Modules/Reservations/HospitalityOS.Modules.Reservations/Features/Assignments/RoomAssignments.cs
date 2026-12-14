@@ -171,7 +171,7 @@ internal sealed class RoomAssignments(
             {
                 assignment.Reschedule(reservation.Arrival, reservation.Departure);
                 await publisher.PublishAsync(
-                    new RoomAssigned(reservation.Id.Value, assignment.LineId, assignment.RoomId.Value, assignment.From, assignment.To, assignment.IsTypeChange),
+                    new RoomAssigned(reservation.Id.Value, assignment.LineId, assignment.RoomId.Value, assignment.From, assignment.To, assignment.IsTypeChange, reservation.ExpectedArrivalTime),
                     cancellationToken);
             }
             else

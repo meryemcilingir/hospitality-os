@@ -72,6 +72,25 @@ public sealed class RoomBoardTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task Arrival_today_carries_the_bookers_expected_arrival_time()
+    {
+        var hotel = await database.StayHotelAsync(Token);
+        var rooms = hotel.Hotel.Type("DBL").RoomIds;
+        var withEta = await hotel.BookAsync(hotel.Today, 1, expectedArrivalTime: "15:20:00", cancellationToken: Token);
+        var withoutEta = await hotel.BookAsync(hotel.Today, 1, cancellationToken: Token);
+
+        await hotel.AssignAsync(withEta, rooms[0], Token);
+        await hotel.AssignAsync(withoutEta, rooms[1], Token);
+        var timed = await RoomWhenAsync(hotel, rooms[0], room => room.GetProperty("arrivalToday").GetBoolean());
+        var untimed = await RoomWhenAsync(hotel, rooms[1], room => room.GetProperty("arrivalToday").GetBoolean());
+        var other = Room(await BoardAsync(hotel), rooms[2]);
+
+        Assert.Equal("15:20:00", timed.GetProperty("expectedArrivalTime").GetString());
+        Assert.Equal(JsonValueKind.Null, untimed.GetProperty("expectedArrivalTime").ValueKind);
+        Assert.Equal(JsonValueKind.Null, other.GetProperty("expectedArrivalTime").ValueKind);
+    }
+
+    [Fact]
     public async Task Departure_today_follows_the_business_date()
     {
         var hotel = await database.StayHotelAsync(Token);

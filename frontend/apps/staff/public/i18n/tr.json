@@ -84,7 +84,14 @@
       "Cleaning": "Temizleniyor",
       "Clean": "Temiz",
       "Inspected": "Kontrol edildi",
-      "unknown": "Bildirilmedi"
+      "unknown": "Bildirilmedi",
+      "short": {
+        "Dirty": "Kirli",
+        "Cleaning": "Tmzl.",
+        "Clean": "Temiz",
+        "Inspected": "Kont.",
+        "unknown": "—"
+      }
     },
     "operational": {
       "InService": "Hizmette",
@@ -110,7 +117,8 @@
     "dueOutToday": "Bugün ayrılıyor",
     "flags": {
       "vip": "VIP",
-      "conflict": "Bir varışla çakışıyor"
+      "conflict": "Bir varışla çakışıyor",
+      "conflictShort": "Çakışma"
     },
     "legend": "Açıklama"
   },
@@ -136,7 +144,9 @@
       "conflict": "arızalı oda bir varışla çakışıyor",
       "arrivalDirty": "bugün varış var, oda hâlâ kirli",
       "dndDirty": "rahatsız etmeyin, kirli",
-      "outOfOrder": "arızalı"
+      "outOfOrder": "arızalı",
+      "arrivalDirtyEta": "varış {{ eta }}, oda hâlâ kirli",
+      "overdue": "Gecikti"
     },
     "housekeeping": {
       "title": "Bugün kat hizmetleri",

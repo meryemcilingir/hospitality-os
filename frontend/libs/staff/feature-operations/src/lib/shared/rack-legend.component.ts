@@ -22,7 +22,7 @@ interface LegendItem {
       [attr.aria-label]="'board.legend' | transloco"
     >
       @for (item of items; track item.full; let index = $index) {
-        @if (index === 2 || index === 6 || index === 8) {
+        @if (index === 2 || index === 6 || index === 8 || index === 10) {
           <li class="h-4 w-px bg-hos-divider" aria-hidden="true"></li>
         }
         <li class="status-inline" [class]="item.tone" [attr.title]="item.full | transloco">
@@ -76,5 +76,10 @@ export class RackLegendComponent {
       full: 'board.operational.OutOfService',
       tone: 'text-hos-ops-oos',
     },
+    // Corner marks of a cell (icons only there): explained here.
+    { icon: 'login', short: 'board.dueIn', full: 'board.dueInToday', tone: 'text-hos-text-secondary' },
+    { icon: 'logout', short: 'board.dueOut', full: 'board.dueOutToday', tone: 'text-hos-text-secondary' },
+    { icon: 'star', short: 'board.flags.vip', full: 'board.flags.vip', tone: 'text-hos-text-secondary' },
+    { icon: 'warning', short: 'board.flags.conflictShort', full: 'board.flags.conflict', tone: 'text-hos-danger' },
   ];
 }

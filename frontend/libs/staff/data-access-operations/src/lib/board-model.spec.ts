@@ -4,6 +4,7 @@ import {
   EMPTY_FILTER,
   floorsOf,
   housekeepingCounts,
+  isOverdue,
   matchesFilter,
   mergeRooms,
 } from './board-model';
@@ -61,6 +62,34 @@ describe('board model', () => {
       '312:outOfOrder',
     ]);
     expect(items[0]?.severity).toBe('critical');
+  });
+
+  it('dirty_arrivals_show_their_eta_overdue_first_then_soonest', () => {
+    const rooms = [
+      room('210', { arrivalToday: true, cleanliness: 'Dirty' }),
+      room('208', { arrivalToday: true, cleanliness: 'Dirty', expectedArrivalTime: '15:20:00' }),
+      room('110', { arrivalToday: true, cleanliness: 'Dirty', expectedArrivalTime: '13:00:00' }),
+      room('102', { arrivalToday: true, cleanliness: 'Dirty', expectedArrivalTime: '18:00:00' }),
+    ];
+
+    const items = attentionItems(rooms, '2026-12-12', { date: '2026-12-12', time: '14:52' });
+
+    expect(items.map((item) => `${item.number}:${item.eta}:${item.overdue}`)).toEqual([
+      '110:13:00:true',
+      '208:15:20:false',
+      '102:18:00:false',
+      '210:null:false',
+    ]);
+    expect(items[0]?.severity).toBe('critical');
+    expect(items[1]?.severity).toBe('warning');
+  });
+
+  it('an_arrival_is_overdue_at_its_eta_or_once_the_calendar_passed_the_business_date', () => {
+    expect(isOverdue('15:20', '2026-12-12', { date: '2026-12-12', time: '15:19' })).toBe(false);
+    expect(isOverdue('15:20', '2026-12-12', { date: '2026-12-12', time: '15:20' })).toBe(true);
+    expect(isOverdue('23:00', '2026-12-12', { date: '2026-12-13', time: '00:30' })).toBe(true);
+    expect(isOverdue(null, '2026-12-12', { date: '2026-12-13', time: '00:30' })).toBe(false);
+    expect(isOverdue('15:20', '2026-12-12', null)).toBe(false);
   });
 
   it('filters_combine_every_dimension', () => {
