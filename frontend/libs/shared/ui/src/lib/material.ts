@@ -7,6 +7,8 @@ export { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/for
 export { MatInput } from '@angular/material/input';
 export { MatActionList, MatListItem, MatListItemLine, MatListItemTitle, MatNavList } from '@angular/material/list';
 export { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+export { MatOption } from '@angular/material/core';
 export { MatProgressBar } from '@angular/material/progress-bar';
+export { MatSelect } from '@angular/material/select';
 export { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 export { MatToolbar } from '@angular/material/toolbar';

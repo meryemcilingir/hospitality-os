@@ -89,7 +89,7 @@ This is the implementation reference for screens 00, 05, 06 and subsequent v0.1 
   --color-clean-cleaning: #245FA8;
   --color-clean-cleaning-indicator: #2F7DD1;
   --color-clean-cleaning-bg: #EAF1FA;
-  --color-clean-clean: #2E7D4F;
+  --color-clean-clean: #2A744A; /* text: ≥ 4.8:1 on every room-cell background (was #2E7D4F, 4.3:1 on occupied) */
   --color-clean-clean-indicator: #2E7D4F;
   --color-clean-clean-bg: #EDF5EE;
   --color-clean-inspected: #1B5E3A;
@@ -138,8 +138,8 @@ This is the implementation reference for screens 00, 05, 06 and subsequent v0.1 
   --color-sla-breach: var(--color-danger);
   --color-sla-breach-bg: var(--color-danger-bg);
 
-  /* Connection */
-  --color-live: #2E7D4F;
+  /* Connection (--color-live: 5.0:1 on --color-success-bg, AA for 12px status text) */
+  --color-live: #2A744A;
   --color-reconnecting: #8F5918;
   --color-offline: #B42328;
 
@@ -675,6 +675,12 @@ npm install @fontsource/cormorant-garamond @fontsource/ibm-plex-sans @fontsource
 
 ## 5. Global styles — `src/styles.css`
 
+**Root font size stays at the browser default (16px); body text is 14px (`--text-base`).** Implementation decision
+(task 0.12b, owner 2026-12-14): `html { font-size: 14px }` would shrink every rem-based size — Angular Material's
+typography, density and component sizes, and Tailwind's rem utilities — and would override the user's browser
+font-size preference (WCAG 1.4.4). Token sizes are in px, so the scale below is unchanged; only the `html` rule is
+replaced by `body { font-size: var(--text-base) }`.
+
 ```css
 @import "tailwindcss";
 @import "./styles/fonts.css";
@@ -684,13 +690,13 @@ npm install @fontsource/cormorant-garamond @fontsource/ibm-plex-sans @fontsource
 @layer base {
   html {
     font-family: var(--font-ui);
-    font-size: 14px;
     background: var(--color-bg);
     color: var(--color-text-primary);
   }
   body {
     margin: 0;
     min-height: 100vh;
+    font-size: var(--text-base);
     line-height: var(--leading-base);
   }
   button, input, textarea, select { font: inherit; }

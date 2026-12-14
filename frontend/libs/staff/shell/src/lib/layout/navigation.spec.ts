@@ -6,21 +6,27 @@ describe('visibleNavigation', () => {
       label: 'operations',
       items: [
         { path: '/', label: 'dashboard', icon: 'space_dashboard', exact: true },
-        { path: '/board', label: 'board', icon: 'meeting_room', permission: 'hk.board.view' },
+        { path: '/board', label: 'board', icon: 'meeting_room', permission: 'hk.board.view', requiresProperty: true },
       ],
     },
     { label: 'settings', items: [{ path: '/staff', label: 'staff', icon: 'badge', permission: 'staff.manage' }] },
   ];
 
   it('items_need_their_permission_and_empty_sections_are_hidden', () => {
-    const visible = visibleNavigation(new Set(['hk.board.view']), sections);
+    const visible = visibleNavigation(new Set(['hk.board.view']), true, sections);
 
     expect(visible.map((section) => section.label)).toEqual(['operations']);
     expect(visible[0]?.items.map((item) => item.label)).toEqual(['dashboard', 'board']);
   });
 
   it('items_without_a_permission_are_always_visible', () => {
-    const visible = visibleNavigation(new Set(), sections);
+    const visible = visibleNavigation(new Set(), true, sections);
+
+    expect(visible.flatMap((section) => section.items.map((item) => item.label))).toEqual(['dashboard']);
+  });
+
+  it('property_pages_are_hidden_at_organisation_level', () => {
+    const visible = visibleNavigation(new Set(['hk.board.view']), false, sections);
 
     expect(visible.flatMap((section) => section.items.map((item) => item.label))).toEqual(['dashboard']);
   });

@@ -2,6 +2,7 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { ConnectionStatus } from '@hos/shared/util';
 import { HubConnection } from '@microsoft/signalr';
 import { HUB_CONNECTION_FACTORY } from './hub-connection-factory';
+import { REALTIME_MESSAGE_METHOD, RealtimeEnvelope } from './realtime-message';
 import { REALTIME_OPTIONS, RESTART_DELAYS_MS } from './realtime-options';
 
 type Handler = (...args: unknown[]) => void;
@@ -103,6 +104,15 @@ export class RealtimeConnection {
 
     set.add(handler as Handler);
     return () => set.delete(handler as Handler);
+  }
+
+  /** Subscribes to the server's messages of one type (see {@link RealtimeEnvelope}); returns the unsubscribe function. */
+  onMessage<TData>(type: string, handler: (envelope: RealtimeEnvelope<TData>) => void): () => void {
+    return this.on<[RealtimeEnvelope<TData>]>(REALTIME_MESSAGE_METHOD, (envelope) => {
+      if (envelope?.type === type) {
+        handler(envelope);
+      }
+    });
   }
 
   /** Runs after every reconnect, e.g. a store's `resync()`; returns the unsubscribe function. */

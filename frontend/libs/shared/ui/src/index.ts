@@ -4,3 +4,4 @@ export * from './lib/icon/icon.component';
 export * from './lib/material';
 export * from './lib/provide-ui';
 export * from './lib/theme-toggle/theme-toggle.component';
+export * from './lib/live-highlight/live-highlight.directive';

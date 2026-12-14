@@ -43,8 +43,7 @@ export class ConnectionStatusComponent {
   protected readonly toneClass = computed(() => {
     switch (this.status()) {
       case 'connected':
-        // Text in --color-success: --color-live on --color-success-bg is 4.49:1 in light mode, below AA for 12px.
-        return 'border-hos-success-border bg-hos-success-bg text-hos-success';
+        return 'border-hos-success-border bg-hos-success-bg text-hos-live';
       case 'connecting':
       case 'reconnecting':
         return 'border-hos-warning-border bg-hos-warning-bg text-hos-reconnecting';

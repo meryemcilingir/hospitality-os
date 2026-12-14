@@ -28,6 +28,8 @@ import {
   MatSidenavContent,
   ThemeToggleComponent,
 } from '@hos/shared/ui';
+import { formatDate, formatTime } from '@hos/shared/util';
+import { BusinessDayStore, RoomBoardStore, TimelineStore } from '@hos/staff/data-access-operations';
 import { map } from 'rxjs';
 import { LANGUAGE_LABELS } from '../language-switcher/language-switcher.component';
 import { visibleNavigation } from './navigation';
@@ -44,6 +46,8 @@ const WIDE = '(min-width: 1024px)';
  */
 @Component({
   selector: 'hos-shell-layout',
+  // One live copy per session, shared by the header and the operations pages (they reload when the property changes).
+  providers: [BusinessDayStore, RoomBoardStore, TimelineStore],
   imports: [
     NgTemplateOutlet,
     RouterOutlet,
@@ -114,6 +118,29 @@ const WIDE = '(min-width: 1024px)';
       }
 
       <span class="flex-1"></span>
+
+      @if (businessDate(); as date) {
+        <div
+          class="hidden items-center gap-3 border-hos-divider pe-1 text-hos-sm md:flex"
+          data-testid="business-day"
+          [attr.title]="'shell.businessDate' | transloco"
+        >
+          <span class="flex items-center gap-1.5 font-medium">
+            <hos-icon name="calendar_today" size="sm" class="text-hos-text-secondary" />
+            <span class="sr-only">{{ 'shell.businessDate' | transloco }}:</span>
+            <span class="data-text" data-testid="business-date">{{ date }}</span>
+          </span>
+          @if (businessDay.timeZoneId(); as zone) {
+            <span class="hidden text-hos-text-secondary xl:inline" data-testid="time-zone">{{ zone }}</span>
+            <time
+              class="data-text rounded-hos-sm border border-hos-border bg-hos-surface px-2 py-0.5 font-medium"
+              data-testid="property-time"
+              [attr.aria-label]="('shell.propertyTime' | transloco) + ' ' + clock()"
+              >{{ clock() }}</time
+            >
+          }
+        </div>
+      }
 
       <hos-connection-status [status]="realtime.status()" [compact]="true" />
       <hos-theme-toggle />
@@ -230,6 +257,17 @@ export class ShellLayoutComponent {
   protected readonly realtime = inject(RealtimeConnection);
   protected readonly languages = inject(LanguageService);
   protected readonly languageLabels = LANGUAGE_LABELS;
+  protected readonly businessDay = inject(BusinessDayStore);
+
+  /** Now, refreshed every second (the clock shows minutes; the signal only changes the text when the minute does). */
+  private readonly now = signal(Date.now());
+  protected readonly businessDate = computed(() => {
+    const date = this.businessDay.date();
+    return date ? formatDate(date, this.languages.current()) : null;
+  });
+  protected readonly clock = computed(() =>
+    formatTime(this.now(), this.languages.current(), this.businessDay.timeZoneId()),
+  );
   private readonly router = inject(Router);
 
   protected readonly wide = toSignal(
@@ -239,7 +277,9 @@ export class ShellLayoutComponent {
     { initialValue: true },
   );
   protected readonly navOpen = signal(false);
-  protected readonly navigation = computed(() => visibleNavigation(this.auth.permissionSet()));
+  protected readonly navigation = computed(() =>
+    visibleNavigation(this.auth.permissionSet(), this.auth.currentProperty() !== null),
+  );
 
   protected readonly contextName = computed(() => this.auth.currentProperty()?.name ?? this.auth.currentTenant()?.name);
 
@@ -275,7 +315,11 @@ export class ShellLayoutComponent {
       });
     });
 
-    inject(DestroyRef).onDestroy(() => void this.realtime.stop());
+    const ticker = setInterval(() => this.now.set(Date.now()), 1_000);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(ticker);
+      void this.realtime.stop();
+    });
   }
 
   protected async logout(): Promise<void> {

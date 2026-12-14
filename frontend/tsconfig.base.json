@@ -28,6 +28,8 @@
       "@hos/shared/ui": ["./libs/shared/ui/src/index.ts"],
       "@hos/shared/util": ["./libs/shared/util/src/index.ts"],
       "@hos/shared/design-tokens": ["./libs/shared/design-tokens/src/index.ts"],
+      "@hos/staff/data-access-operations": ["./libs/staff/data-access-operations/src/index.ts"],
+      "@hos/staff/feature-operations": ["./libs/staff/feature-operations/src/index.ts"],
       "@hos/staff/shell": ["./libs/staff/shell/src/index.ts"]
     }
   },

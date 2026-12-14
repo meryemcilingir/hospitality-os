@@ -1,0 +1,19 @@
+{
+  "name": "staff-data-access-operations",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/staff/data-access-operations/src",
+  "prefix": "hos",
+  "projectType": "library",
+  "tags": ["scope:staff", "type:data-access"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "libs/staff/data-access-operations/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

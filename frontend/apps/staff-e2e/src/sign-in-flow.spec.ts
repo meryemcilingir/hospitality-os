@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Task 0.12a / Phase 0 exit: login → property selection → empty dashboard → logout against the real stack
- * (API, PostgreSQL with RLS, SignalR through the same-origin proxy). Users come from scripts/seed/dev-seed.sql.
+ * Sign-in flows against the real stack (API, PostgreSQL with RLS, SignalR through the same-origin proxy). Users come
+ * from scripts/seed/dev-seed.sql: the receptionist works only at Aurora Boutique Hotel (the template hotel with 42
+ * rooms) and lands there directly; the owner works at organisation level and picks a property.
  */
 const receptionist = { email: 'reception@aurora.test', password: 'Aurora-Demo-2026!' };
+const owner = { email: 'owner@aurora.test', password: 'Aurora-Demo-2026!' };
 
-test('receptionist signs in, picks a property, sees the empty dashboard and signs out', async ({ page }) => {
+test('receptionist signs in straight into the Command Center of the hotel and signs out', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);
 
@@ -14,25 +16,23 @@ test('receptionist signs in, picks a property, sees the empty dashboard and sign
   await page.getByLabel('Password').fill(receptionist.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  // Two property-level assignments → the picker lists both properties of the tenant, with names.
-  await expect(page).toHaveURL(/\/select-property$/);
-  await expect(page.getByRole('heading', { name: 'Aurora Hotels' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Aurora Boutique Hotel' })).toBeVisible();
-  await page.getByRole('button', { name: 'Aurora Bodrum' }).click();
-
+  // One property assignment: no picker, the session already has the hotel.
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  await expect(page.getByText('Nothing here yet')).toBeVisible();
-  await expect(page.getByTestId('current-context')).toHaveText('Aurora Bodrum');
+  await expect(page.getByRole('heading', { name: 'Command Center', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('current-context')).toHaveText('Aurora Boutique Hotel');
   await expect(page.getByTestId('current-user')).toHaveText('Ada Reception');
-  // Permissions came from GET /api/me/permissions for the selected property.
-  await expect(page.getByTestId('permission-count')).not.toHaveText(/^0 /);
+  // The header shows the business date and the time in the hotel's time zone (FrontDesk, Europe/Istanbul).
+  await expect(page.getByTestId('business-date')).toHaveText(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+  await expect(page.getByTestId('time-zone')).toHaveText('Europe/Istanbul');
+  await expect(page.getByTestId('property-time')).toHaveText(/^\d{2}:\d{2}$/);
   // The SignalR connection through the proxy is up.
-  await expect(page.getByRole('status')).toHaveText('Live');
+  await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible();
+  // The whole hotel is on the rack.
+  await expect(page.locator('hos-room-cell')).toHaveCount(42);
 
   // A reload keeps the session: the access token was only in memory, the refresh cookie restores it.
   await page.reload();
-  await expect(page.getByTestId('current-context')).toHaveText('Aurora Bodrum');
+  await expect(page.getByTestId('current-context')).toHaveText('Aurora Boutique Hotel');
 
   // Sign-out lives in the account menu of the header.
   await page.getByRole('button', { name: 'Account menu' }).click();
@@ -42,6 +42,29 @@ test('receptionist signs in, picks a property, sees the empty dashboard and sign
   // The refresh cookie is gone: a protected URL leads back to the login page.
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);
+});
+
+test('owner starts at organisation level and picks the hotel in the property picker', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(owner.email);
+  await page.getByLabel('Password').fill(owner.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  // Organisation-level role: the session starts at the tenant; live operations need a hotel.
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('current-context')).toHaveText('Aurora Hotels');
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Room Board' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Choose a hotel' }).click();
+
+  // The picker lists the organisation and both properties, with names.
+  await expect(page).toHaveURL(/\/select-property$/);
+  await expect(page.getByRole('heading', { name: 'Aurora Hotels' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aurora Bodrum' })).toBeVisible();
+  await page.getByRole('button', { name: 'Aurora Boutique Hotel' }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('current-context')).toHaveText('Aurora Boutique Hotel');
+  await expect(page.locator('hos-room-cell')).toHaveCount(42);
 });
 
 test('wrong password shows the error and stays on the login page', async ({ page }) => {

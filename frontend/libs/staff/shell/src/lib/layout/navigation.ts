@@ -11,6 +11,8 @@ export interface NavItem {
   readonly permission?: string;
   /** Match the path exactly (for the root page). */
   readonly exact?: boolean;
+  /** The page shows one property's data: hidden at organisation level (no property selected). */
+  readonly requiresProperty?: boolean;
 }
 
 export interface NavSection {
@@ -21,16 +23,38 @@ export interface NavSection {
 export const NAVIGATION: readonly NavSection[] = [
   {
     label: 'nav.sections.operations',
-    items: [{ path: '/', label: 'nav.dashboard', icon: 'space_dashboard', exact: true }],
+    items: [
+      { path: '/', label: 'nav.commandCenter', icon: 'space_dashboard', exact: true },
+      {
+        path: '/room-board',
+        label: 'nav.roomBoard',
+        icon: 'meeting_room',
+        permission: 'hk.board.view',
+        requiresProperty: true,
+      },
+      {
+        path: '/ops-timeline',
+        label: 'nav.opsTimeline',
+        icon: 'timeline',
+        permission: 'timeline.view',
+        requiresProperty: true,
+      },
+    ],
   },
 ];
 
-/** The sections and items a user with `permissions` may see; empty sections are dropped. */
-export function visibleNavigation(permissions: ReadonlySet<string>, sections = NAVIGATION): NavSection[] {
+/** The sections and items a user with `permissions` may see in the context; empty sections are dropped. */
+export function visibleNavigation(
+  permissions: ReadonlySet<string>,
+  hasProperty: boolean,
+  sections = NAVIGATION,
+): NavSection[] {
   return sections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => !item.permission || permissions.has(item.permission)),
+      items: section.items.filter(
+        (item) => (!item.permission || permissions.has(item.permission)) && (!item.requiresProperty || hasProperty),
+      ),
     }))
     .filter((section) => section.items.length > 0);
 }

@@ -41,10 +41,11 @@ internal sealed class GetStayHandler(FrontDeskDbContext db, ITenantContext tenan
 
 // ---------- GetBusinessDay ----------
 
-/// <summary>The property's business date and whether night audit is running.</summary>
+/// <summary>The property's business date, whether night audit is running and the property's time zone.</summary>
 internal sealed record GetBusinessDay : IQuery<Result<BusinessDayResponse>>;
 
-internal sealed record BusinessDayResponse(DateOnly Date, string Status);
+/// <summary><c>TimeZoneId</c> (IANA, additive since task 2.5/2.6): the staff header shows the property's local time.</summary>
+internal sealed record BusinessDayResponse(DateOnly Date, string Status, string TimeZoneId);
 
 internal sealed class GetBusinessDayHandler(ITenantContext tenant, BusinessDates businessDates) : IQueryHandler<GetBusinessDay, Result<BusinessDayResponse>>
 {
@@ -58,7 +59,7 @@ internal sealed class GetBusinessDayHandler(ITenantContext tenant, BusinessDates
         // A read-only query: the first-time insert of the business day happens in commands; here a missing day reads as
         // "not configured" only when the property has no settings.
         var day = await businessDates.PeekAsync(propertyId, cancellationToken);
-        return day is null ? FrontDeskErrors.PropertyNotConfigured : new BusinessDayResponse(day.Value.Date, day.Value.Status);
+        return day is null ? FrontDeskErrors.PropertyNotConfigured : new BusinessDayResponse(day.Value.Date, day.Value.Status, day.Value.TimeZoneId);
     }
 }
 
