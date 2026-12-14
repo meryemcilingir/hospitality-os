@@ -1,58 +1,261 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, untracked } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
-import { TranslocoPipe } from '@hos/shared/i18n';
+import { LanguageService, TranslocoPipe } from '@hos/shared/i18n';
 import { RealtimeConnection } from '@hos/shared/realtime';
-import { ConnectionStatusComponent, MatButton, MatToolbar } from '@hos/shared/ui';
-import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
+import {
+  ConnectionStatusComponent,
+  IconComponent,
+  MatDivider,
+  MatIconButton,
+  MatMenu,
+  MatMenuItem,
+  MatMenuTrigger,
+  MatSidenav,
+  MatSidenavContainer,
+  MatSidenavContent,
+  ThemeToggleComponent,
+} from '@hos/shared/ui';
+import { map } from 'rxjs';
+import { LANGUAGE_LABELS } from '../language-switcher/language-switcher.component';
+import { visibleNavigation } from './navigation';
+
+/** From this width the sidebar is always visible; below it opens as an overlay from the menu button. */
+const WIDE = '(min-width: 1024px)';
 
 /**
- * Staff shell (frontend-architecture.md §2): top bar with property, live connection state, language and sign-out;
- * role shells render in the outlet. Owns the realtime connection for the signed-in session: started here, restarted
- * when the token's tenant/property changes (the server derives groups per connection), stopped on sign-out.
+ * Staff shell (frontend-architecture.md §2; design: docs/design/05-command-center-light.png). Header with brand,
+ * current property (switch link), live connection state, theme toggle and the account menu (language, sign-out);
+ * sidebar navigation by permission; role pages render in the outlet. Owns the realtime connection for the signed-in
+ * session: started here, restarted when the token's tenant/property changes (the server derives groups per
+ * connection), stopped on sign-out.
  */
 @Component({
   selector: 'hos-shell-layout',
   imports: [
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
+    RouterLinkActive,
     TranslocoPipe,
-    MatToolbar,
-    MatButton,
+    MatSidenavContainer,
+    MatSidenav,
+    MatSidenavContent,
+    MatIconButton,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatDivider,
+    IconComponent,
     ConnectionStatusComponent,
-    LanguageSwitcherComponent,
+    ThemeToggleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-dvh flex-col' },
+  host: { class: 'flex h-dvh flex-col bg-hos-bg text-hos-text-primary' },
   template: `
-    <mat-toolbar class="!h-auto min-h-16 flex-wrap gap-x-4 gap-y-1 border-b border-zinc-200 !py-2">
-      <span class="text-lg font-semibold">HospitalityOS</span>
-      <span class="flex items-center gap-2 text-sm">
-        <span data-testid="current-context">{{ auth.currentProperty()?.name ?? auth.currentTenant()?.name }}</span>
-        @if (canSwitch()) {
-          <a mat-button routerLink="/select-property">{{ 'shell.switchProperty' | transloco }}</a>
-        }
-      </span>
+    <ng-template #context>
+      @if (canSwitch()) {
+        <a
+          routerLink="/select-property"
+          class="flex h-hos-control-md min-w-0 items-center gap-2 rounded-hos-md border border-hos-border bg-hos-surface px-3 text-hos-sm font-medium text-hos-text-primary no-underline hover:border-hos-border-strong hover:bg-hos-surface-hover"
+          [attr.title]="'shell.switchProperty' | transloco"
+          (click)="navOpen.set(false)"
+        >
+          <hos-icon name="apartment" size="sm" class="text-hos-text-secondary" />
+          <span class="truncate" data-testid="current-context">{{ contextName() }}</span>
+          <span class="sr-only">— {{ 'shell.switchProperty' | transloco }}</span>
+          <hos-icon name="expand_more" size="sm" class="ml-auto text-hos-text-secondary" />
+        </a>
+      } @else {
+        <span class="flex min-w-0 items-center gap-2 px-1 text-hos-sm font-medium">
+          <hos-icon name="apartment" size="sm" class="text-hos-text-secondary" />
+          <span class="truncate" data-testid="current-context">{{ contextName() }}</span>
+        </span>
+      }
+    </ng-template>
+
+    <header
+      class="z-(--z-header) flex h-hos-header shrink-0 items-center gap-2 border-b border-hos-border bg-hos-header pr-3 pl-2 lg:gap-3 lg:pl-0"
+    >
+      @if (!wide()) {
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="'shell.openNavigation' | transloco"
+          [attr.aria-expanded]="navOpen()"
+          aria-controls="hos-sidebar"
+          (click)="navOpen.set(true)"
+        >
+          <hos-icon name="menu" />
+        </button>
+      }
+      <a
+        routerLink="/"
+        class="brand-wordmark shrink-0 text-[24px] leading-8 no-underline sm:text-[28px] lg:w-hos-sidebar lg:px-5"
+        >HospitalityOS</a
+      >
+
+      @if (wide()) {
+        <div class="flex min-w-0 items-center border-l border-hos-divider pl-3">
+          <ng-container [ngTemplateOutlet]="context" />
+        </div>
+      }
+
       <span class="flex-1"></span>
-      <hos-connection-status [status]="realtime.status()" />
-      <hos-language-switcher />
-      <span class="text-sm" data-testid="current-user">{{ auth.user()?.displayName }}</span>
-      <button mat-stroked-button type="button" (click)="logout()">{{ 'shell.logout' | transloco }}</button>
-    </mat-toolbar>
-    <main class="mx-auto w-full max-w-6xl flex-1 p-4 md:p-6">
-      <router-outlet />
-    </main>
+
+      <hos-connection-status [status]="realtime.status()" [compact]="true" />
+      <hos-theme-toggle />
+
+      <button
+        type="button"
+        class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-hos-pill border border-hos-border-strong bg-hos-surface text-hos-xs font-semibold text-hos-text-primary hover:bg-hos-surface-hover"
+        [attr.aria-label]="initials() + ' – ' + ('shell.accountMenu' | transloco)"
+        [matMenuTriggerFor]="account"
+      >
+        <!-- The initials are part of the accessible name (WCAG 2.5.3 Label in Name). -->
+        <span aria-hidden="true">{{ initials() }}</span>
+      </button>
+
+      <mat-menu #account="matMenu" xPosition="before">
+        <div class="px-4 pt-2 pb-3">
+          <div class="text-hos-sm font-semibold">{{ auth.user()?.displayName }}</div>
+          <div class="text-hos-xs text-hos-text-muted">{{ auth.user()?.email }}</div>
+        </div>
+        <mat-divider />
+        <div class="px-4 pt-3 pb-1 text-hos-xs font-medium tracking-wider text-hos-text-muted uppercase">
+          {{ 'shell.language' | transloco }}
+        </div>
+        @for (language of languages.available; track language) {
+          <button
+            mat-menu-item
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="language === languages.current()"
+            [attr.lang]="language"
+            (click)="languages.use(language)"
+          >
+            <span class="flex items-center gap-3">
+              <hos-icon [name]="language === languages.current() ? 'check' : 'language'" size="sm" />
+              {{ languageLabels[language] ?? language }}
+            </span>
+          </button>
+        }
+        <mat-divider />
+        <button mat-menu-item type="button" (click)="logout()">
+          <span class="flex items-center gap-3"
+            ><hos-icon name="logout" size="sm" />{{ 'shell.logout' | transloco }}</span
+          >
+        </button>
+      </mat-menu>
+    </header>
+
+    <mat-sidenav-container class="min-h-0 flex-1" [hasBackdrop]="!wide()">
+      <mat-sidenav
+        id="hos-sidebar"
+        class="w-hos-sidebar"
+        [mode]="wide() ? 'side' : 'over'"
+        [opened]="wide() || navOpen()"
+        [disableClose]="wide()"
+        (closedStart)="navOpen.set(false)"
+      >
+        <div class="flex h-full flex-col">
+          @if (!wide()) {
+            <div class="border-b border-hos-divider p-3">
+              <ng-container [ngTemplateOutlet]="context" />
+            </div>
+          }
+          <nav class="flex-1 px-3 py-4" [attr.aria-label]="'shell.navigation' | transloco">
+            @for (section of navigation(); track section.label) {
+              <h2 class="mx-3 mt-0 mb-2 text-hos-xs font-medium tracking-wider text-hos-text-muted uppercase">
+                {{ section.label | transloco }}
+              </h2>
+              <ul class="m-0 mb-6 flex list-none flex-col gap-0.5 p-0">
+                @for (item of section.items; track item.path) {
+                  <li>
+                    <a
+                      class="flex h-hos-control-md items-center gap-3 rounded-hos-md px-3 text-hos-base font-medium text-hos-text-secondary no-underline hover:bg-hos-surface-hover hover:text-hos-text-primary"
+                      [routerLink]="item.path"
+                      routerLinkActive="!bg-hos-surface-selected !text-hos-text-primary"
+                      ariaCurrentWhenActive="page"
+                      [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                      (click)="navOpen.set(false)"
+                    >
+                      <hos-icon [name]="item.icon" />
+                      {{ item.label | transloco }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </nav>
+
+          <div class="m-3 flex items-center gap-3 rounded-hos-md border border-hos-border bg-hos-surface p-3">
+            <span
+              class="flex size-9 shrink-0 items-center justify-center rounded-hos-pill bg-hos-surface-selected text-hos-xs font-semibold"
+              aria-hidden="true"
+              >{{ initials() }}</span
+            >
+            <span class="min-w-0">
+              <span class="block truncate text-hos-sm font-semibold" data-testid="current-user">{{
+                auth.user()?.displayName
+              }}</span>
+              <span class="block truncate text-hos-xs text-hos-text-muted">{{ auth.currentTenant()?.name }}</span>
+            </span>
+          </div>
+        </div>
+      </mat-sidenav>
+
+      <mat-sidenav-content>
+        <main class="mx-auto w-full max-w-7xl p-4 md:p-6">
+          <router-outlet />
+        </main>
+      </mat-sidenav-content>
+    </mat-sidenav-container>
   `,
 })
 export class ShellLayoutComponent {
   protected readonly auth = inject(AuthStore);
   protected readonly realtime = inject(RealtimeConnection);
+  protected readonly languages = inject(LanguageService);
+  protected readonly languageLabels = LANGUAGE_LABELS;
   private readonly router = inject(Router);
 
-  protected canSwitch(): boolean {
+  protected readonly wide = toSignal(
+    inject(BreakpointObserver)
+      .observe(WIDE)
+      .pipe(map((state) => state.matches)),
+    { initialValue: true },
+  );
+  protected readonly navOpen = signal(false);
+  protected readonly navigation = computed(() => visibleNavigation(this.auth.permissionSet()));
+
+  protected readonly contextName = computed(() => this.auth.currentProperty()?.name ?? this.auth.currentTenant()?.name);
+
+  protected readonly initials = computed(() =>
+    (this.auth.user()?.displayName ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join(''),
+  );
+
+  protected readonly canSwitch = computed(() => {
     const tenants = this.auth.tenants();
     return tenants.length > 1 || (tenants[0]?.properties.length ?? 0) > 1;
-  }
+  });
 
   constructor() {
     let connectedFor: string | null = null;

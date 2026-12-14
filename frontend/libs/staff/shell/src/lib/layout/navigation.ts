@@ -1,0 +1,36 @@
+/**
+ * Sidebar navigation of the staff shell (design: docs/design/05-command-center-light.png). Only pages that exist are
+ * listed (owner, 2026-12-14): each new page adds one line here, with the permission that guards its route, so the
+ * menu never shows a page the user cannot open. Labels are translation keys; icons follow design-tokens.md §3.
+ */
+export interface NavItem {
+  readonly path: string;
+  readonly label: string;
+  readonly icon: string;
+  /** Permission required to see the item (the route guard and the API enforce it again). */
+  readonly permission?: string;
+  /** Match the path exactly (for the root page). */
+  readonly exact?: boolean;
+}
+
+export interface NavSection {
+  readonly label: string;
+  readonly items: readonly NavItem[];
+}
+
+export const NAVIGATION: readonly NavSection[] = [
+  {
+    label: 'nav.sections.operations',
+    items: [{ path: '/', label: 'nav.dashboard', icon: 'space_dashboard', exact: true }],
+  },
+];
+
+/** The sections and items a user with `permissions` may see; empty sections are dropped. */
+export function visibleNavigation(permissions: ReadonlySet<string>, sections = NAVIGATION): NavSection[] {
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.permission || permissions.has(item.permission)),
+    }))
+    .filter((section) => section.items.length > 0);
+}

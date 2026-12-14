@@ -1,0 +1,167 @@
+/*
+ * Tailwind v4 theme (task 0.12b), from docs/design/design-tokens.md §2. `inline` keeps utilities pointing at the
+ * runtime variables, so light/dark and the tenant accent switch without a rebuild. The default Tailwind palette,
+ * type scale, radii and shadows are removed on purpose: only design-token utilities (`bg-hos-surface`,
+ * `text-hos-sm`, `rounded-hos-md`, …) exist, so components cannot hard-code a colour.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-data);
+  --font-hos-brand: var(--font-brand);
+  --text-hos-xs: var(--text-xs);
+  --text-hos-xs--line-height: var(--leading-xs);
+  --text-hos-sm: var(--text-sm);
+  --text-hos-sm--line-height: var(--leading-sm);
+  --text-hos-base: var(--text-base);
+  --text-hos-base--line-height: var(--leading-base);
+  --text-hos-md: var(--text-md);
+  --text-hos-md--line-height: var(--leading-md);
+  --text-hos-lg: var(--text-lg);
+  --text-hos-lg--line-height: var(--leading-lg);
+  --text-hos-xl: var(--text-xl);
+  --text-hos-xl--line-height: var(--leading-xl);
+  --text-hos-2xl: var(--text-2xl);
+  --text-hos-2xl--line-height: var(--leading-2xl);
+
+  /* Neutral surfaces */
+  --color-hos-bg: var(--color-bg);
+  --color-hos-surface: var(--color-surface);
+  --color-hos-surface-subtle: var(--color-surface-subtle);
+  --color-hos-surface-raised: var(--color-surface-raised);
+  --color-hos-surface-hover: var(--color-surface-hover);
+  --color-hos-surface-selected: var(--color-surface-selected);
+  --color-hos-surface-disabled: var(--color-surface-disabled);
+  --color-hos-sidebar: var(--color-sidebar);
+  --color-hos-header: var(--color-header);
+  --color-hos-overlay: var(--color-overlay);
+
+  /* Text and borders */
+  --color-hos-text-primary: var(--color-text-primary);
+  --color-hos-text-secondary: var(--color-text-secondary);
+  --color-hos-text-muted: var(--color-text-muted);
+  --color-hos-text-disabled: var(--color-text-disabled);
+  --color-hos-text-inverse: var(--color-text-inverse);
+  --color-hos-border: var(--color-border);
+  --color-hos-border-strong: var(--color-border-strong);
+  --color-hos-border-control: var(--color-border-control);
+  --color-hos-divider: var(--color-divider);
+
+  /* Brand and tenant accent */
+  --color-hos-brand: var(--color-brand);
+  --color-hos-tenant-accent: var(--color-tenant-accent);
+  --color-hos-tenant-accent-hover: var(--color-tenant-accent-hover);
+  --color-hos-tenant-accent-active: var(--color-tenant-accent-active);
+  --color-hos-tenant-on-accent: var(--color-tenant-on-accent);
+  --color-hos-accent: var(--color-accent);
+  --color-hos-accent-hover: var(--color-accent-hover);
+  --color-hos-accent-active: var(--color-accent-active);
+  --color-hos-on-accent: var(--color-on-accent);
+  --color-hos-focus: var(--color-focus);
+
+  /* Occupancy - neutral */
+  --color-hos-occupancy-vacant: var(--color-occupancy-vacant);
+  --color-hos-occupancy-vacant-bg: var(--color-occupancy-vacant-bg);
+  --color-hos-occupancy-occupied: var(--color-occupancy-occupied);
+  --color-hos-occupancy-occupied-bg: var(--color-occupancy-occupied-bg);
+  --color-hos-occupancy-due-in: var(--color-occupancy-due-in);
+  --color-hos-occupancy-due-in-bg: var(--color-occupancy-due-in-bg);
+  --color-hos-occupancy-due-out: var(--color-occupancy-due-out);
+  --color-hos-occupancy-due-out-bg: var(--color-occupancy-due-out-bg);
+
+  /* Cleanliness */
+  --color-hos-clean-dirty: var(--color-clean-dirty);
+  --color-hos-clean-dirty-indicator: var(--color-clean-dirty-indicator);
+  --color-hos-clean-dirty-bg: var(--color-clean-dirty-bg);
+  --color-hos-clean-cleaning: var(--color-clean-cleaning);
+  --color-hos-clean-cleaning-indicator: var(--color-clean-cleaning-indicator);
+  --color-hos-clean-cleaning-bg: var(--color-clean-cleaning-bg);
+  --color-hos-clean-clean: var(--color-clean-clean);
+  --color-hos-clean-clean-indicator: var(--color-clean-clean-indicator);
+  --color-hos-clean-clean-bg: var(--color-clean-clean-bg);
+  --color-hos-clean-inspected: var(--color-clean-inspected);
+  --color-hos-clean-inspected-indicator: var(--color-clean-inspected-indicator);
+  --color-hos-clean-inspected-bg: var(--color-clean-inspected-bg);
+
+  /* Operational serviceability */
+  --color-hos-ops-in-service: var(--color-ops-in-service);
+  --color-hos-ops-in-service-bg: var(--color-ops-in-service-bg);
+  --color-hos-ops-ooo: var(--color-ops-ooo);
+  --color-hos-ops-ooo-indicator: var(--color-ops-ooo-indicator);
+  --color-hos-ops-ooo-bg: var(--color-ops-ooo-bg);
+  --color-hos-ops-ooo-border: var(--color-ops-ooo-border);
+  --color-hos-ops-oos: var(--color-ops-oos);
+  --color-hos-ops-oos-indicator: var(--color-ops-oos-indicator);
+  --color-hos-ops-oos-bg: var(--color-ops-oos-bg);
+  --color-hos-ops-oos-border: var(--color-ops-oos-border);
+
+  /* Privacy */
+  --color-hos-privacy-none: var(--color-privacy-none);
+  --color-hos-privacy-none-bg: var(--color-privacy-none-bg);
+  --color-hos-privacy-dnd: var(--color-privacy-dnd);
+  --color-hos-privacy-dnd-indicator: var(--color-privacy-dnd-indicator);
+  --color-hos-privacy-dnd-bg: var(--color-privacy-dnd-bg);
+  --color-hos-privacy-mur: var(--color-privacy-mur);
+  --color-hos-privacy-mur-indicator: var(--color-privacy-mur-indicator);
+  --color-hos-privacy-mur-bg: var(--color-privacy-mur-bg);
+
+  /* Feedback */
+  --color-hos-danger: var(--color-danger);
+  --color-hos-danger-hover: var(--color-danger-hover);
+  --color-hos-danger-bg: var(--color-danger-bg);
+  --color-hos-danger-border: var(--color-danger-border);
+  --color-hos-on-danger: var(--color-on-danger);
+  --color-hos-warning: var(--color-warning);
+  --color-hos-warning-bg: var(--color-warning-bg);
+  --color-hos-warning-border: var(--color-warning-border);
+  --color-hos-success: var(--color-success);
+  --color-hos-success-bg: var(--color-success-bg);
+  --color-hos-success-border: var(--color-success-border);
+  --color-hos-info: var(--color-info);
+  --color-hos-info-bg: var(--color-info-bg);
+  --color-hos-info-border: var(--color-info-border);
+  --color-hos-overdue: var(--color-overdue);
+  --color-hos-overdue-bg: var(--color-overdue-bg);
+  --color-hos-sla-breach: var(--color-sla-breach);
+  --color-hos-sla-breach-bg: var(--color-sla-breach-bg);
+
+  /* Connection */
+  --color-hos-live: var(--color-live);
+  --color-hos-reconnecting: var(--color-reconnecting);
+  --color-hos-offline: var(--color-offline);
+
+  /* Skeleton */
+  --color-hos-skeleton: var(--color-skeleton);
+  --color-hos-skeleton-highlight: var(--color-skeleton-highlight);
+
+  --spacing: 4px;
+  --spacing-hos-sidebar: var(--sidebar-width);
+  --spacing-hos-sidebar-collapsed: var(--sidebar-collapsed-width);
+  --spacing-hos-header: var(--header-height);
+  --spacing-hos-mobile-nav: var(--mobile-nav-height);
+  --spacing-hos-control-sm: var(--control-height-sm);
+  --spacing-hos-control-md: var(--control-height-md);
+  --spacing-hos-control-lg: var(--control-height-lg);
+  --spacing-hos-touch: var(--touch-target-min);
+  --spacing-hos-table-row: var(--table-row-height);
+  --spacing-hos-room-width: var(--room-card-min-width);
+  --spacing-hos-room-height: var(--room-card-min-height);
+  --spacing-hos-room-gap: var(--room-card-gap);
+  --spacing-hos-room-stripe: var(--room-state-stripe);
+  --radius-hos-sm: var(--radius-sm);
+  --radius-hos-md: var(--radius-md);
+  --radius-hos-lg: var(--radius-lg);
+  --radius-hos-pill: var(--radius-pill);
+  --shadow-hos-sm: var(--shadow-sm);
+  --shadow-hos-popover: var(--shadow-popover);
+  --shadow-hos-dialog: var(--shadow-dialog);
+  --ease-hos-standard: var(--ease-standard);
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

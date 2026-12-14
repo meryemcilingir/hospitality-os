@@ -1,52 +1,128 @@
-// Angular Material theme (ADR-0015). Neutral on purpose until the design tokens of task 0.12b: system font stack,
-// greyscale primary, light only. Material reads everything from `--mat-sys-*` CSS variables, which the design tokens
-// will set (light/dark, tenant accent) without rebuilding components.
+// Angular Material theme (ADR-0015, task 0.12b). Material is themed only through its token system: `mat.theme` emits
+// the `--mat-sys-*` system variables, `mat.theme-overrides` points them at our design tokens
+// (libs/shared/design-tokens/src/styles/design-tokens.css) and the per-component `*-overrides` mixins adjust
+// component tokens. No selectors on Material's internal classes, no ::ng-deep.
+//
+// Because every override is a `var(--color-…)`, switching `data-theme` (light/dark) or the tenant accent restyles all
+// Material components at runtime without a rebuild. `theme-type: color-scheme` makes the generated values Material
+// still owns follow the `color-scheme` that the token blocks set.
 @use '@angular/material' as mat;
 
 html {
-  color-scheme: light;
-
   @include mat.theme(
     (
       color: (
         primary: mat.$azure-palette,
         tertiary: mat.$azure-palette,
+        theme-type: color-scheme,
       ),
       typography: (
-        plain-family: (
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          Roboto,
-          sans-serif,
-        ),
-        brand-family: (
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          Roboto,
-          sans-serif,
-        ),
+        plain-family: var(--font-ui),
+        brand-family: var(--font-ui),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
       ),
       density: 0,
     )
   );
 
-  // Greyscale placeholder for the primary role; 0.12b replaces it with the design tokens.
   @include mat.theme-overrides(
     (
-      primary: #27272a,
-      on-primary: #ffffff,
-      primary-container: #e4e4e7,
-      on-primary-container: #18181b,
-      surface-tint: #27272a,
+      // Accent (tenant-customisable, neutral by default).
+      primary: var(--color-accent),
+      on-primary: var(--color-on-accent),
+      primary-container: var(--color-surface-selected),
+      on-primary-container: var(--color-text-primary),
+      inverse-primary: var(--color-accent),
+      surface-tint: transparent,
+      // Secondary/tertiary are neutral: colour is reserved for operational meaning.
+      secondary: var(--color-text-secondary),
+      on-secondary: var(--color-text-inverse),
+      secondary-container: var(--color-surface-selected),
+      on-secondary-container: var(--color-text-primary),
+      tertiary: var(--color-text-secondary),
+      on-tertiary: var(--color-text-inverse),
+      tertiary-container: var(--color-surface-selected),
+      on-tertiary-container: var(--color-text-primary),
+      // Surfaces and text.
+      background: var(--color-bg),
+      on-background: var(--color-text-primary),
+      surface: var(--color-surface),
+      on-surface: var(--color-text-primary),
+      surface-variant: var(--color-surface-subtle),
+      on-surface-variant: var(--color-text-secondary),
+      surface-dim: var(--color-bg),
+      surface-bright: var(--color-surface),
+      surface-container-lowest: var(--color-surface),
+      surface-container-low: var(--color-surface),
+      surface-container: var(--color-surface-raised),
+      surface-container-high: var(--color-surface-raised),
+      surface-container-highest: var(--color-surface-hover),
+      inverse-surface: var(--color-text-primary),
+      inverse-on-surface: var(--color-surface),
+      outline: var(--color-border-control),
+      outline-variant: var(--color-border),
+      scrim: var(--color-overlay),
+      // Errors.
+      error: var(--color-danger),
+      on-error: var(--color-on-danger),
+      error-container: var(--color-danger-bg),
+      on-error-container: var(--color-danger),
+      // Shape: small radii only (design-tokens.md §6, "no oversized radius"); fully rounded stays for pills.
+      corner-extra-small: var(--radius-sm),
+      corner-small: var(--radius-sm),
+      corner-medium: var(--radius-md),
+      corner-large: var(--radius-lg),
+      corner-extra-large: var(--radius-xl),
+      // Elevation: the flat shadows of the tokens.
+      level0: var(--shadow-none),
+      level1: var(--shadow-sm),
+      level2: var(--shadow-popover),
+      level3: var(--shadow-popover),
+      level4: var(--shadow-dialog),
+      level5: var(--shadow-dialog)
     )
   );
-}
 
-body {
-  margin: 0;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  // M3 buttons are pills by default; the design uses the control radius and height.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--radius-md),
+      outlined-container-shape: var(--radius-md),
+      protected-container-shape: var(--radius-md),
+      text-container-shape: var(--radius-md),
+      tonal-container-shape: var(--radius-md),
+      filled-container-height: var(--control-height-md),
+      outlined-container-height: var(--control-height-md),
+      protected-container-height: var(--control-height-md),
+      text-container-height: var(--control-height-md),
+      tonal-container-height: var(--control-height-md),
+      outlined-outline-color: var(--color-border-strong),
+    )
+  );
+
+  @include mat.card-overrides(
+    (
+      outlined-outline-color: var(--color-border),
+    )
+  );
+
+  @include mat.sidenav-overrides(
+    (
+      container-background-color: var(--color-sidebar),
+      container-divider-color: var(--color-border),
+      container-shape: var(--radius-none),
+      container-width: var(--sidebar-width),
+      scrim-color: var(--color-overlay),
+      content-background-color: var(--color-bg),
+    )
+  );
+
+  @include mat.progress-bar-overrides(
+    (
+      active-indicator-color: var(--color-accent),
+      track-color: var(--color-surface-selected),
+    )
+  );
 }

@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
+import { FormGroupDirective, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
 import {
+  IconComponent,
   MatButton,
   MatCard,
   MatCardContent,
@@ -14,7 +15,7 @@ import {
   MatProgressBar,
 } from '@hos/shared/ui';
 import { problemCode } from '@hos/shared/util';
-import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
+import { PublicFrameComponent } from '../public-frame/public-frame.component';
 
 /** Error codes of `POST /api/sessions` with their own message; anything else is a generic failure. */
 const KNOWN_ERRORS = ['auth.invalid_credentials', 'auth.no_active_membership'];
@@ -32,49 +33,55 @@ const KNOWN_ERRORS = ['auth.invalid_credentials', 'auth.no_active_membership'];
     MatError,
     MatButton,
     MatProgressBar,
-    LanguageSwitcherComponent,
+    IconComponent,
+    PublicFrameComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-dvh flex-col items-center justify-center gap-6 p-4' },
   template: `
-    <main class="w-full max-w-sm">
-      <mat-card appearance="outlined">
-        @if (busy()) {
-          <mat-progress-bar mode="indeterminate" />
-        }
+    <hos-public-frame>
+      <mat-card appearance="outlined" class="overflow-hidden">
+        <div class="h-1">
+          @if (busy()) {
+            <mat-progress-bar mode="indeterminate" />
+          }
+        </div>
         <mat-card-content>
-          <h1 class="mt-2 mb-1 text-2xl font-semibold">HospitalityOS</h1>
-          <p class="mt-0 mb-6 text-sm opacity-75">{{ 'login.subtitle' | transloco }}</p>
+          <div class="px-2 pt-4 pb-2">
+            <h1 class="mt-0 mb-1 text-hos-xl font-semibold">{{ 'login.title' | transloco }}</h1>
+            <p class="mt-0 mb-6 text-hos-sm text-hos-text-secondary">{{ 'login.subtitle' | transloco }}</p>
 
-          <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <mat-form-field>
-              <mat-label>{{ 'login.email' | transloco }}</mat-label>
-              <input matInput type="email" formControlName="email" autocomplete="username" required />
-              @if (form.controls.email.hasError('email')) {
-                <mat-error>{{ 'login.emailInvalid' | transloco }}</mat-error>
-              } @else {
+            <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+              <mat-form-field>
+                <mat-label>{{ 'login.email' | transloco }}</mat-label>
+                <input matInput type="email" formControlName="email" autocomplete="username" required />
+                @if (form.controls.email.hasError('email')) {
+                  <mat-error>{{ 'login.emailInvalid' | transloco }}</mat-error>
+                } @else {
+                  <mat-error>{{ 'login.required' | transloco }}</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'login.password' | transloco }}</mat-label>
+                <input matInput type="password" formControlName="password" autocomplete="current-password" required />
                 <mat-error>{{ 'login.required' | transloco }}</mat-error>
+              </mat-form-field>
+
+              @if (error(); as code) {
+                <p class="critical-status m-0 flex items-start gap-2 px-3 py-2 text-hos-sm" role="alert">
+                  <hos-icon name="error" size="sm" variant="critical" class="mt-0.5" />
+                  <span>{{ 'login.errors.' + code | transloco }}</span>
+                </p>
               }
-            </mat-form-field>
 
-            <mat-form-field>
-              <mat-label>{{ 'login.password' | transloco }}</mat-label>
-              <input matInput type="password" formControlName="password" autocomplete="current-password" required />
-              <mat-error>{{ 'login.required' | transloco }}</mat-error>
-            </mat-form-field>
-
-            @if (error(); as code) {
-              <p class="m-0 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-                {{ 'login.errors.' + code | transloco }}
-              </p>
-            }
-
-            <button mat-flat-button type="submit" [disabled]="busy()">{{ 'login.submit' | transloco }}</button>
-          </form>
+              <button mat-flat-button type="submit" class="mt-2" [disabled]="busy()">
+                {{ 'login.submit' | transloco }}
+              </button>
+            </form>
+          </div>
         </mat-card-content>
       </mat-card>
-    </main>
-    <hos-language-switcher />
+    </hos-public-frame>
   `,
 })
 export class LoginPage {
@@ -90,6 +97,7 @@ export class LoginPage {
   });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  private readonly formDirective = viewChild.required(FormGroupDirective);
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
@@ -106,7 +114,8 @@ export class LoginPage {
     } catch (failure) {
       const code = problemCode(failure);
       this.error.set(code && KNOWN_ERRORS.includes(code) ? code : 'generic');
-      this.form.controls.password.reset();
+      // Clear the password and the form's submitted state, so the empty field is not flagged as an error.
+      this.formDirective().resetForm({ email: this.form.controls.email.value, password: '' });
     } finally {
       this.busy.set(false);
     }

@@ -27,6 +27,7 @@
       "@hos/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
       "@hos/shared/ui": ["./libs/shared/ui/src/index.ts"],
       "@hos/shared/util": ["./libs/shared/util/src/index.ts"],
+      "@hos/shared/design-tokens": ["./libs/shared/design-tokens/src/index.ts"],
       "@hos/staff/shell": ["./libs/staff/shell/src/index.ts"]
     }
   },

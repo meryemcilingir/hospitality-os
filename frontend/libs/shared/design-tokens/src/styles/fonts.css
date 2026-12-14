@@ -1,0 +1,38 @@
+/*
+ * Fonts of the design system (docs/design/design-tokens.md §4), self-hosted from npm (Q16): no request leaves our
+ * origin, so no visitor data goes to a font CDN and the CSP can stay strict. Only the Latin and Latin Extended
+ * subsets (English, Turkish, German) are loaded; the browser fetches a file only when a glyph in its
+ * `unicode-range` is used. Listed in the app's `styles` (not imported through Tailwind) so the Angular builder
+ * resolves the package files and their `url()`s.
+ */
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@import '@fontsource/ibm-plex-sans/latin-700.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-700.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-600.css';
+
+/*
+ * Material Symbols Outlined, variable font with the FILL and wght axes (1.1 MB instead of 4 MB for all four axes):
+ * enough for outlined (FILL 0) and critical filled (FILL 1) icons at weights 400/500. Declared here instead of
+ * importing the package CSS to use `font-display: block`: icons are ligatures, and `swap` would flash their names
+ * ("cleaning_services") as text while the font loads.
+ */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 700;
+  src: url('@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-fill-normal.woff2')
+    format('woff2-variations');
+}

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { MatButton, MatCard, MatCardContent, MatProgressBar } from '@hos/shared/ui';
+import { IconComponent, MatButton, MatCard, MatProgressBar } from '@hos/shared/ui';
+import { PublicFrameComponent } from '../public-frame/public-frame.component';
 
 interface PropertyChoice {
   readonly tenantId: string;
@@ -24,58 +25,72 @@ interface TenantChoices {
  */
 @Component({
   selector: 'hos-select-property-page',
-  imports: [TranslocoPipe, MatCard, MatCardContent, MatButton, MatProgressBar],
+  imports: [TranslocoPipe, MatCard, MatButton, MatProgressBar, IconComponent, PublicFrameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-dvh items-start justify-center p-4 pt-[12vh]' },
   template: `
-    <main class="w-full max-w-lg">
-      <h1 class="mb-1 text-2xl font-semibold">{{ 'selectProperty.title' | transloco }}</h1>
-      <p class="mt-0 mb-6 text-sm opacity-75">
+    <hos-public-frame>
+      <h1 class="mt-0 mb-1 text-hos-xl font-semibold">{{ 'selectProperty.title' | transloco }}</h1>
+      <p class="mt-0 mb-6 text-hos-sm text-hos-text-secondary">
         {{ 'selectProperty.subtitle' | transloco: { name: auth.user()?.displayName } }}
       </p>
 
-      @if (busy()) {
-        <mat-progress-bar mode="indeterminate" class="mb-4" />
-      }
+      <div class="mb-4 h-1">
+        @if (busy()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+      </div>
       @if (error()) {
-        <p class="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {{ 'selectProperty.error' | transloco }}
+        <p class="critical-status mt-0 mb-4 flex items-start gap-2 px-3 py-2 text-hos-sm" role="alert">
+          <hos-icon name="error" size="sm" variant="critical" class="mt-0.5" />
+          <span>{{ 'selectProperty.error' | transloco }}</span>
         </p>
       }
 
       @for (tenant of tenants(); track tenant.id) {
-        <mat-card appearance="outlined" class="mb-4">
-          <mat-card-content>
-            <h2 class="mt-0 mb-3 text-base font-medium">{{ tenant.name }}</h2>
-            <ul class="m-0 flex list-none flex-col gap-2 p-0">
-              @for (choice of tenant.choices; track choice.propertyId) {
-                <li>
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="w-full !justify-start"
-                    [disabled]="busy()"
-                    [attr.aria-current]="choice.current ? 'true' : null"
-                    (click)="choose(choice)"
-                  >
-                    {{ choice.propertyId ? choice.name : ('selectProperty.organisation' | transloco) }}
-                    @if (choice.current) {
-                      <span class="ml-2 text-xs opacity-70">({{ 'selectProperty.current' | transloco }})</span>
-                    }
-                  </button>
-                </li>
-              } @empty {
-                <li class="text-sm opacity-75">{{ 'selectProperty.noProperties' | transloco }}</li>
-              }
-            </ul>
-          </mat-card-content>
+        <mat-card appearance="outlined" class="mb-4 overflow-hidden">
+          <h2
+            class="m-0 border-b border-hos-divider bg-hos-surface-subtle px-4 py-3 text-hos-xs font-medium tracking-wider text-hos-text-muted uppercase"
+          >
+            {{ tenant.name }}
+          </h2>
+          <ul class="m-0 list-none divide-y divide-hos-divider p-0">
+            @for (choice of tenant.choices; track choice.propertyId) {
+              <li>
+                <button
+                  type="button"
+                  class="flex min-h-hos-touch w-full cursor-pointer items-center gap-3 border-0 bg-hos-surface px-4 py-3 text-left text-hos-base font-medium text-hos-text-primary hover:bg-hos-surface-hover disabled:cursor-default disabled:text-hos-text-disabled"
+                  [disabled]="busy()"
+                  [attr.aria-current]="choice.current ? 'true' : null"
+                  (click)="choose(choice)"
+                >
+                  <hos-icon [name]="choice.propertyId ? 'apartment' : 'domain'" class="text-hos-text-secondary" />
+                  <span class="min-w-0 flex-1 truncate">{{
+                    choice.propertyId ? choice.name : ('selectProperty.organisation' | transloco)
+                  }}</span>
+                  @if (choice.current) {
+                    <span
+                      class="rounded-hos-pill border border-hos-border-strong px-2 text-hos-xs font-medium text-hos-text-secondary"
+                      >{{ 'selectProperty.current' | transloco }}</span
+                    >
+                  }
+                  <hos-icon name="chevron_right" class="text-hos-text-muted rtl:rotate-180" />
+                </button>
+              </li>
+            } @empty {
+              <li class="px-4 py-3 text-hos-sm text-hos-text-secondary">
+                {{ 'selectProperty.noProperties' | transloco }}
+              </li>
+            }
+          </ul>
         </mat-card>
       } @empty {
-        <p class="text-sm">{{ 'selectProperty.nothing' | transloco }}</p>
+        <p class="text-hos-sm">{{ 'selectProperty.nothing' | transloco }}</p>
       }
 
-      <button mat-button type="button" (click)="logout()">{{ 'shell.logout' | transloco }}</button>
-    </main>
+      <button mat-button type="button" (click)="logout()">
+        <hos-icon name="logout" size="sm" class="mr-2" />{{ 'shell.logout' | transloco }}
+      </button>
+    </hos-public-frame>
   `,
 })
 export class SelectPropertyPage {

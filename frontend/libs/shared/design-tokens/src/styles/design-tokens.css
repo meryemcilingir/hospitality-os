@@ -1,0 +1,322 @@
+/*
+ * HospitalityOS design tokens (task 0.12b). Source of truth: docs/design/design-tokens.md §1; values are copied from
+ * there unchanged. Components use these tokens (through Tailwind `hos-*` utilities or `var(--…)`), never hex values.
+ *
+ * Tenant accent (ADR-0015, Q3): the defaults below can be replaced at runtime by `ThemeService.setTenantAccent()`,
+ * which sets the contrast-checked `--tenant-<role>-<theme>` properties on <html>. Semantic status colours never
+ * derive from the accent.
+ *
+ * Theme switch: `data-theme="dark"` on <html> (set by `ThemeService`). The dark block uses `:root[data-theme]` so it
+ * wins over the light defaults regardless of source order.
+ */
+
+:root {
+  color-scheme: light;
+  --font-brand: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-data: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --text-xs: 12px;
+  --leading-xs: 16px;
+  --text-sm: 13px;
+  --leading-sm: 18px;
+  --text-base: 14px;
+  --leading-base: 20px;
+  --text-md: 16px;
+  --leading-md: 24px;
+  --text-lg: 20px;
+  --leading-lg: 28px;
+  --text-xl: 24px;
+  --leading-xl: 32px;
+  --text-2xl: 32px;
+  --leading-2xl: 40px;
+
+  /* Neutral surfaces */
+  --color-bg: #f6f2eb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fbf8f3;
+  --color-surface-raised: #ffffff;
+  --color-surface-hover: #f0ece5;
+  --color-surface-selected: #eae5dd;
+  --color-surface-disabled: #eeeae4;
+  --color-sidebar: #f6f2eb;
+  --color-header: #fbf8f3;
+  --color-overlay: rgb(31 31 31 / 40%);
+
+  /* Text and borders */
+  --color-text-primary: #1f1f1f;
+  --color-text-secondary: #5e5a54;
+  --color-text-muted: #6c675f;
+  --color-text-disabled: #a39e96;
+  --color-text-inverse: #ffffff;
+  --color-border: #e3ded6;
+  --color-border-strong: #c6c0b7;
+  --color-border-control: #8a847a;
+  --color-divider: #eae4db;
+
+  /* Brand and tenant accent */
+  --color-brand: #1f1f1f;
+  --color-tenant-accent: var(--tenant-accent-light, #2a3038);
+  --color-tenant-accent-hover: var(--tenant-accent-hover-light, #171b20);
+  --color-tenant-accent-active: var(--tenant-accent-active-light, #111418);
+  --color-tenant-on-accent: var(--tenant-on-accent-light, #ffffff);
+  --color-accent: var(--color-tenant-accent);
+  --color-accent-hover: var(--color-tenant-accent-hover);
+  --color-accent-active: var(--color-tenant-accent-active);
+  --color-on-accent: var(--color-tenant-on-accent);
+  --color-focus: var(--color-tenant-accent);
+
+  /* Occupancy - neutral */
+  --color-occupancy-vacant: #6b6862;
+  --color-occupancy-vacant-bg: #fbf8f3;
+  --color-occupancy-occupied: #414141;
+  --color-occupancy-occupied-bg: #efeeeb;
+  --color-occupancy-due-in: #595959;
+  --color-occupancy-due-in-bg: #f1efeb;
+  --color-occupancy-due-out: #595959;
+  --color-occupancy-due-out-bg: #f1efeb;
+
+  /* Cleanliness */
+  --color-clean-dirty: #8f5918;
+  --color-clean-dirty-indicator: #b77b3f;
+  --color-clean-dirty-bg: #f7eddf;
+  --color-clean-cleaning: #245fa8;
+  --color-clean-cleaning-indicator: #2f7dd1;
+  --color-clean-cleaning-bg: #eaf1fa;
+  --color-clean-clean: #2e7d4f;
+  --color-clean-clean-indicator: #2e7d4f;
+  --color-clean-clean-bg: #edf5ee;
+  --color-clean-inspected: #1b5e3a;
+  --color-clean-inspected-indicator: #1b5e3a;
+  --color-clean-inspected-bg: #e6f0e8;
+
+  /* Operational serviceability */
+  --color-ops-in-service: #595959;
+  --color-ops-in-service-bg: #f1efeb;
+  --color-ops-ooo: #b42328;
+  --color-ops-ooo-indicator: #c62828;
+  --color-ops-ooo-bg: #fbe8e7;
+  --color-ops-ooo-border: #e4aaa7;
+  --color-ops-oos: #596371;
+  --color-ops-oos-indicator: #6b7280;
+  --color-ops-oos-bg: #eef0f2;
+  --color-ops-oos-border: #cdd2d8;
+
+  /* Privacy */
+  --color-privacy-none: #696969;
+  --color-privacy-none-bg: #f1efeb;
+  --color-privacy-dnd: #7040aa;
+  --color-privacy-dnd-indicator: #7a4cc2;
+  --color-privacy-dnd-bg: #f2ebfa;
+  --color-privacy-mur: #006c78;
+  --color-privacy-mur-indicator: #009ba8;
+  --color-privacy-mur-bg: #e4f5f5;
+
+  /* Feedback */
+  --color-danger: #b42328;
+  --color-danger-hover: #921c20;
+  --color-danger-bg: #fbe8e7;
+  --color-danger-border: #e4aaa7;
+  --color-on-danger: #ffffff;
+  --color-warning: #8f5918;
+  --color-warning-bg: #fff1d9;
+  --color-warning-border: #dfc18a;
+  --color-success: #1b5e3a;
+  --color-success-bg: #eaf3ec;
+  --color-success-border: #b4d3bb;
+  --color-info: #245fa8;
+  --color-info-bg: #eaf1fa;
+  --color-info-border: #b9cce6;
+  --color-overdue: var(--color-danger);
+  --color-overdue-bg: var(--color-danger-bg);
+  --color-sla-breach: var(--color-danger);
+  --color-sla-breach-bg: var(--color-danger-bg);
+
+  /* Connection */
+  --color-live: #2e7d4f;
+  --color-reconnecting: #8f5918;
+  --color-offline: #b42328;
+
+  /* Skeleton */
+  --color-skeleton: #e9e5de;
+  --color-skeleton-highlight: #f3f0eb;
+
+  /* Spacing */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --sidebar-width: 216px;
+  --sidebar-collapsed-width: 64px;
+  --header-height: 56px;
+  --mobile-nav-height: 64px;
+  --control-height-sm: 28px;
+  --control-height-md: 36px;
+  --control-height-lg: 44px;
+  --touch-target-min: 44px;
+  --table-row-height: 40px;
+  --room-card-min-width: 72px;
+  --room-card-min-height: 72px;
+  --room-card-gap: 4px;
+  --room-state-stripe: 3px;
+  --icon-size-xs: 14px;
+  --icon-size-sm: 16px;
+  --icon-size-md: 20px;
+  --icon-size-lg: 24px;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-dropdown: 30;
+  --z-overlay: 40;
+  --z-drawer: 50;
+  --z-dialog: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 4%);
+  --shadow-popover: 0 4px 12px rgb(0 0 0 / 8%);
+  --shadow-dialog: 0 12px 32px rgb(0 0 0 / 12%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Neutral surfaces */
+  --color-bg: #0f1114;
+  --color-surface: #161a1f;
+  --color-surface-subtle: #1c2026;
+  --color-surface-raised: #20242a;
+  --color-surface-hover: #24282e;
+  --color-surface-selected: #2c3036;
+  --color-surface-disabled: #202328;
+  --color-sidebar: #111316;
+  --color-header: #161a1f;
+  --color-overlay: rgb(0 0 0 / 65%);
+
+  /* Text and borders */
+  --color-text-primary: #f5f4f1;
+  --color-text-secondary: #c9cdd3;
+  --color-text-muted: #9aa1a9;
+  --color-text-disabled: #676e77;
+  --color-text-inverse: #111111;
+  --color-border: #2a2f36;
+  --color-border-strong: #424850;
+  --color-border-control: #737c87;
+  --color-divider: #232831;
+
+  /* Brand and tenant accent */
+  --color-brand: #f5f4f1;
+  --color-tenant-accent: var(--tenant-accent-dark, #e7eaee);
+  --color-tenant-accent-hover: var(--tenant-accent-hover-dark, #f5f6f8);
+  --color-tenant-accent-active: var(--tenant-accent-active-dark, #ffffff);
+  --color-tenant-on-accent: var(--tenant-on-accent-dark, #111111);
+  --color-accent: var(--color-tenant-accent);
+  --color-accent-hover: var(--color-tenant-accent-hover);
+  --color-accent-active: var(--color-tenant-accent-active);
+  --color-on-accent: var(--color-tenant-on-accent);
+  --color-focus: var(--color-tenant-accent);
+
+  /* Occupancy - neutral */
+  --color-occupancy-vacant: #a3a8ae;
+  --color-occupancy-vacant-bg: #161a1f;
+  --color-occupancy-occupied: #d0d3d7;
+  --color-occupancy-occupied-bg: #24272c;
+  --color-occupancy-due-in: #b0b5bc;
+  --color-occupancy-due-in-bg: #24272c;
+  --color-occupancy-due-out: #b0b5bc;
+  --color-occupancy-due-out-bg: #24272c;
+
+  /* Cleanliness */
+  --color-clean-dirty: #e0ae72;
+  --color-clean-dirty-indicator: #d39b58;
+  --color-clean-dirty-bg: #33271b;
+  --color-clean-cleaning: #82b6f5;
+  --color-clean-cleaning-indicator: #5c9ae6;
+  --color-clean-cleaning-bg: #1c2c42;
+  --color-clean-clean: #94d3a2;
+  --color-clean-clean-indicator: #83c591;
+  --color-clean-clean-bg: #1e3025;
+  --color-clean-inspected: #6ab583;
+  --color-clean-inspected-indicator: #4b9d69;
+  --color-clean-inspected-bg: #172b20;
+
+  /* Operational serviceability */
+  --color-ops-in-service: #b0b5bc;
+  --color-ops-in-service-bg: #24272c;
+  --color-ops-ooo: #ff9191;
+  --color-ops-ooo-indicator: #e45a5a;
+  --color-ops-ooo-bg: #391f22;
+  --color-ops-ooo-border: #74383d;
+  --color-ops-oos: #a7b0bd;
+  --color-ops-oos-indicator: #8b95a3;
+  --color-ops-oos-bg: #282e36;
+  --color-ops-oos-border: #48515e;
+
+  /* Privacy */
+  --color-privacy-none: #9aa1a9;
+  --color-privacy-none-bg: #24272c;
+  --color-privacy-dnd: #c5aaf5;
+  --color-privacy-dnd-indicator: #a987e8;
+  --color-privacy-dnd-bg: #30253f;
+  --color-privacy-mur: #70d6dc;
+  --color-privacy-mur-indicator: #49c7cb;
+  --color-privacy-mur-bg: #163437;
+
+  /* Feedback */
+  --color-danger: #ff9191;
+  --color-danger-hover: #ffaaaa;
+  --color-danger-bg: #391f22;
+  --color-danger-border: #74383d;
+  --color-on-danger: #211111;
+  --color-warning: #eac080;
+  --color-warning-bg: #35291a;
+  --color-warning-border: #665035;
+  --color-success: #94d3a2;
+  --color-success-bg: #1e3025;
+  --color-success-border: #385942;
+  --color-info: #82b6f5;
+  --color-info-bg: #1c2c42;
+  --color-info-border: #38577c;
+  --color-overdue: var(--color-danger);
+  --color-overdue-bg: var(--color-danger-bg);
+  --color-sla-breach: var(--color-danger);
+  --color-sla-breach-bg: var(--color-danger-bg);
+
+  /* Connection */
+  --color-live: #94d3a2;
+  --color-reconnecting: #eac080;
+  --color-offline: #ff9191;
+
+  /* Skeleton */
+  --color-skeleton: #292d33;
+  --color-skeleton-highlight: #353a42;
+
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 12%);
+  --shadow-popover: 0 4px 12px rgb(0 0 0 / 24%);
+  --shadow-dialog: 0 12px 32px rgb(0 0 0 / 40%);
+}

@@ -1,4 +1,9 @@
-/* Tailwind CSS (Q3) for layout and utilities. Component styling comes only from the Material theme tokens
-   (libs/shared/ui/src/styles/theme.scss, ADR-0015); utilities never restyle a component's inside. */
+/* Global styles of the staff app (task 0.12b). Order matters: Tailwind, then the design tokens (CSS variables, light
+   and dark), the Tailwind theme that maps them to `hos-*` utilities, and the base/component layer. Fonts and the
+   Material theme (libs/shared/ui/src/styles/theme.scss) are separate entries in project.json `styles`.
+   Tailwind handles layout around components, never a Material component's inside (ADR-0015). */
 @import 'tailwindcss';
+@import '../../../libs/shared/design-tokens/src/styles/design-tokens.css';
+@import '../../../libs/shared/design-tokens/src/styles/tailwind-theme.css';
+@import '../../../libs/shared/design-tokens/src/styles/base.css';
 @source '../../../libs';

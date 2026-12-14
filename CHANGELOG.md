@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Frontend design foundation (task 0.12b): design tokens from `docs/design/design-tokens.md` as CSS variables (light/dark, room states per dimension, spacing, radius, typography, elevation, motion) in the new lib `shared/design-tokens`; Tailwind `hos-*` utilities with the default palette removed; Angular Material themed only through `--mat-sys-*` and component tokens; `ThemeService` (stored choice or system preference) and a WCAG-AA-checked tenant accent mechanism; self-hosted fonts (Cormorant Garamond, IBM Plex Sans/Mono) and Material Symbols (`hos-icon`); redesigned shell (header, permission-filtered sidebar, account menu, mobile drawer), login and property picker; E2E for the runtime theme switch.
+
 ### Changed
 - Ops Timeline payload is an allow-list per TL event: guest identifiers and staff free text (room-move, reversal and OOO/OOS reasons) never reach the timeline; the room-move summary no longer carries the reason. Tests require every TL event field to be classified.
 - Docs: Insights rebuild is a manual maintenance job (orchestrator) planned for phase 5; GDPR erasure (6.3) covers the timeline; CLAUDE.md asks to verify the build in deliberate break attempts.
