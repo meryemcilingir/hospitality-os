@@ -100,15 +100,11 @@ import {
       <span class="flex items-center gap-0.5 whitespace-nowrap" aria-hidden="true">
         @if (r.operational === 'OutOfOrder') {
           <span class="status-inline text-hos-ops-ooo">
-            <hos-icon name="block" size="sm" variant="critical" />{{
-              'board.operational.short.OutOfOrder' | transloco
-            }}
+            <hos-icon name="block" size="sm" variant="critical" />{{ 'board.operational.short.OutOfOrder' | transloco }}
           </span>
         } @else if (r.operational === 'OutOfService') {
           <span class="status-inline text-hos-ops-oos">
-            <hos-icon name="build" size="sm" variant="status" />{{
-              'board.operational.short.OutOfService' | transloco
-            }}
+            <hos-icon name="build" size="sm" variant="status" />{{ 'board.operational.short.OutOfService' | transloco }}
           </span>
         }
         <span class="ms-auto flex items-center gap-0.5 text-hos-text-secondary">

@@ -62,7 +62,12 @@ export const RoomBoardStore = signalStore(
       if (!zone) {
         return null;
       }
-      const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone });
+      const time = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: zone,
+      });
       return { date: isoDateIn(now(), zone), time: time.format(now()) };
     });
     return {
