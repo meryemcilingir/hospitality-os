@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The demo template seed (virtual clock + real endpoints) against a real PostgreSQL of its own (the 30-day history
+       would disturb other test assemblies' shared database): it produces the design brief's picture, is idempotent the
+       same day and rolls forward on a later day; the seed-demo process mode refuses to start outside Development. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HospitalityOS.IntegrationTests.Shared\HospitalityOS.IntegrationTests.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Host\HospitalityOS.Simulation\HospitalityOS.Simulation.csproj" />
+  </ItemGroup>
+
+</Project>

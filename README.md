@@ -161,12 +161,18 @@ Node.js 24+.
 
 ```bash
 cp .env.example .env            # then replace every "change-me" with a random value (command in the file)
-docker compose up -d --wait     # PostgreSQL, API (migrates at startup), staff app, Aspire Dashboard
-./scripts/seed-dev.sh           # Windows: ./scripts/seed-dev.ps1 — idempotent demo tenant and users
+docker compose up -d --wait     # PostgreSQL, demo data (one-shot "seed"), API, staff app, Aspire Dashboard
+./scripts/seed-dev.sh           # later days: bring the demo hotel up to today (Windows: ./scripts/seed-dev.ps1)
 ```
 
-Open http://localhost:4200 and sign in as `reception@aurora.test` (two properties → property picker) or
-`owner@aurora.test` (organisation level); password `Aurora-Demo-2026!` (local seed only).
+On an empty database the one-shot `seed` service plays 30 days of the template hotel "Aurora Boutique Hotel" through
+the real API on a virtual clock (≈ 120 reservations, in-house guests, folios with room charges, housekeeping,
+out-of-order rooms, a night audit every night) and the API starts afterwards; on a later day it plays the missing days.
+A database from before this change has no history: `docker compose down -v` once (deletes local data).
+
+Open http://localhost:4200 and sign in as `reception@aurora.test` (lands in Aurora Boutique Hotel) or
+`owner@aurora.test` (organisation level → property picker); password `Aurora-Demo-2026!` (local seed only). Staff the
+seed acts as: `frontoffice@`, `hk.supervisor@`, `housekeeper@`, `maintenance@aurora.test` (same password).
 
 | Service | URL |
 |---|---|

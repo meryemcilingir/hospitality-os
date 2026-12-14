@@ -153,13 +153,13 @@ Backend (run in `backend/`):
 Frontend (run in `frontend/`):
 - `npm ci` — install
 - `npx nx run-many -t lint test build` — lint, unit test (Vitest) and build all apps
-- `npx nx e2e staff-e2e` — Playwright against the compose stack at http://localhost:4200 (needs `npx playwright install chromium` once; the global setup loads the dev seed; `HOS_E2E_DEV_SERVER=1` uses the dev server instead)
+- `npx nx e2e staff-e2e` — Playwright against the compose stack at http://localhost:4200 (needs `npx playwright install chromium` once; the global setup brings the demo data up to today; `HOS_E2E_DEV_SERVER=1` uses the dev server instead)
 - `npx nx serve staff` — dev server on :4200, proxies `/api` and `/hubs` to the API on :8080
 - `npm run api:generate` — regenerate the API client after `openapi.json` changed (`HOS_UPDATE_OPENAPI=1 dotnet test --project tests/HospitalityOS.Api.Tests` in `backend/` rewrites it; CI fails when either is stale)
 
 Stack (run in repo root; needs `.env`, copied from `.env.example`):
 - `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`), staff app behind nginx (`:4200`, task 0.12a); the guest app joins in phase 3 DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.8 (role `hos_platform`), run `docker compose down -v` first
-- `./scripts/seed-dev.sh` (or `scripts/seed-dev.ps1`) — idempotent dev seed: tenant "Aurora Hotels", two properties, `reception@aurora.test` and `owner@aurora.test` (password `Aurora-Demo-2026!`, local only)
+- Demo data: `docker compose up` runs the one-shot service `seed` (API image, `seed-demo` process mode, Development only): it loads `scripts/seed/dev-seed.sql` (tenant "Aurora Hotels", two properties, staff `reception@`, `owner@`, `frontoffice@`, `hk.supervisor@`, `housekeeper@`, `maintenance@aurora.test`, password `Aurora-Demo-2026!`, local only) and plays the template hotel's 30-day history through the real endpoints on a virtual clock; on a later day it plays the missing days. `./scripts/seed-dev.sh` (or `scripts/seed-dev.ps1`) runs it again on a running stack
 - `docker compose down` — stop (`-v` also deletes the database volume)
 - `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (role `hos_app`), `ConnectionStrings__Platform` (role `hos_platform`), `Auth__Jwt__SigningKey` (base64, ≥ 32 bytes) and, in Development, `ConnectionStrings__Migrations` (role `hos_migrator`; migrations run at startup) — env vars or user-secrets, see `.env.example` — and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
 

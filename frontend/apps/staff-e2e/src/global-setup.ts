@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
 
 /**
- * Loads the idempotent dev seed (scripts/seed/dev-seed.sql) into the Docker Compose database before the suite, so the
- * E2E users exist. Set HOS_E2E_SEED=0 to skip (e.g. against a stack seeded another way).
+ * Brings the Docker Compose stack's demo data up to today before the suite, like scripts/seed-dev.sh: the API is stopped,
+ * the one-shot "seed" service (the API image in its seed-demo mode) loads scripts/seed/dev-seed.sql and plays the template
+ * hotel through the real endpoints, then the API and the staff app start again. On a fresh database this creates 30 days
+ * of history; later the same day it does nothing. `docker compose up` already seeds, so CI sets HOS_E2E_SEED=0.
  */
 export default function globalSetup(): void {
   if (process.env['HOS_E2E_SEED'] === '0') {
@@ -13,18 +14,9 @@ export default function globalSetup(): void {
   }
 
   const repositoryRoot = join(workspaceRoot, '..');
-  const sql = readFileSync(join(repositoryRoot, 'scripts', 'seed', 'dev-seed.sql'), 'utf8');
-  execFileSync(
-    'docker',
-    [
-      'compose',
-      'exec',
-      '-T',
-      'postgres',
-      'sh',
-      '-c',
-      'psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U hos_app -d "$POSTGRES_DB"',
-    ],
-    { cwd: repositoryRoot, input: sql, stdio: ['pipe', 'inherit', 'inherit'] },
-  );
+  const compose = (...args: string[]) =>
+    execFileSync('docker', ['compose', ...args], { cwd: repositoryRoot, stdio: ['ignore', 'inherit', 'inherit'] });
+  compose('stop', 'api');
+  compose('run', '--rm', '--no-deps', 'seed');
+  compose('up', '-d', '--wait', 'api', 'staff');
 }

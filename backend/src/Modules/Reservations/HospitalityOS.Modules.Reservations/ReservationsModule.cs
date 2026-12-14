@@ -7,6 +7,7 @@ using HospitalityOS.Modules.Reservations.Features.Assignments;
 using HospitalityOS.Modules.Reservations.Features.CancelReservation;
 using HospitalityOS.Modules.Reservations.Features.CreateReservation;
 using HospitalityOS.Modules.Reservations.Features.Inventory;
+using HospitalityOS.Modules.Reservations.Features.ListReservations;
 using HospitalityOS.Modules.Reservations.Features.ModifyReservation;
 using HospitalityOS.Modules.Reservations.Features.Rates;
 using HospitalityOS.Modules.Reservations.Features.SearchAvailability;
@@ -66,6 +67,7 @@ public static class ReservationsModule
         var reservations = endpoints.MapGroup("/api/reservations").WithTags("Reservations");
         CreateReservationEndpoint.Map(reservations);
         GetReservationEndpoint.Map(reservations);
+        ListReservationsEndpoint.Map(reservations);
         ModifyReservationEndpoint.Map(reservations);
         CancelReservationEndpoint.Map(reservations);
         RoomAssignmentEndpoints.Map(reservations);

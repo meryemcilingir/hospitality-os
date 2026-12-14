@@ -28,6 +28,7 @@ session (403 `tenant.property_context_missing` without one).
 | CheckOutGuest | Command, idempotent | `POST /api/stays/{id}/check-out` + `Idempotency-Key` | `stays.check-out` | F6, F7, ADR-0016 | v0.1 | ☑ |
 | StartNightAudit / ResumeNightAudit / GetNightAudit | Orchestrator + commands | `POST /api/night-audits`, `POST /api/night-audits/{id}/resume`, `GET /api/night-audits/{id}` | `night-audit.run` | F8, F9, F10, B3 | v0.1 | ☑ |
 | GetStay | Query | `GET /api/stays/{id}` | `reservations.view` | — | v0.1 | ☑ |
+| ListInHouseStays | Query | `GET /api/stays?departure` (in-house stays, optionally only those due out on the date; by room number) | `reservations.view` | — | v0.1 | ☑ |
 | GetBusinessDay | Query | `GET /api/business-day` | `reservations.view` | F8 | v0.1 | ☑ |
 
 **Check-in** (atomic stay operation, ADR-0016): open business day (else 409/422) → readiness of the line's assigned room:

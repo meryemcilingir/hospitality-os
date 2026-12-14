@@ -12,7 +12,7 @@ namespace HospitalityOS.IntegrationTests;
 /// tenants with fresh ids, so they can run in parallel against one database.
 /// </summary>
 /// <remarks>Register per test assembly: <c>[assembly: AssemblyFixture(typeof(PostgresFixture))]</c>.</remarks>
-public sealed class PostgresFixture : IAsyncLifetime
+public class PostgresFixture : IAsyncLifetime
 {
     /// <summary>Same image as docker-compose.yml.</summary>
     public const string Image = "postgres:18-alpine";
@@ -30,6 +30,13 @@ public sealed class PostgresFixture : IAsyncLifetime
     private readonly string _platformPassword = Guid.NewGuid().ToString("N");
     private readonly PostgreSqlContainer _container;
     private ApiFactory? _api;
+
+    private readonly IReadOnlyDictionary<string, string>? _apiSettings;
+
+    /// <param name="apiSettings">Configuration of the shared API (e.g. <c>Messaging:Outbox:Enabled=false</c> when another
+    /// host of the test must be the only one handling events).</param>
+    protected PostgresFixture(IReadOnlyDictionary<string, string> apiSettings)
+        : this() => _apiSettings = apiSettings;
 
     public PostgresFixture()
     {
@@ -71,7 +78,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         await _container.StartAsync();
         await WaitForRolesAsync();
 
-        _api = new ApiFactory(this, migrateOnStartup: true);
+        _api = new ApiFactory(this, migrateOnStartup: true, settings: _apiSettings);
         await _api.StartAsync();
     }
 
@@ -83,6 +90,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         }
 
         await _container.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>An application-role connection string with extra settings (e.g. a pool of one connection).</summary>

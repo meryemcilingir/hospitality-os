@@ -25,13 +25,15 @@ using HospitalityOS.Modules.Maintenance;
 using HospitalityOS.Modules.Platform;
 using HospitalityOS.Modules.PropertySetup;
 using HospitalityOS.Modules.Reservations;
+using HospitalityOS.Simulation;
 using Serilog;
 
 SerilogSetup.CreateBootstrapLogger();
 
 try
 {
-    var builder = WebApplication.CreateBuilder(args);
+    // `seed-demo` (Development only) is a separate process mode: virtual clock, loopback, plays the demo template, exits.
+    var builder = WebApplication.CreateBuilder(SeedDemoMode.NormalizeArguments(args));
 
     builder.AddSerilogLogging();
     builder.AddObservability();
@@ -70,6 +72,9 @@ try
         .AddFrontDeskModule()
         .AddInsightsModule();
 
+    // After the modules: replaces the clock. Throws outside Development, so a production process never runs on virtual time.
+    var seedDemo = SeedDemoMode.Configure(builder);
+
     var app = builder.Build();
 
     // Development and tests only (Database:MigrateOnStartup), with the migration role hos_migrator.
@@ -104,7 +109,13 @@ try
     // Every endpoint declares exactly one permission or an explicit exemption; otherwise the API does not start.
     app.VerifyEndpointPermissions();
 
+    if (seedDemo)
+    {
+        return await SeedDemoMode.RunAsync(app);
+    }
+
     await app.RunAsync();
+    return 0;
 }
 catch (Exception exception) when (exception is not HostAbortedException)
 {

@@ -45,6 +45,21 @@ A page that:
 3. Shows a "raw SQL without tenant context" demo result from a read-only diagnostic endpoint (demo-only): 0 rows — RLS explained in 3 lines with a link to the ADR.
 4. Shows the latest CI run of the tenant isolation test suite (badge + count of endpoints tested).
 
+## 6a. Demo template seed (since 2026-12-14, ahead of 2.9)
+
+The template hotel's operational data is created by the API itself in a **separate process mode** (`dotnet HospitalityOS.Api.dll seed-demo`, the compose service `seed`):
+
+| Aspect | Design |
+|---|---|
+| Guard | Only in the `Development` environment; in any other environment (or with an unknown `Host:Mode`) the process **does not start** (tests `SeedDemoModeGuardTests`). Never a mode of a serving API: the server listens on `127.0.0.1:0` and exits when done; the compose API waits for it (`service_completed_successfully`) |
+| Clock | `VirtualClock` (real time + offset, never backwards) replaces `IClock`; JWT lifetimes are validated against it (simulated staff sign in again when their 15-minute token has run out in virtual time) |
+| Execution | `HotelOperations` calls the real HTTP endpoints as seeded staff (reception, front office manager, housekeeper, HK supervisor, maintenance supervisor): permissions, validation, idempotency keys (derived from scenario + step) and the outbox all apply. `OutboxQuiescence` waits for the consumers where the next step reads their effects; a failed event stops the run |
+| Fresh hotel | Business day starts 30 days ago; every day: check-outs with card payment, bookings, cleaning and inspection, room assignment and check-ins, OOO/OOS, night audit (FDM); today: up to 14:52 (compressed into the part of today already past) |
+| Later day | The missing days are played with the same routine (deterministic new bookings per date) and audited; nothing is deleted. Same day again: nothing |
+| Picture | 30 occupied / 12 vacant; Dirty 6, Cleaning 4, Clean 20, Inspected 12; 108, 312 OOO, 213 OOS; 6 departures; 8 arrivals (3 unassigned; Amelia Foster in 208 at 15:20); 108's conflict with Lucas Price tomorrow — verified by `DemoTemplateSeedTests`. DND/MUR are not seeded: the privacy dimension arrives with 3.3 (v0.2) |
+
+The simulator below reuses `VirtualClock`, `SimulationApi`, `OutboxQuiescence` and `HotelOperations`.
+
 ## 6. Hotel Day Simulator (v0.2)
 
 A **deterministic scenario engine** that runs real application commands — not an animation.

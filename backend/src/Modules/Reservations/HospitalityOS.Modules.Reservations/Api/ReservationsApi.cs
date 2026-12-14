@@ -125,6 +125,7 @@ internal sealed class ReservationsApi(
             ReservationSource.WalkIn,
             Booker.Create(request.FirstName, request.LastName, request.Email, request.Phone, request.Language, request.VipLevel),
             notes: null,
+            expectedArrivalTime: null,
             [new ReservationLineInput(room.RoomTypeId.Value, request.RatePlanId.Value, request.Adults, request.Children)],
             cancellationToken);
         if (booked.IsFailure)

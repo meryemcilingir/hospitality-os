@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Virtual time + real endpoints (task 2.9 ahead / 3.11 core): a virtual IClock, actor sessions that call the API's
+       real HTTP endpoints, outbox quiescence between steps, and the demo template scenario (Aurora Boutique Hotel).
+       Runs only as the API's separate "seed-demo" process mode in Development (SeedDemoMode), or inside tests. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HospitalityOS.Simulation.Tests" />
+  </ItemGroup>
+
+</Project>

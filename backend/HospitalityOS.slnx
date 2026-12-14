@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/src/Host/">
     <Project Path="src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj" />
+    <Project Path="src/Host/HospitalityOS.Simulation/HospitalityOS.Simulation.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Billing/">
@@ -50,6 +51,7 @@
     <Project Path="tests/HospitalityOS.BuildingBlocks.IntegrationTests/HospitalityOS.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/HospitalityOS.BuildingBlocks.Tests/HospitalityOS.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/HospitalityOS.IntegrationTests.Shared/HospitalityOS.IntegrationTests.Shared.csproj" />
+    <Project Path="tests/HospitalityOS.Simulation.Tests/HospitalityOS.Simulation.Tests.csproj" />
     <Project Path="tests/HospitalityOS.TenantIsolationTests/HospitalityOS.TenantIsolationTests.csproj" />
     <Project Path="tests/HospitalityOS.Testing/HospitalityOS.Testing.csproj" />
   </Folder>

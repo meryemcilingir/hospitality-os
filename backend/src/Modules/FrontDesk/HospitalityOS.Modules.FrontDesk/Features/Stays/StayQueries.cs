@@ -4,6 +4,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.Modules.FrontDesk.Domain.Stays;
 using HospitalityOS.Modules.FrontDesk.Features.Common;
 using HospitalityOS.Modules.FrontDesk.Infrastructure;
 using HospitalityOS.Modules.PropertySetup.Contracts;
@@ -39,6 +40,40 @@ internal sealed class GetStayHandler(FrontDeskDbContext db, ITenantContext tenan
     }
 }
 
+// ---------- ListInHouseStays ----------
+
+/// <summary>
+/// The stays in house now, optionally only those expected to leave on <c>Departure</c> — the front desk's in-house and
+/// departures lists (task 1.13) and the demo seed's day routine. Ordered by room number.
+/// </summary>
+internal sealed record ListInHouseStays(DateOnly? Departure) : IQuery<Result<IReadOnlyList<StayResponse>>>;
+
+internal sealed class ListInHouseStaysHandler(FrontDeskDbContext db, ITenantContext tenant, IPropertySetupApi setup) : IQueryHandler<ListInHouseStays, Result<IReadOnlyList<StayResponse>>>
+{
+    public async Task<Result<IReadOnlyList<StayResponse>>> HandleAsync(ListInHouseStays request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (tenant.PropertyId is not { } propertyId)
+        {
+            return TenancyErrors.PropertyContextMissing;
+        }
+
+        var query = db.Stays.AsNoTracking().Where(stay => stay.PropertyId == propertyId && stay.Status == StayStatus.InHouse);
+        if (request.Departure is { } departure)
+        {
+            query = query.Where(stay => stay.ExpectedDeparture == departure);
+        }
+
+        var stays = await query.ToListAsync(cancellationToken);
+        var numbers = (await setup.GetRoomsAsync(propertyId, cancellationToken)).ToDictionary(room => room.Id, room => room.Number);
+        return stays
+            .Select(stay => StayResponse.From(stay, numbers.GetValueOrDefault(stay.CurrentRoomId)))
+            .OrderBy(stay => stay.RoomNumber?.Length ?? int.MaxValue)
+            .ThenBy(stay => stay.RoomNumber, StringComparer.Ordinal)
+            .ToList();
+    }
+}
+
 // ---------- GetBusinessDay ----------
 
 /// <summary>The property's business date, whether night audit is running and the property's time zone.</summary>
@@ -65,9 +100,17 @@ internal sealed class GetBusinessDayHandler(ITenantContext tenant, BusinessDates
 
 internal static class StayEndpoints
 {
-    /// <summary><c>GET /api/stays/{id}</c> and <c>GET /api/business-day</c> (reservations.view).</summary>
+    /// <summary><c>GET /api/stays/{id}</c>, <c>GET /api/stays?departure</c> (in house) and <c>GET /api/business-day</c> (reservations.view).</summary>
     public static void Map(IEndpointRouteBuilder endpoints, IEndpointRouteBuilder stays)
     {
+        stays.MapGet(
+                string.Empty,
+                async (DateOnly? departure, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.QueryAsync(new ListInHouseStays(departure), cancellationToken)).ToHttpResult())
+            .WithName("ListInHouseStays")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequirePermission(Permissions.Reservations.View);
+
         stays.MapGet(
                 "/{id:guid}",
                 async (Guid id, IDispatcher dispatcher, CancellationToken cancellationToken) =>
