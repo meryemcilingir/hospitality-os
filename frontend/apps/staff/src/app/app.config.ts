@@ -6,7 +6,13 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { AuthStore, authInterceptor, correlationIdInterceptor, provideAuth } from '@hos/shared/auth';
+import {
+  AuthStore,
+  authInterceptor,
+  correlationIdInterceptor,
+  idempotencyKeyInterceptor,
+  provideAuth,
+} from '@hos/shared/auth';
 import { provideTheme } from '@hos/shared/design-tokens';
 import { provideI18n } from '@hos/shared/i18n';
 import { REALTIME_OPTIONS } from '@hos/shared/realtime';
@@ -18,7 +24,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     // Same origin: the API is reached through the dev proxy or the nginx container, so the refresh cookie is first-party.
-    provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor, authInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([correlationIdInterceptor, idempotencyKeyInterceptor, authInterceptor]),
+    ),
     provideRouter(staffShellRoutes, withComponentInputBinding()),
     provideI18n({ availableLanguages: ['en', 'tr'], defaultLanguage: 'en', storageKey: 'hos.staff.language' }),
     provideUi(),

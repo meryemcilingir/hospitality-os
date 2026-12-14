@@ -1,4 +1,4 @@
-import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpContext, HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthStore } from './auth.store';
@@ -68,3 +68,22 @@ export const correlationIdInterceptor: HttpInterceptorFn = (request, next) =>
   isApiRequest(request.url) && !request.headers.has('X-Correlation-Id')
     ? next(request.clone({ setHeaders: { 'X-Correlation-Id': crypto.randomUUID().replaceAll('-', '') } }))
     : next(request);
+
+/**
+ * The `Idempotency-Key` of a command that creates money, inventory or stays (rule E5). The caller keeps one key per user
+ * action — a retry of the same action sends the same key, so the server answers it once.
+ */
+export const IDEMPOTENCY_KEY = new HttpContextToken<string | null>(() => null);
+
+/** A context for `Api.invoke` that sends `key` as `Idempotency-Key`. */
+export function idempotent(key: string): HttpContext {
+  return new HttpContext().set(IDEMPOTENCY_KEY, key);
+}
+
+/** Sends the request's `IDEMPOTENCY_KEY` context value as the `Idempotency-Key` header (our API only). */
+export const idempotencyKeyInterceptor: HttpInterceptorFn = (request, next) => {
+  const key = request.context.get(IDEMPOTENCY_KEY);
+  return key && isApiRequest(request.url)
+    ? next(request.clone({ setHeaders: { 'Idempotency-Key': key } }))
+    : next(request);
+};

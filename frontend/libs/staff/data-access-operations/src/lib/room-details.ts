@@ -1,5 +1,13 @@
 import { inject, Injectable } from '@angular/core';
-import { Api, findFolioByStay, FolioResponse, getStay, MoneyDto, StayResponse } from '@hos/shared/api-client';
+import {
+  Api,
+  findFolioByStay,
+  FolioResponse,
+  getReservation,
+  getStay,
+  MoneyDto,
+  StayResponse,
+} from '@hos/shared/api-client';
 import { AuthStore } from '@hos/shared/auth';
 import { sumMoney } from './money';
 
@@ -18,6 +26,11 @@ export interface FolioSummary {
 export interface RoomStayDetails {
   readonly stay: StayResponse | null;
   readonly folio: FolioSummary | null;
+  /** The booker of the stay's reservation (`reservations.view`). */
+  readonly guest: string | null;
+  readonly vip: boolean;
+  /** Price of the night of `date` (the business date), or of the stay's last night when `date` is outside it. */
+  readonly nightlyRate: MoneyDto | null;
 }
 
 /** Summary of an append-only folio (B-rules): reversed entries and the reversals themselves cancel out. */
@@ -43,12 +56,23 @@ export class RoomDetailsService {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthStore);
 
-  async load(stayId: string): Promise<RoomStayDetails> {
+  async load(stayId: string, date: string | null = null): Promise<RoomStayDetails> {
     const permissions = this.auth.permissionSet();
     const [stay, folio] = await Promise.all([
       permissions.has(STAY_PERMISSION) ? this.api.invoke(getStay, { id: stayId }).catch(() => null) : null,
       permissions.has(FOLIO_PERMISSION) ? this.api.invoke(findFolioByStay, { stayId }).catch(() => null) : null,
     ]);
-    return { stay, folio: folio ? folioSummary(folio) : null };
+    const reservation = stay
+      ? await this.api.invoke(getReservation, { id: stay.reservationId }).catch(() => null)
+      : null;
+    const line = reservation?.lines.find((candidate) => candidate.id === stay?.lineId) ?? reservation?.lines[0];
+    const night = line?.nights.find((candidate) => candidate.date === date) ?? line?.nights.at(-1);
+    return {
+      stay,
+      folio: folio ? folioSummary(folio) : null,
+      guest: reservation ? `${reservation.booker.firstName} ${reservation.booker.lastName}` : null,
+      vip: (reservation?.booker.vipLevel ?? 0) > 0,
+      nightlyRate: night?.amount ?? null,
+    };
   }
 }

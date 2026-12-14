@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
 import { provideRouter } from '@angular/router';
 import { RoomBoardEntry } from '@hos/shared/api-client';
 import { AuthStore } from '@hos/shared/auth';
@@ -41,6 +42,8 @@ function room(number: string, overrides: Partial<RoomBoardEntry> = {}): RoomBoar
 describe('CommandCenterPage', () => {
   const permissions = signal(new Set<string>());
 
+  const frontDesk = { status: signal('idle'), arrivals: signal<unknown[]>([]), unassignedArrivals: signal(0) };
+
   function setup(rooms: RoomBoardEntry[]) {
     TestBed.configureTestingModule({
       imports: [
@@ -78,7 +81,8 @@ describe('CommandCenterPage', () => {
           provide: TimelineStore,
           useValue: { status: signal('ready'), entries: signal([]), fresh: signal([]), load: vi.fn() },
         },
-        { provide: BusinessDayStore, useValue: { timeZoneId: signal('Europe/Istanbul') } },
+        { provide: BusinessDayStore, useValue: { timeZoneId: signal('Europe/Istanbul'), date: signal('2026-12-14') } },
+        { provide: FrontDeskStore, useValue: frontDesk },
       ],
     });
   }
@@ -115,5 +119,23 @@ describe('CommandCenterPage', () => {
     await fixture.whenStable();
     expect(element.querySelector('[data-room="101"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(element.querySelector('[data-testid="selected-room"] h2')?.textContent).toContain('board.room');
+  });
+
+  it('expected_arrivals_count_every_arriving_reservation_also_those_without_a_room', async () => {
+    permissions.set(new Set(['hk.board.view']));
+    setup([room('102', { arrivalToday: true })]);
+    const fixture = TestBed.createComponent(CommandCenterPage);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    // Before the front desk list is loaded, the board's count (arrivals with a room).
+    expect(element.querySelector('[data-testid="kpi-arrivals"] dd')?.textContent).toContain('1');
+
+    frontDesk.arrivals.set([{}, {}, {}]);
+    frontDesk.unassignedArrivals.set(2);
+    frontDesk.status.set('ready');
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="kpi-arrivals"] dd span')?.textContent?.trim()).toBe('3');
+    expect(element.querySelector('[data-testid="kpi-arrivals-unassigned"]')).not.toBeNull();
   });
 });

@@ -49,15 +49,22 @@
   },
   "nav": {
     "sections": {
-      "operations": "Operasyon"
+      "operations": "Operasyon",
+      "frontDesk": "Ön büro"
     },
     "commandCenter": "Komuta Merkezi",
     "roomBoard": "Oda Panosu",
-    "opsTimeline": "Operasyon Akışı"
+    "opsTimeline": "Operasyon Akışı",
+    "frontDesk": "Ön Büro",
+    "reservations": "Rezervasyonlar",
+    "availability": "Müsaitlik",
+    "nightAudit": "Gece Denetimi"
   },
   "common": {
     "retry": "Tekrar dene",
-    "loading": "Yükleniyor"
+    "loading": "Yükleniyor",
+    "back": "Geri",
+    "cancel": "Vazgeç"
   },
   "board": {
     "room": "Oda {{ number }}",
@@ -116,7 +123,8 @@
       "arrivals": "Beklenen varışlar",
       "departures": "Beklenen çıkışlar",
       "outOfOrder": "Arızalı (OOO)",
-      "outOfService": "Hizmet dışı (OOS)"
+      "outOfService": "Hizmet dışı (OOS)",
+      "unassigned": "{{ count }} odasız"
     },
     "rack": {
       "title": "Oda rafı — {{ count }} odanın tümü",
@@ -163,7 +171,10 @@
     "balance": "Bakiye",
     "loading": "Konaklama ayrıntıları yükleniyor…",
     "loadFailed": "Konaklama ayrıntıları yüklenemedi.",
-    "conflict": "Bu oda arızalı ya da hizmet dışıyken bir varış atanmış. Varışı başka odaya taşıyın veya odayı hizmete alın."
+    "conflict": "Bu oda arızalı ya da hizmet dışıyken bir varış atanmış. Varışı başka odaya taşıyın veya odayı hizmete alın.",
+    "guest": "Misafir",
+    "nightlyRate": "Bu geceki fiyat",
+    "openStay": "Konaklama ve folyoyu aç"
   },
   "roomBoard": {
     "title": "Oda Panosu",
@@ -283,6 +294,317 @@
       "work-order-completed": "{{ room }} numaralı odanın iş emri tamamlandı",
       "room-operational-status-changed": "{{ room }} numaralı oda: {{ from }} itibarıyla {{ state }}",
       "room-operational-status-changed-until": "{{ room }} numaralı oda: {{ from }} – {{ to }} arası {{ state }}"
+    }
+  },
+  "frontDesk": {
+    "title": "Ön Büro",
+    "newReservation": "Yeni rezervasyon",
+    "loadFailed": "Bugünün listeleri yüklenemedi.",
+    "guest": "Misafir",
+    "room": "Oda",
+    "roomNumber": "Oda {{ number }}",
+    "roomType": "Oda tipi",
+    "nights": "Gece",
+    "eta": "Tahmini varış",
+    "stay": "Konaklama",
+    "arrival": "Varış",
+    "departure": "Ayrılış",
+    "adults": "Yetişkin",
+    "children": "Çocuk",
+    "ratePlan": "Fiyat",
+    "total": "Toplam",
+    "actions": "İşlemler",
+    "assignRoom": "Oda ata",
+    "amountIn": "Tutar ({{ currency }})",
+    "counts": {
+      "arrivals": "Bugün gelecekler",
+      "departures": "Bugün gidecekler",
+      "inHouse": "Oteldekiler",
+      "ready": "Hazır odalar"
+    },
+    "arrivals": {
+      "title": "Bugün gelecekler",
+      "empty": "Bugün başka gelecek misafir yok.",
+      "noRoom": "Oda yok ({{ type }})",
+      "unassigned": "{{ count }} odasız"
+    },
+    "departures": {
+      "title": "Bugün gidecekler",
+      "empty": "Bugün başka gidecek misafir yok."
+    },
+    "inHouse": {
+      "title": "Oteldeki misafirler",
+      "empty": "Otelde misafir yok."
+    },
+    "conflicts": {
+      "title": "Çakışmalar",
+      "empty": "Önümüzdeki iki haftada atanmış hiçbir oda arızalı veya hizmet dışı değil."
+    },
+    "ready": {
+      "title": "Satışa hazır odalar",
+      "empty": "Şu anda boş ve temiz oda yok."
+    },
+    "guestForm": {
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "email": "E-posta",
+      "phone": "Telefon",
+      "language": "Dil",
+      "source": "Kanal",
+      "notes": "Notlar"
+    },
+    "languages": {
+      "en": "İngilizce",
+      "de": "Almanca",
+      "tr": "Türkçe",
+      "ru": "Rusça",
+      "ar": "Arapça"
+    },
+    "sources": {
+      "Phone": "Telefon",
+      "Direct": "Doğrudan",
+      "Ota": "Online acente",
+      "WalkIn": "Kapıdan"
+    },
+    "validation": {
+      "required": "Zorunlu.",
+      "email": "Geçerli bir e-posta adresi girin.",
+      "amount": "25 veya 12.50 gibi bir tutar girin."
+    },
+    "checkIn": {
+      "title": "Giriş",
+      "action": "Giriş yap",
+      "confirm": "Giriş yap",
+      "confirmOverride": "Yine de giriş yap",
+      "notReady": "Oda henüz temiz değil. Misafir yine de alacaksa nedenini yazın.",
+      "overrideReason": "Neden",
+      "done": "{{ guest }}, {{ number }} numaralı odaya giriş yaptı."
+    },
+    "checkOut": {
+      "title": "Çıkış",
+      "action": "Çıkış yap",
+      "confirm": "Çıkış yap",
+      "payAndCheckOut": "Ödemeyi al ve çıkış yap",
+      "done": "{{ guest }}, {{ number }} numaralı odadan çıkış yaptı."
+    },
+    "walkIn": {
+      "title": "Kapıdan misafir",
+      "action": "Kapıdan misafir",
+      "confirm": "Giriş yap",
+      "done": "Kapıdan gelen misafir {{ number }} numaralı odaya girdi.",
+      "noRooms": "Şu anda boş ve temiz oda yok.",
+      "loadingRates": "Fiyatlar yükleniyor…",
+      "noRates": "Bu oda ve tarihler için fiyat yok."
+    },
+    "extend": {
+      "title": "Konaklamayı uzat",
+      "action": "Uzat",
+      "confirm": "Uzat",
+      "current": "Şu anki ayrılış: {{ date }}",
+      "newDeparture": "Yeni ayrılış",
+      "roomTaken": "Oda eklenen geceler için dolu. Aynı tipte boş odalar:",
+      "noProposals": "O geceler için aynı tipte boş oda yok.",
+      "done": "Konaklama uzatıldı."
+    },
+    "move": {
+      "title": "Oda değiştir",
+      "action": "Oda değiştir",
+      "confirm": "Taşı",
+      "current": "Şu an {{ number }} numaralı odada",
+      "target": "Yeni oda",
+      "reason": "Neden",
+      "otherType": "farklı tip",
+      "noRooms": "Şu anda boş ve temiz oda yok.",
+      "done": "Misafir taşındı."
+    },
+    "payment": {
+      "title": "Ödeme al",
+      "action": "Ödeme al",
+      "confirm": "Kaydet",
+      "method": "Ödeme yöntemi",
+      "reference": "Referans (isteğe bağlı)",
+      "done": "Ödeme kaydedildi.",
+      "methods": {
+        "Card": "Kart",
+        "Cash": "Nakit",
+        "BankTransfer": "Havale",
+        "Other": "Diğer"
+      }
+    },
+    "charge": {
+      "title": "Masraf ekle",
+      "action": "Masraf ekle",
+      "confirm": "Ekle",
+      "description": "Açıklama",
+      "category": "Kategori",
+      "done": "Masraf eklendi.",
+      "categories": {
+        "FoodAndBeverage": "Yiyecek ve içecek",
+        "Service": "Hizmet",
+        "Other": "Diğer",
+        "Room": "Oda",
+        "Penalty": "Ceza"
+      }
+    },
+    "reverse": {
+      "title": "Kaydı iptal et",
+      "action": "İptal et",
+      "confirm": "İptal et",
+      "reason": "Neden",
+      "done": "Kayıt iptal edildi."
+    },
+    "folio": {
+      "title": "Folyo",
+      "loading": "Folyo yükleniyor…",
+      "loadFailed": "Folyo yüklenemedi.",
+      "noAccess": "Folyoları göremezsiniz.",
+      "empty": "Henüz kayıt yok. Oda ücretlerini gece denetimi işler.",
+      "date": "Tarih",
+      "description": "Açıklama",
+      "amount": "Tutar",
+      "charges": "Masraflar",
+      "payments": "Ödemeler",
+      "balance": "Bakiye",
+      "reversed": "iptal edildi",
+      "roomCharge": "Oda ücreti",
+      "charge": "{{ description }}",
+      "reversal": "İptal kaydı",
+      "payment": {
+        "Card": "Kartla ödeme",
+        "Cash": "Nakit ödeme",
+        "BankTransfer": "Havale",
+        "Other": "Ödeme"
+      }
+    },
+    "errors": {
+      "general": "İşlem yapılamadı. Lütfen tekrar deneyin.",
+      "reservations.no_availability": "Müsaitlik yok — son oda az önce satıldı.",
+      "reservations.arrival_in_the_past": "Varış bugünün iş tarihinden önce.",
+      "reservations.occupancy_exceeded": "Bu oda tipi için misafir sayısı fazla.",
+      "reservations.rate_not_available": "Bu fiyatın her gece için tutarı yok.",
+      "reservations.rate_plan_not_sellable": "Bu fiyat şu anda satılamıyor.",
+      "reservations.stale_version": "Rezervasyonu başka biri değiştirdi. Yeniden yüklendi.",
+      "reservations.not_confirmed": "Yalnızca onaylı rezervasyonlar değiştirilebilir.",
+      "reservations.room_type_mismatch": "Bu oda başka bir tipte.",
+      "reservations.room_out_of_service": "Bu oda bu gecelerin bazılarında arızalı veya hizmet dışı.",
+      "reservations.room_already_assigned": "Bu oda bu geceler için dolu.",
+      "reservations.arrival_not_today": "Yalnızca bugün gelen misafirlerin girişi yapılabilir.",
+      "reservations.no_room_assigned": "Önce oda atayın.",
+      "reservations.extension_multi_line": "Birden çok odalı rezervasyonların konaklaması buradan uzatılamaz.",
+      "reservations.extension_not_later": "Yeni ayrılış şu ankinden sonra olmalı.",
+      "reservations.same_room": "Misafir zaten bu odada.",
+      "frontdesk.room_not_ready": "Oda henüz temiz değil.",
+      "frontdesk.room_out_of_service": "Oda arızalı veya hizmet dışı.",
+      "frontdesk.room_occupied": "Bu odada başka bir misafir var.",
+      "frontdesk.already_checked_in": "Bu misafirin girişi zaten yapıldı.",
+      "frontdesk.stay_not_in_house": "Misafir artık otelde değil.",
+      "frontdesk.stale_version": "Konaklamayı başka biri değiştirdi. Yenileyip tekrar deneyin.",
+      "frontdesk.night_audit_running": "Gece denetimi çalışıyor.",
+      "frontdesk.night_audit_too_early": "Bu iş günü henüz bitmedi.",
+      "billing.balance_not_zero": "Çıkış için bakiye sıfır olmalı. Önce ödemeyi kaydedin.",
+      "billing.reversal_above_limit": "Bu tutarı ön büro müdürü iptal edebilir.",
+      "billing.already_reversed": "Bu kayıt zaten iptal edildi.",
+      "auth.permission_denied": "Bu işlem için yetkiniz yok.",
+      "request.validation_failed": "Bazı alanlar geçerli değil."
+    }
+  },
+  "availability": {
+    "title": "Müsaitlik",
+    "previous": "Önceki iki hafta",
+    "next": "Sonraki iki hafta",
+    "loadFailed": "Müsaitlik yüklenemedi.",
+    "caption": "Oda tipi ve gece başına kalan oda ve en iyi fiyat",
+    "soldOut": "Dolu",
+    "legend": "Her gece hâlâ satılabilir oda sayısını ve en iyi fiyatı gösterir. Rezervasyona başlamak için bir gece seçin.",
+    "roomsLeft": "oda kaldı"
+  },
+  "reservations": {
+    "title": "Rezervasyonlar",
+    "arrivingFrom": "Varış başlangıcı",
+    "search": "Misafir veya onay numarası",
+    "empty": "Bu iki haftada gelen rezervasyon yok.",
+    "loadFailed": "Rezervasyonlar yüklenemedi."
+  },
+  "wizard": {
+    "title": "Yeni rezervasyon",
+    "steps": "Adımlar",
+    "step": {
+      "dates": "Tarihler ve misafirler",
+      "room": "Oda ve fiyat",
+      "guest": "Misafir",
+      "confirm": "Onay"
+    },
+    "searchAvailability": "Müsaitlik ara",
+    "departureAfterArrival": "Ayrılış varıştan sonra olmalı.",
+    "roomsLeft": "{{ count }} oda kaldı",
+    "noRoomTypes": "Bu misafir sayısına uygun oda tipi yok.",
+    "justSold": "Müsaitlik yok — son oda az önce satıldı. Aynı tarihler için hâlâ boş olan odalar bunlar.",
+    "continue": "Devam",
+    "book": "Rezervasyonu yap",
+    "booked": "{{ number }} numaralı rezervasyon yapıldı.",
+    "stayLabel": "{{ from }} – {{ to }} · {{ nights }} gece · {{ guests }} misafir"
+  },
+  "reservation": {
+    "notFound": "Rezervasyon bulunamadı",
+    "notFoundHint": "Başka bir otele ait olabilir veya artık mevcut değil.",
+    "confirmation": "Onay no",
+    "statusLabel": "Durum",
+    "status": {
+      "Confirmed": "Onaylı",
+      "InHouse": "Otelde",
+      "CheckedOut": "Çıkış yaptı",
+      "Cancelled": "İptal",
+      "NoShow": "Gelmedi"
+    },
+    "openStay": "Konaklamayı aç",
+    "cancel": "Rezervasyonu iptal et",
+    "cancelTitle": "Rezervasyon iptal edilsin mi?",
+    "cancelMessage": "{{ guest }} adına rezervasyon iptal edilir ve odaları serbest kalır. Ücretsiz iptal süresi geçtiyse ceza uygulanır.",
+    "cancelled": "Rezervasyon iptal edildi.",
+    "booking": "Rezervasyon",
+    "penalty": "İptal cezası",
+    "party": "{{ adults }} yetişkin, {{ children }} çocuk",
+    "noRoom": "Oda atanmadı",
+    "releaseRoom": "Odayı bırak",
+    "changeRoom": "Odayı değiştir",
+    "suggestions": "Bu tipte boş odalar",
+    "noSuggestions": "Konaklamanın tamamı için bu tipte boş oda yok.",
+    "assigned": "{{ number }} numaralı oda atandı.",
+    "nightlyPrices": "Gecelik fiyatlar ve koşullar",
+    "guestStillIn": "misafir hâlâ odada",
+    "notCleanYet": "henüz temiz değil"
+  },
+  "stay": {
+    "title": "Konaklama",
+    "notFound": "Konaklama bulunamadı",
+    "checkedIn": "Giriş",
+    "status": {
+      "InHouse": "Otelde",
+      "CheckedOut": "Çıkış yaptı"
+    }
+  },
+  "nightAudit": {
+    "title": "Gece Denetimi",
+    "businessDate": "İş tarihi",
+    "steps": "Adımlar",
+    "explanation": "Gece denetimi iş gününü kapatır: günü kilitler, gelmeyen misafirleri işaretler, oteldeki her misafirin oda ücretini bir kez işler, günün rakamlarını kaydeder ve sonraki iş gününü açar.",
+    "start": "Gece denetimini başlat",
+    "resume": "Devam et",
+    "completed": "{{ date }} kapatıldı. İş tarihi artık {{ next }}.",
+    "failed": "Bir adım başarısız oldu. Tamamlanan adımlar geçerli; devam ederek sürdürebilirsiniz.",
+    "tooEarly": "{{ date }} iş günü henüz bitmedi, denetlenecek bir şey yok. Gece yarısından sonra tekrar çalıştırın.",
+    "running": "Gece denetimi zaten çalışıyor.",
+    "step": {
+      "LockBusinessDay": "İş gününü kilitle",
+      "MarkNoShows": "Gelmeyenleri işaretle",
+      "PostRoomCharges": "Oda ücretlerini işle",
+      "SnapshotDailyFigures": "Günün rakamlarını kaydet",
+      "AdvanceBusinessDate": "Sonraki iş gününü aç"
+    },
+    "stepStatus": {
+      "Pending": "bekliyor",
+      "Completed": "tamam",
+      "Failed": "başarısız"
     }
   }
 }

@@ -1,0 +1,126 @@
+import { inject, Injectable, Injector } from '@angular/core';
+import { Router } from '@angular/router';
+import { FolioEntryResponse, FolioResponse, StayResponse } from '@hos/shared/api-client';
+import { TranslocoService } from '@hos/shared/i18n';
+import { MatDialog, MatSnackBar } from '@hos/shared/ui';
+import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
+import { BusinessDayStore } from '@hos/staff/data-access-operations';
+import { firstValueFrom } from 'rxjs';
+import { CheckInDialog, CheckInDialogData } from '../dialogs/check-in.dialog';
+import { CheckOutDialog, CheckOutDialogData } from '../dialogs/check-out.dialog';
+import { ConfirmDialog, ConfirmDialogData } from '../dialogs/confirm.dialog';
+import { ChargeDialog, PaymentDialog, ReverseDialog } from '../dialogs/folio.dialogs';
+import { ExtendStayDialog, MoveRoomDialog, StayChangeData } from '../dialogs/stay-change.dialogs';
+import { WalkInDialog } from '../dialogs/walk-in.dialog';
+
+const DIALOG_WIDTH = '480px';
+
+/**
+ * Opens the front desk dialogs, and after a successful action refreshes the day's lists and confirms it in a short
+ * message (screen readers hear it through the snack bar's live region). Provided by each page (`providers`), so the
+ * dialogs get the page's injector and see the shell's stores (`FrontDeskStore`, `BusinessDayStore`).
+ */
+@Injectable()
+export class FrontDeskActions {
+  private readonly injector = inject(Injector);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly router = inject(Router);
+
+  async checkIn(
+    data: CheckInDialogData,
+    frontDesk: InstanceType<typeof FrontDeskStore>,
+    businessDay: InstanceType<typeof BusinessDayStore>,
+  ): Promise<StayResponse | undefined> {
+    const stay = await this.open<StayResponse>(CheckInDialog, data);
+    if (stay) {
+      this.done('frontDesk.checkIn.done', { guest: data.guest, number: stay.roomNumber });
+      this.refresh(frontDesk, businessDay);
+    }
+    return stay;
+  }
+
+  async checkOut(
+    data: CheckOutDialogData,
+    frontDesk: InstanceType<typeof FrontDeskStore>,
+    businessDay: InstanceType<typeof BusinessDayStore>,
+  ): Promise<boolean> {
+    const done = (await this.open<boolean>(CheckOutDialog, data)) === true;
+    if (done) {
+      this.done('frontDesk.checkOut.done', { guest: data.guest, number: data.roomNumber });
+      this.refresh(frontDesk, businessDay);
+    }
+    return done;
+  }
+
+  async walkIn(
+    frontDesk: InstanceType<typeof FrontDeskStore>,
+    businessDay: InstanceType<typeof BusinessDayStore>,
+  ): Promise<void> {
+    const stay = await this.open<StayResponse>(WalkInDialog, null, '560px');
+    if (stay) {
+      this.done('frontDesk.walkIn.done', { number: stay.roomNumber });
+      this.refresh(frontDesk, businessDay);
+      await this.router.navigate(['/stays', stay.id]);
+    }
+  }
+
+  extend(data: StayChangeData): Promise<StayResponse | undefined> {
+    return this.afterChange(this.open<StayResponse>(ExtendStayDialog, data), 'frontDesk.extend.done');
+  }
+
+  move(data: StayChangeData): Promise<StayResponse | undefined> {
+    return this.afterChange(this.open<StayResponse>(MoveRoomDialog, data), 'frontDesk.move.done');
+  }
+
+  payment(folio: FolioResponse): Promise<FolioResponse | undefined> {
+    return this.afterChange(this.open<FolioResponse>(PaymentDialog, folio), 'frontDesk.payment.done');
+  }
+
+  charge(folio: FolioResponse): Promise<FolioResponse | undefined> {
+    return this.afterChange(this.open<FolioResponse>(ChargeDialog, folio), 'frontDesk.charge.done');
+  }
+
+  reverse(folio: FolioResponse, entry: FolioEntryResponse): Promise<FolioResponse | undefined> {
+    return this.afterChange(this.open<FolioResponse>(ReverseDialog, { folio, entry }), 'frontDesk.reverse.done');
+  }
+
+  async confirm(data: ConfirmDialogData): Promise<boolean> {
+    return (await this.open<boolean>(ConfirmDialog, data, '400px')) === true;
+  }
+
+  /** A short confirmation of an action, in the user's language. */
+  done(key: string, params?: Record<string, unknown>): void {
+    this.snackBar.open(this.transloco.translate(key, params), undefined, { duration: 4000 });
+  }
+
+  private async afterChange<T>(result: Promise<T | undefined>, key: string): Promise<T | undefined> {
+    const value = await result;
+    if (value) {
+      this.done(key);
+    }
+    return value;
+  }
+
+  private refresh(
+    frontDesk: InstanceType<typeof FrontDeskStore>,
+    businessDay: InstanceType<typeof BusinessDayStore>,
+  ): void {
+    const date = businessDay.date();
+    if (date) {
+      void frontDesk.load(date);
+    }
+  }
+
+  private open<T>(component: unknown, data: unknown, width = DIALOG_WIDTH): Promise<T | undefined> {
+    const ref = this.dialog.open(component as never, {
+      data,
+      width,
+      maxWidth: 'calc(100vw - 2rem)',
+      autoFocus: 'first-tabbable',
+      injector: this.injector,
+    });
+    return firstValueFrom(ref.afterClosed()) as Promise<T | undefined>;
+  }
+}

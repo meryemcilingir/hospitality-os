@@ -49,15 +49,22 @@
   },
   "nav": {
     "sections": {
-      "operations": "Operations"
+      "operations": "Operations",
+      "frontDesk": "Front desk"
     },
     "commandCenter": "Command Center",
     "roomBoard": "Room Board",
-    "opsTimeline": "Ops Timeline"
+    "opsTimeline": "Ops Timeline",
+    "frontDesk": "Front Desk",
+    "reservations": "Reservations",
+    "availability": "Availability",
+    "nightAudit": "Night Audit"
   },
   "common": {
     "retry": "Try again",
-    "loading": "Loading"
+    "loading": "Loading",
+    "back": "Back",
+    "cancel": "Cancel"
   },
   "board": {
     "room": "Room {{ number }}",
@@ -116,7 +123,8 @@
       "arrivals": "Expected arrivals",
       "departures": "Expected departures",
       "outOfOrder": "Out of order (OOO)",
-      "outOfService": "Out of service (OOS)"
+      "outOfService": "Out of service (OOS)",
+      "unassigned": "{{ count }} without a room"
     },
     "rack": {
       "title": "Room Rack — all {{ count }} rooms",
@@ -163,7 +171,10 @@
     "balance": "Balance",
     "loading": "Loading stay details…",
     "loadFailed": "Stay details could not be loaded.",
-    "conflict": "An arrival is assigned to this room while it is out of order or out of service. Move the arrival or return the room to service."
+    "conflict": "An arrival is assigned to this room while it is out of order or out of service. Move the arrival or return the room to service.",
+    "guest": "Guest",
+    "nightlyRate": "Tonight's rate",
+    "openStay": "Open stay and folio"
   },
   "roomBoard": {
     "title": "Room Board",
@@ -283,6 +294,317 @@
       "work-order-completed": "Work order for room {{ room }} completed",
       "room-operational-status-changed": "Room {{ room }}: {{ state }} from {{ from }}",
       "room-operational-status-changed-until": "Room {{ room }}: {{ state }} from {{ from }} to {{ to }}"
+    }
+  },
+  "frontDesk": {
+    "title": "Front Desk",
+    "newReservation": "New reservation",
+    "loadFailed": "Today's lists could not be loaded.",
+    "guest": "Guest",
+    "room": "Room",
+    "roomNumber": "Room {{ number }}",
+    "roomType": "Room type",
+    "nights": "Nights",
+    "eta": "Expected arrival",
+    "stay": "Stay",
+    "arrival": "Arrival",
+    "departure": "Departure",
+    "adults": "Adults",
+    "children": "Children",
+    "ratePlan": "Rate",
+    "total": "Total",
+    "actions": "Actions",
+    "assignRoom": "Assign room",
+    "amountIn": "Amount ({{ currency }})",
+    "counts": {
+      "arrivals": "Arrivals today",
+      "departures": "Departures today",
+      "inHouse": "In house",
+      "ready": "Rooms ready"
+    },
+    "arrivals": {
+      "title": "Arrivals today",
+      "empty": "No more arrivals today.",
+      "noRoom": "No room yet ({{ type }})",
+      "unassigned": "{{ count }} without a room"
+    },
+    "departures": {
+      "title": "Departures today",
+      "empty": "No more departures today."
+    },
+    "inHouse": {
+      "title": "Guests in house",
+      "empty": "No guests in house."
+    },
+    "conflicts": {
+      "title": "Conflicts",
+      "empty": "No assigned room is out of order or out of service in the next two weeks."
+    },
+    "ready": {
+      "title": "Rooms ready to sell",
+      "empty": "No clean vacant room is free right now."
+    },
+    "guestForm": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "phone": "Phone",
+      "language": "Language",
+      "source": "Booked via",
+      "notes": "Notes"
+    },
+    "languages": {
+      "en": "English",
+      "de": "German",
+      "tr": "Turkish",
+      "ru": "Russian",
+      "ar": "Arabic"
+    },
+    "sources": {
+      "Phone": "Phone",
+      "Direct": "Direct",
+      "Ota": "Online travel agency",
+      "WalkIn": "Walk-in"
+    },
+    "validation": {
+      "required": "Required.",
+      "email": "Enter a valid email address.",
+      "amount": "Enter an amount such as 25 or 12.50."
+    },
+    "checkIn": {
+      "title": "Check in",
+      "action": "Check in",
+      "confirm": "Check in",
+      "confirmOverride": "Check in anyway",
+      "notReady": "The room is not clean yet. If the guest takes it anyway, note why.",
+      "overrideReason": "Reason",
+      "done": "{{ guest }} checked in to room {{ number }}."
+    },
+    "checkOut": {
+      "title": "Check out",
+      "action": "Check out",
+      "confirm": "Check out",
+      "payAndCheckOut": "Take payment and check out",
+      "done": "{{ guest }} checked out of room {{ number }}."
+    },
+    "walkIn": {
+      "title": "Walk-in",
+      "action": "Walk-in",
+      "confirm": "Check in",
+      "done": "Walk-in checked in to room {{ number }}.",
+      "noRooms": "No clean vacant room is free right now.",
+      "loadingRates": "Loading rates…",
+      "noRates": "No rate is available for this room and these dates."
+    },
+    "extend": {
+      "title": "Extend stay",
+      "action": "Extend",
+      "confirm": "Extend",
+      "current": "Departure now: {{ date }}",
+      "newDeparture": "New departure",
+      "roomTaken": "The room is taken for the added nights. Free rooms of the same type:",
+      "noProposals": "No room of the same type is free for those nights.",
+      "done": "Stay extended."
+    },
+    "move": {
+      "title": "Move room",
+      "action": "Move room",
+      "confirm": "Move",
+      "current": "Now in room {{ number }}",
+      "target": "New room",
+      "reason": "Reason",
+      "otherType": "other type",
+      "noRooms": "No clean vacant room is free right now.",
+      "done": "Guest moved."
+    },
+    "payment": {
+      "title": "Record payment",
+      "action": "Record payment",
+      "confirm": "Record",
+      "method": "Payment method",
+      "reference": "Reference (optional)",
+      "done": "Payment recorded.",
+      "methods": {
+        "Card": "Card",
+        "Cash": "Cash",
+        "BankTransfer": "Bank transfer",
+        "Other": "Other"
+      }
+    },
+    "charge": {
+      "title": "Post charge",
+      "action": "Post charge",
+      "confirm": "Post",
+      "description": "Description",
+      "category": "Category",
+      "done": "Charge posted.",
+      "categories": {
+        "FoodAndBeverage": "Food and beverage",
+        "Service": "Service",
+        "Other": "Other",
+        "Room": "Room",
+        "Penalty": "Penalty"
+      }
+    },
+    "reverse": {
+      "title": "Reverse entry",
+      "action": "Reverse",
+      "confirm": "Reverse",
+      "reason": "Reason",
+      "done": "Entry reversed."
+    },
+    "folio": {
+      "title": "Folio",
+      "loading": "Loading the folio…",
+      "loadFailed": "The folio could not be loaded.",
+      "noAccess": "You cannot see folios.",
+      "empty": "No entries yet. Room charges are posted by the night audit.",
+      "date": "Date",
+      "description": "Description",
+      "amount": "Amount",
+      "charges": "Charges",
+      "payments": "Payments",
+      "balance": "Balance",
+      "reversed": "reversed",
+      "roomCharge": "Room charge",
+      "charge": "{{ description }}",
+      "reversal": "Reversal",
+      "payment": {
+        "Card": "Card payment",
+        "Cash": "Cash payment",
+        "BankTransfer": "Bank transfer",
+        "Other": "Payment"
+      }
+    },
+    "errors": {
+      "general": "That did not work. Please try again.",
+      "reservations.no_availability": "No availability — the last room was just sold.",
+      "reservations.arrival_in_the_past": "The arrival is before today's business date.",
+      "reservations.occupancy_exceeded": "Too many guests for this room type.",
+      "reservations.rate_not_available": "This rate has no price for every night.",
+      "reservations.rate_plan_not_sellable": "This rate cannot be sold right now.",
+      "reservations.stale_version": "Someone else changed this reservation. It was reloaded.",
+      "reservations.not_confirmed": "Only confirmed reservations can be changed.",
+      "reservations.room_type_mismatch": "That room is of another type.",
+      "reservations.room_out_of_service": "That room is out of order or out of service for some of these nights.",
+      "reservations.room_already_assigned": "That room is already taken for these nights.",
+      "reservations.arrival_not_today": "Only today's arrivals can be checked in.",
+      "reservations.no_room_assigned": "Assign a room first.",
+      "reservations.extension_multi_line": "Stays of reservations with several rooms cannot be extended here.",
+      "reservations.extension_not_later": "The new departure must be later than the current one.",
+      "reservations.same_room": "The guest is already in that room.",
+      "frontdesk.room_not_ready": "The room is not clean yet.",
+      "frontdesk.room_out_of_service": "The room is out of order or out of service.",
+      "frontdesk.room_occupied": "Another guest is in that room.",
+      "frontdesk.already_checked_in": "This guest is already checked in.",
+      "frontdesk.stay_not_in_house": "The guest is no longer in house.",
+      "frontdesk.stale_version": "Someone else changed this stay. Reload and try again.",
+      "frontdesk.night_audit_running": "The night audit is running.",
+      "frontdesk.night_audit_too_early": "This business date is not over yet.",
+      "billing.balance_not_zero": "The balance must be zero to check out. Record the payment first.",
+      "billing.reversal_above_limit": "This amount needs a front office manager to reverse it.",
+      "billing.already_reversed": "This entry was already reversed.",
+      "auth.permission_denied": "You do not have permission to do this.",
+      "request.validation_failed": "Some fields are not valid."
+    }
+  },
+  "availability": {
+    "title": "Availability",
+    "previous": "Previous two weeks",
+    "next": "Next two weeks",
+    "loadFailed": "Availability could not be loaded.",
+    "caption": "Rooms left and best available rate per room type and night",
+    "soldOut": "Sold out",
+    "legend": "Each night shows the rooms still sellable and the best available rate. Choose a night to start a reservation.",
+    "roomsLeft": "rooms left"
+  },
+  "reservations": {
+    "title": "Reservations",
+    "arrivingFrom": "Arriving from",
+    "search": "Guest or confirmation number",
+    "empty": "No reservations arrive in these two weeks.",
+    "loadFailed": "Reservations could not be loaded."
+  },
+  "wizard": {
+    "title": "New reservation",
+    "steps": "Steps",
+    "step": {
+      "dates": "Dates and guests",
+      "room": "Room and rate",
+      "guest": "Guest",
+      "confirm": "Confirm"
+    },
+    "searchAvailability": "Search availability",
+    "departureAfterArrival": "The departure must be after the arrival.",
+    "roomsLeft": "{{ count }} left",
+    "noRoomTypes": "No room type fits this party.",
+    "justSold": "No availability — the last room was just sold. These rooms are still free for the same dates.",
+    "continue": "Continue",
+    "book": "Book",
+    "booked": "Reservation {{ number }} booked.",
+    "stayLabel": "{{ from }} – {{ to }} · {{ nights }} nights · {{ guests }} guests"
+  },
+  "reservation": {
+    "notFound": "Reservation not found",
+    "notFoundHint": "It may belong to another hotel or no longer exist.",
+    "confirmation": "Confirmation",
+    "statusLabel": "Status",
+    "status": {
+      "Confirmed": "Confirmed",
+      "InHouse": "In house",
+      "CheckedOut": "Checked out",
+      "Cancelled": "Cancelled",
+      "NoShow": "No-show"
+    },
+    "openStay": "Open stay",
+    "cancel": "Cancel reservation",
+    "cancelTitle": "Cancel the reservation?",
+    "cancelMessage": "The reservation of {{ guest }} is cancelled and its rooms are released. A penalty applies if the free cancellation period is over.",
+    "cancelled": "Reservation cancelled.",
+    "booking": "Booking",
+    "penalty": "Cancellation penalty",
+    "party": "{{ adults }} adults, {{ children }} children",
+    "noRoom": "No room assigned",
+    "releaseRoom": "Release room",
+    "changeRoom": "Change room",
+    "suggestions": "Free rooms of this type",
+    "noSuggestions": "No room of this type is free for the whole stay.",
+    "assigned": "Room {{ number }} assigned.",
+    "nightlyPrices": "Nightly prices and policy",
+    "guestStillIn": "guest still in",
+    "notCleanYet": "not clean yet"
+  },
+  "stay": {
+    "title": "Stay",
+    "notFound": "Stay not found",
+    "checkedIn": "Checked in",
+    "status": {
+      "InHouse": "In house",
+      "CheckedOut": "Checked out"
+    }
+  },
+  "nightAudit": {
+    "title": "Night Audit",
+    "businessDate": "Business date",
+    "steps": "Steps",
+    "explanation": "The night audit closes the business date: it locks the day, marks guests who did not arrive as no-shows, posts every in-house guest's room charge once, records the day's figures and opens the next business date.",
+    "start": "Run night audit",
+    "resume": "Resume",
+    "completed": "{{ date }} is closed. The business date is now {{ next }}.",
+    "failed": "A step failed. The completed steps stay done; resume to continue.",
+    "tooEarly": "The business date {{ date }} is not over yet, so there is nothing to audit. Run it again after midnight.",
+    "running": "The night audit is already running.",
+    "step": {
+      "LockBusinessDay": "Lock the business day",
+      "MarkNoShows": "Mark no-shows",
+      "PostRoomCharges": "Post room charges",
+      "SnapshotDailyFigures": "Record the day's figures",
+      "AdvanceBusinessDate": "Open the next business date"
+    },
+    "stepStatus": {
+      "Pending": "waiting",
+      "Completed": "done",
+      "Failed": "failed"
     }
   }
 }

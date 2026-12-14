@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { RoomBoardEntry } from '@hos/shared/api-client';
 import { LanguageService, TranslocoPipe } from '@hos/shared/i18n';
 import { IconComponent, MatIconButton } from '@hos/shared/ui';
 import { formatDate, formatMoney, nightsBetween } from '@hos/shared/util';
-import { FLAG_CONFLICT, FLAG_VIP, RoomDetailsService } from '@hos/staff/data-access-operations';
+import { BusinessDayStore, FLAG_CONFLICT, FLAG_VIP, RoomDetailsService } from '@hos/staff/data-access-operations';
 import {
   CLEANLINESS_ICON,
   CLEANLINESS_TEXT,
@@ -15,12 +16,12 @@ import {
 
 /**
  * Details of the selected room: its four dimensions and today's flags from the board, and — for an occupied room —
- * the stay (`reservations.view`) and the folio totals (`folio.view`), each shown only with its permission. Guest names
- * are not part of the board and not shown here.
+ * the guest, the stay dates, tonight's rate (`reservations.view`) and the folio balance (`folio.view`), each shown only
+ * with its permission, with a link to the stay and its folio.
  */
 @Component({
   selector: 'hos-room-panel',
-  imports: [TranslocoPipe, IconComponent, MatIconButton],
+  imports: [TranslocoPipe, RouterLink, IconComponent, MatIconButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -105,6 +106,17 @@ import {
 
         @if (room.stayId && !details.isLoading() && !details.error()) {
           @if (details.value(); as value) {
+            @if (value.guest; as guest) {
+              <dt class="text-hos-text-muted">{{ 'roomPanel.guest' | transloco }}</dt>
+              <dd class="m-0 font-medium" data-testid="room-panel-guest">
+                {{ guest }}
+                @if (value.vip) {
+                  <span class="status-inline ms-1 text-hos-xs text-hos-text-secondary"
+                    ><hos-icon name="star" size="sm" variant="status" />{{ 'board.flags.vip' | transloco }}</span
+                  >
+                }
+              </dd>
+            }
             @if (value.stay; as stay) {
               <dt class="text-hos-text-muted">{{ 'roomPanel.stay' | transloco }}</dt>
               <dd class="m-0 data-text">
@@ -117,17 +129,26 @@ import {
                 </span>
               </dd>
             }
+            @if (value.nightlyRate; as rate) {
+              <dt class="text-hos-text-muted">{{ 'roomPanel.nightlyRate' | transloco }}</dt>
+              <dd class="m-0 data-text" data-testid="room-panel-rate">{{ money(rate.amount, rate.currency) }}</dd>
+            }
             @if (value.folio; as folio) {
-              <dt class="text-hos-text-muted">{{ 'roomPanel.charges' | transloco }}</dt>
-              <dd class="m-0 data-text">{{ money(folio.charges.amount, folio.charges.currency) }}</dd>
-              <dt class="text-hos-text-muted">{{ 'roomPanel.payments' | transloco }}</dt>
-              <dd class="m-0 data-text">{{ money(folio.payments.amount, folio.payments.currency) }}</dd>
               <dt class="font-medium">{{ 'roomPanel.balance' | transloco }}</dt>
-              <dd class="m-0 data-text font-semibold">{{ money(folio.balance.amount, folio.balance.currency) }}</dd>
+              <dd class="m-0 data-text font-semibold" data-testid="room-panel-balance">
+                {{ money(folio.balance.amount, folio.balance.currency) }}
+              </dd>
             }
           }
         }
       </dl>
+      @if (room.stayId && details.value()?.stay) {
+        <a
+          [routerLink]="['/stays', room.stayId]"
+          class="mt-3 inline-flex items-center gap-1 text-hos-sm font-medium text-hos-text-secondary hover:text-hos-text-primary"
+          >{{ 'roomPanel.openStay' | transloco }}<hos-icon name="chevron_right" size="sm"
+        /></a>
+      }
       <!-- Status lines stay outside the list: a <dl> holds only term/description pairs. -->
       @if (room.stayId && details.isLoading()) {
         <p class="m-0 mt-2 text-hos-sm text-hos-text-muted" role="status">{{ 'roomPanel.loading' | transloco }}</p>
@@ -150,11 +171,12 @@ export class RoomPanelComponent {
 
   private readonly languages = inject(LanguageService);
   private readonly service = inject(RoomDetailsService);
+  private readonly businessDay = inject(BusinessDayStore);
 
   /** Reloads when the room's stay changes (check-in, check-out, room move); `undefined` = nothing to load. */
   protected readonly details = resource({
     params: () => this.room()?.stayId ?? undefined,
-    loader: ({ params }) => this.service.load(params),
+    loader: ({ params }) => this.service.load(params, this.businessDay.date()),
   });
 
   protected readonly cleanliness = computed(() => (this.room() ? cleanlinessKey(this.room() as RoomBoardEntry) : ''));

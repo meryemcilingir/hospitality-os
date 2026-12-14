@@ -5,7 +5,9 @@ import { BoardKpis } from '@hos/staff/data-access-operations';
 
 /**
  * Today's key figures from the board (design 05): occupancy as occupied / sellable rooms (out of order is not
- * sellable, out of service is), expected arrivals and departures, rooms out of order and out of service.
+ * sellable, out of service is), expected arrivals and departures, rooms out of order and out of service. Expected
+ * arrivals come from the front desk's list when it is known (every arriving reservation, also those still without a
+ * room); the board alone only sees arrivals that already have a room.
  */
 @Component({
   selector: 'hos-kpi-strip',
@@ -27,7 +29,14 @@ import { BoardKpis } from '@hos/staff/data-access-operations';
       </div>
       <div class="px-5 py-4" data-testid="kpi-arrivals">
         <dt class="text-hos-sm text-hos-text-secondary">{{ 'commandCenter.kpi.arrivals' | transloco }}</dt>
-        <dd class="data-text m-0 text-hos-2xl font-semibold">{{ kpis().arrivals }}</dd>
+        <dd class="m-0">
+          <span class="data-text block text-hos-2xl font-semibold">{{ arrivals()?.total ?? kpis().arrivals }}</span>
+          @if (arrivals()?.unassigned; as unassigned) {
+            <span class="text-hos-xs text-hos-text-muted" data-testid="kpi-arrivals-unassigned">
+              {{ 'commandCenter.kpi.unassigned' | transloco: { count: unassigned } }}
+            </span>
+          }
+        </dd>
       </div>
       <div class="px-5 py-4" data-testid="kpi-departures">
         <dt class="text-hos-sm text-hos-text-secondary">{{ 'commandCenter.kpi.departures' | transloco }}</dt>
@@ -46,6 +55,8 @@ import { BoardKpis } from '@hos/staff/data-access-operations';
 })
 export class KpiStripComponent {
   readonly kpis = input.required<BoardKpis>();
+  /** Today's arrivals from the front desk (all reservations, with how many still need a room); `null` = unknown. */
+  readonly arrivals = input<{ readonly total: number; readonly unassigned: number } | null>(null);
   private readonly languages = inject(LanguageService);
 
   protected readonly occupancy = computed(() => {

@@ -29,6 +29,7 @@ import {
   ThemeToggleComponent,
 } from '@hos/shared/ui';
 import { formatDate, formatTime } from '@hos/shared/util';
+import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
 import { BusinessDayStore, RoomBoardStore, TimelineStore } from '@hos/staff/data-access-operations';
 import { map } from 'rxjs';
 import { LANGUAGE_LABELS } from '../language-switcher/language-switcher.component';
@@ -47,7 +48,7 @@ const WIDE = '(min-width: 1024px)';
 @Component({
   selector: 'hos-shell-layout',
   // One live copy per session, shared by the header and the operations pages (they reload when the property changes).
-  providers: [BusinessDayStore, RoomBoardStore, TimelineStore],
+  providers: [BusinessDayStore, RoomBoardStore, TimelineStore, FrontDeskStore],
   imports: [
     NgTemplateOutlet,
     RouterOutlet,

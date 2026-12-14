@@ -41,6 +41,39 @@ export const NAVIGATION: readonly NavSection[] = [
       },
     ],
   },
+  {
+    label: 'nav.sections.frontDesk',
+    items: [
+      {
+        path: '/front-desk',
+        label: 'nav.frontDesk',
+        icon: 'concierge',
+        permission: 'reservations.view',
+        requiresProperty: true,
+      },
+      {
+        path: '/reservations',
+        label: 'nav.reservations',
+        icon: 'book_online',
+        permission: 'reservations.view',
+        requiresProperty: true,
+      },
+      {
+        path: '/availability',
+        label: 'nav.availability',
+        icon: 'calendar_month',
+        permission: 'reservations.view',
+        requiresProperty: true,
+      },
+      {
+        path: '/night-audit',
+        label: 'nav.nightAudit',
+        icon: 'fact_check',
+        permission: 'night-audit.run',
+        requiresProperty: true,
+      },
+    ],
+  },
 ];
 
 /** The sections and items a user with `permissions` may see in the context; empty sections are dropped. */

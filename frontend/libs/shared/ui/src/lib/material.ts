@@ -12,3 +12,15 @@ export { MatProgressBar } from '@angular/material/progress-bar';
 export { MatSelect } from '@angular/material/select';
 export { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 export { MatToolbar } from '@angular/material/toolbar';
+export {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogActions,
+  MatDialogClose,
+  MatDialogContent,
+  MatDialogRef,
+  MatDialogTitle,
+} from '@angular/material/dialog';
+export { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
+export { MatSnackBar } from '@angular/material/snack-bar';
+export { MatProgressSpinner } from '@angular/material/progress-spinner';

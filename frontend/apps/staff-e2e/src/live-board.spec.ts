@@ -42,7 +42,9 @@ const isReady = (room: BoardRoom) => room.cleanliness === 'Clean' || room.cleanl
  * clean yet is taken with the front desk's documented override (F1).
  */
 async function freeRoom(api: APIRequestContext, except: string[] = []): Promise<BoardRoom & { businessDate: string }> {
-  const { businessDate, rooms } = await board(api);
+  const { rooms } = await board(api);
+  // FrontDesk owns the business date; right after a night audit the board may still be catching up.
+  const businessDate = ((await (await api.get('/api/business-day')).json()) as { date: string }).date;
   const candidates = rooms.filter(
     (candidate) =>
       candidate.occupancy === 'Vacant' &&
@@ -94,7 +96,8 @@ test('a check-out in another session shows on the board in under a second', asyn
   const stayId = await walkIn(api, room, room.businessDate);
 
   await signIn(page, '/room-board');
-  await expect(cell(page, room.number)).toHaveAttribute('data-occupancy', 'Occupied');
+  // Right after a night audit (F-5 runs before this file) the outbox works through hundreds of events first.
+  await expect(cell(page, room.number)).toHaveAttribute('data-occupancy', 'Occupied', { timeout: 30_000 });
 
   // The change happens when the check-out commits (its response). From then on the outbox (woken by NOTIFY), the
   // Insights projection and the SignalR hint must reach the screen in under a second. The total from sending the
