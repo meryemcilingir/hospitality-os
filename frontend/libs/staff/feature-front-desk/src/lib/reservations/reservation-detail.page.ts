@@ -1,0 +1,344 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  Api,
+  assignRoom,
+  cancelReservation,
+  getReservation,
+  ReservationLineResponse,
+  RoomSuggestion,
+  suggestRooms,
+  unassignRoom,
+} from '@hos/shared/api-client';
+import { AuthStore } from '@hos/shared/auth';
+import { TranslocoPipe } from '@hos/shared/i18n';
+import { EmptyStateComponent, IconComponent, MatButton } from '@hos/shared/ui';
+import { FrontDeskStore, guestName, shortTime } from '@hos/staff/data-access-front-desk';
+import { BusinessDayStore, RoomBoardStore } from '@hos/staff/data-access-operations';
+import { actionErrorKey } from '../shared/action-error';
+import { FrontDeskActions } from '../shared/front-desk-actions';
+import { FrontDeskFormat } from '../shared/front-desk-format';
+import { FrontDeskPermissions } from '../shared/permissions';
+
+/**
+ * Reservation detail (task 1.13): guest, dates, lines with nightly prices and policy, the room of each line — assign
+ * from the suggestions (free rooms of the booked type, R6/R7), release it —, check-in on the arrival day and
+ * cancellation. An in-house reservation links to its stay.
+ */
+@Component({
+  selector: 'hos-reservation-detail-page',
+  imports: [RouterLink, TranslocoPipe, IconComponent, MatButton, EmptyStateComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [FrontDeskActions],
+  host: { class: 'flex flex-col gap-4' },
+  template: `
+    @if (reservation.error()) {
+      <hos-empty-state
+        icon="book_online"
+        [title]="'reservation.notFound' | transloco"
+        [description]="'reservation.notFoundHint' | transloco"
+      >
+        <a mat-flat-button routerLink="/front-desk" class="mt-2">{{ 'nav.frontDesk' | transloco }}</a>
+      </hos-empty-state>
+    } @else if (reservation.hasValue()) {
+      @let r = reservation.value();
+      <div class="flex flex-wrap items-start gap-3">
+        <div class="flex-1">
+          <h1 class="m-0 text-hos-xl font-semibold">{{ guest() }}</h1>
+          <p class="m-0 text-hos-sm text-hos-text-secondary">
+            {{ 'reservation.confirmation' | transloco }} <span class="data-text">{{ r.confirmationNumber }}</span> ·
+            <span data-testid="reservation-status">{{ 'reservation.status.' + r.status | transloco }}</span>
+          </p>
+        </div>
+        @if (stayId(); as stayId) {
+          <a mat-flat-button [routerLink]="['/stays', stayId]"
+            ><hos-icon name="person" size="sm" />{{ 'reservation.openStay' | transloco }}</a
+          >
+        }
+        @if (canCancel()) {
+          <button mat-stroked-button type="button" (click)="cancel()">{{ 'reservation.cancel' | transloco }}</button>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="critical-status m-0 flex items-start gap-2 px-3 py-2 text-hos-sm" role="alert">
+          <hos-icon name="error" size="sm" variant="critical" />{{ error()! | transloco }}
+        </p>
+      }
+
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <section class="rounded-hos-md border border-hos-border bg-hos-surface p-4" aria-labelledby="booking-heading">
+          <h2 id="booking-heading" class="m-0 mb-2 text-hos-md font-semibold">
+            {{ 'reservation.booking' | transloco }}
+          </h2>
+          <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-hos-sm">
+            <dt class="text-hos-text-muted">{{ 'frontDesk.stay' | transloco }}</dt>
+            <dd class="data-text m-0">{{ format.date(r.arrival) }} – {{ format.date(r.departure) }}</dd>
+            <dt class="text-hos-text-muted">{{ 'frontDesk.eta' | transloco }}</dt>
+            <dd class="data-text m-0" data-testid="reservation-eta">{{ eta() ?? '—' }}</dd>
+            <dt class="text-hos-text-muted">{{ 'frontDesk.guestForm.source' | transloco }}</dt>
+            <dd class="m-0">{{ 'frontDesk.sources.' + r.source | transloco }}</dd>
+            <dt class="text-hos-text-muted">{{ 'frontDesk.guestForm.email' | transloco }}</dt>
+            <dd class="m-0 break-all">{{ r.booker.email ?? '—' }}</dd>
+            <dt class="text-hos-text-muted">{{ 'frontDesk.guestForm.phone' | transloco }}</dt>
+            <dd class="m-0">{{ r.booker.phone ?? '—' }}</dd>
+            @if (r.notes) {
+              <dt class="text-hos-text-muted">{{ 'frontDesk.guestForm.notes' | transloco }}</dt>
+              <dd class="m-0">{{ r.notes }}</dd>
+            }
+            <dt class="font-medium">{{ 'frontDesk.total' | transloco }}</dt>
+            <dd class="data-text m-0 font-semibold">{{ format.money(r.total) }}</dd>
+            @if (r.cancellationPenalty) {
+              <dt class="text-hos-text-muted">{{ 'reservation.penalty' | transloco }}</dt>
+              <dd class="data-text m-0">{{ format.money(r.cancellationPenalty) }}</dd>
+            }
+          </dl>
+        </section>
+
+        <div class="flex flex-col gap-4">
+          @for (line of r.lines; track line.id) {
+            <section
+              class="rounded-hos-md border border-hos-border bg-hos-surface p-4"
+              [attr.aria-label]="line.roomTypeCode"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="m-0 flex-1 text-hos-md font-semibold">
+                  <span class="data-text">{{ line.roomTypeCode }}</span> · {{ line.ratePlanName }}
+                </h2>
+                <span class="text-hos-sm text-hos-text-secondary">
+                  {{ 'reservation.party' | transloco: { adults: line.adults, children: line.children } }}
+                </span>
+              </div>
+
+              <div class="mt-3 flex flex-wrap items-center gap-2 text-hos-sm" data-testid="line-room">
+                <hos-icon name="key" size="sm" />
+                @if (roomOf(line); as segment) {
+                  <span>{{ 'frontDesk.roomNumber' | transloco: { number: segment.roomNumber } }}</span>
+                  @if (segment.blockedBy) {
+                    <span class="critical-status status-inline px-2 py-0.5"
+                      ><hos-icon name="block" size="sm" variant="critical" />{{
+                        'board.operational.' + segment.blockedBy | transloco
+                      }}</span
+                    >
+                  }
+                  @if (canAssign()) {
+                    <button mat-button type="button" (click)="unassign(line)">
+                      {{ 'reservation.releaseRoom' | transloco }}
+                    </button>
+                  }
+                } @else {
+                  <span class="text-hos-warning">{{ 'reservation.noRoom' | transloco }}</span>
+                }
+                @if (canAssign()) {
+                  <button mat-stroked-button type="button" (click)="loadSuggestions(line)">
+                    {{ (roomOf(line) ? 'reservation.changeRoom' : 'frontDesk.assignRoom') | transloco }}
+                  </button>
+                }
+                @if (canCheckIn() && roomOf(line)) {
+                  <button mat-flat-button type="button" (click)="checkIn(line)">
+                    <hos-icon name="login" size="sm" />{{ 'frontDesk.checkIn.action' | transloco }}
+                  </button>
+                }
+              </div>
+
+              @if (suggestionsFor() === line.id) {
+                <div class="mt-3" role="group" [attr.aria-label]="'reservation.suggestions' | transloco">
+                  @if (suggestions().length) {
+                    <p class="m-0 mb-2 text-hos-sm text-hos-text-secondary">
+                      {{ 'reservation.suggestions' | transloco }}
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                      @for (room of rankedSuggestions(); track room.roomId) {
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          [attr.data-room]="room.number"
+                          [attr.data-vacant]="room.vacant"
+                          (click)="assign(line, room)"
+                        >
+                          <span class="data-text">{{ room.number }}</span>
+                          @if (!room.vacant) {
+                            <span class="ms-1 text-hos-xs text-hos-text-secondary"
+                              >· {{ 'reservation.guestStillIn' | transloco }}</span
+                            >
+                          } @else if (!room.ready) {
+                            <span class="ms-1 text-hos-xs text-hos-text-secondary"
+                              >· {{ 'reservation.notCleanYet' | transloco }}</span
+                            >
+                          }
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    <p class="m-0 text-hos-sm text-hos-text-secondary">{{ 'reservation.noSuggestions' | transloco }}</p>
+                  }
+                </div>
+              }
+
+              <details class="mt-3 text-hos-sm">
+                <summary class="cursor-pointer text-hos-text-secondary">
+                  {{ 'reservation.nightlyPrices' | transloco }}
+                </summary>
+                <ul class="m-0 mt-2 list-none p-0">
+                  @for (night of line.nights; track night.date) {
+                    <li class="flex justify-between border-t border-hos-divider py-1">
+                      <span class="data-text">{{ format.date(night.date, { weekday: true }) }}</span>
+                      <span class="data-text">{{ format.money(night.amount) }}</span>
+                    </li>
+                  }
+                </ul>
+                <p class="m-0 mt-2 text-hos-text-secondary">{{ line.cancellationPolicy.name }}</p>
+              </details>
+            </section>
+          }
+        </div>
+      </div>
+    } @else {
+      <div
+        class="h-72 animate-pulse rounded-hos-md bg-hos-skeleton motion-reduce:animate-none"
+        role="status"
+        [attr.aria-label]="'common.loading' | transloco"
+      ></div>
+    }
+  `,
+})
+export class ReservationDetailPage {
+  readonly id = input.required<string>();
+
+  private readonly api = inject(Api);
+  private readonly auth = inject(AuthStore);
+  private readonly frontDesk = inject(FrontDeskStore);
+  private readonly businessDay = inject(BusinessDayStore);
+  private readonly board = inject(RoomBoardStore);
+  private readonly actions = inject(FrontDeskActions);
+  protected readonly format = inject(FrontDeskFormat);
+
+  protected readonly reservation = resource({
+    params: () => this.id(),
+    loader: ({ params }) => this.api.invoke(getReservation, { id: params }),
+  });
+  protected readonly error = signal<string | null>(null);
+  protected readonly suggestionsFor = signal<string | null>(null);
+  protected readonly suggestions = signal<readonly RoomSuggestion[]>([]);
+
+  /**
+   * Free rooms for the stay; those the guest can enter now come first (vacant and clean), then vacant rooms still being
+   * cleaned, then rooms whose guest leaves today but is still in (board).
+   */
+  protected readonly rankedSuggestions = computed(() => {
+    const rooms = this.board.rooms();
+    return this.suggestions()
+      .map((room) => {
+        const state = rooms[room.roomId];
+        const vacant = state ? state.occupancy === 'Vacant' : true;
+        const ready = state ? state.cleanliness === 'Clean' || state.cleanliness === 'Inspected' : true;
+        return { ...room, vacant, ready, rank: vacant ? (ready ? 0 : 1) : 2 };
+      })
+      .sort((a, b) => a.rank - b.rank);
+  });
+
+  protected readonly guest = computed(() =>
+    this.reservation.hasValue() ? guestName(this.reservation.value().booker) : '',
+  );
+  protected readonly eta = computed(() =>
+    this.reservation.hasValue() ? shortTime(this.reservation.value().expectedArrivalTime) : null,
+  );
+  private readonly confirmed = computed(
+    () => this.reservation.hasValue() && this.reservation.value().status === 'Confirmed',
+  );
+  protected readonly canAssign = computed(() => this.confirmed() && this.can(FrontDeskPermissions.assignRoom));
+  protected readonly canCancel = computed(() => this.confirmed() && this.can(FrontDeskPermissions.cancel));
+  protected readonly canCheckIn = computed(
+    () =>
+      this.confirmed() &&
+      this.can(FrontDeskPermissions.checkIn) &&
+      this.reservation.value()?.arrival === this.businessDay.date(),
+  );
+  protected readonly stayId = computed(
+    () => this.frontDesk.stays().find((stay) => stay.reservationId === this.id())?.id ?? null,
+  );
+
+  protected roomOf(line: ReservationLineResponse) {
+    return line.rooms.at(-1) ?? null;
+  }
+
+  protected async loadSuggestions(line: ReservationLineResponse): Promise<void> {
+    this.error.set(null);
+    try {
+      this.suggestions.set(await this.api.invoke(suggestRooms, { id: this.id(), lineId: line.id }));
+      this.suggestionsFor.set(line.id);
+    } catch (error) {
+      this.error.set(actionErrorKey(error));
+    }
+  }
+
+  protected async assign(line: ReservationLineResponse, room: RoomSuggestion): Promise<void> {
+    await this.change(async () => {
+      const updated = await this.api.invoke(assignRoom, {
+        id: this.id(),
+        lineId: line.id,
+        body: { roomId: room.roomId, allowTypeChange: false },
+      });
+      this.reservation.set(updated);
+      this.suggestionsFor.set(null);
+      this.actions.done('reservation.assigned', { number: room.number });
+    });
+  }
+
+  protected async unassign(line: ReservationLineResponse): Promise<void> {
+    await this.change(async () => {
+      this.reservation.set(await this.api.invoke(unassignRoom, { id: this.id(), lineId: line.id }));
+    });
+  }
+
+  protected async checkIn(line: ReservationLineResponse): Promise<void> {
+    const segment = this.roomOf(line);
+    const stay = await this.actions.checkIn(
+      {
+        reservationId: this.id(),
+        lineId: line.id,
+        guest: this.guest(),
+        roomNumber: segment?.roomNumber ?? null,
+        nights: line.nights.length,
+      },
+      this.frontDesk,
+      this.businessDay,
+    );
+    if (stay) {
+      this.reservation.reload();
+    }
+  }
+
+  protected async cancel(): Promise<void> {
+    const confirmed = await this.actions.confirm({
+      title: 'reservation.cancelTitle',
+      message: 'reservation.cancelMessage',
+      confirm: 'reservation.cancel',
+      params: { guest: this.guest() },
+    });
+    if (confirmed) {
+      await this.change(async () => {
+        this.reservation.set(await this.api.invoke(cancelReservation, { id: this.id() }));
+        this.actions.done('reservation.cancelled');
+      });
+    }
+  }
+
+  private can(permission: string): boolean {
+    return this.auth.permissionSet().has(permission);
+  }
+
+  private async change(action: () => Promise<void>): Promise<void> {
+    this.error.set(null);
+    try {
+      await action();
+      const date = this.businessDay.date();
+      if (date) {
+        void this.frontDesk.load(date);
+      }
+    } catch (error) {
+      this.error.set(actionErrorKey(error));
+      this.reservation.reload();
+    }
+  }
+}

@@ -1,8 +1,9 @@
 import { Routes } from '@angular/router';
 import { anonymousGuard, authGuard, contextSelectedGuard } from '@hos/shared/auth';
+import { frontDeskRoutes } from '@hos/staff/feature-front-desk';
 import { operationsRoutes } from '@hos/staff/feature-operations';
 
-/** Top-level routes of the staff app. Feature pages are lazy children of the layout (operations: tasks 2.5, 2.6). */
+/** Top-level routes of the staff app. Feature pages are lazy children of the layout (operations: 2.5, 2.6; front desk: 1.13). */
 export const staffShellRoutes: Routes = [
   {
     path: 'login',
@@ -20,7 +21,7 @@ export const staffShellRoutes: Routes = [
     path: '',
     canActivate: [authGuard, contextSelectedGuard],
     loadComponent: () => import('./layout/shell-layout.component').then((m) => m.ShellLayoutComponent),
-    children: operationsRoutes,
+    children: [...operationsRoutes, ...frontDeskRoutes],
   },
   { path: '**', redirectTo: '' },
 ];

@@ -5,6 +5,7 @@ import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
 import { EmptyStateComponent, IconComponent, MatButton } from '@hos/shared/ui';
 import { isoDateIn } from '@hos/shared/util';
+import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
 import {
   BOARD_PERMISSION,
   BusinessDayStore,
@@ -71,7 +72,7 @@ const TIMELINE_PREVIEW = 8;
           </div>
         }
         @case ('ready') {
-          <hos-kpi-strip [kpis]="board.kpis()" />
+          <hos-kpi-strip [kpis]="board.kpis()" [arrivals]="arrivals()" />
 
           <div class="grid gap-4 min-[1680px]:grid-cols-[minmax(0,1fr)_320px]">
             <section class="rounded-hos-md border border-hos-border bg-hos-surface p-4" aria-labelledby="rack-heading">
@@ -204,7 +205,15 @@ export class CommandCenterPage {
   protected readonly board = inject(RoomBoardStore);
   protected readonly timeline = inject(TimelineStore);
   protected readonly businessDay = inject(BusinessDayStore);
+  private readonly frontDesk = inject(FrontDeskStore);
   private readonly auth = inject(AuthStore);
+
+  /** Expected arrivals counted from the reservations (also those without a room), once the front desk list is loaded. */
+  protected readonly arrivals = computed(() =>
+    this.frontDesk.status() === 'ready'
+      ? { total: this.frontDesk.arrivals().length, unassigned: this.frontDesk.unassignedArrivals() }
+      : null,
+  );
 
   protected readonly hasProperty = computed(() => this.auth.currentProperty() !== null);
   protected readonly canBoard = computed(() => this.auth.permissionSet().has(BOARD_PERMISSION));

@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Front desk screens (task 1.13): dashboard, availability calendar, reservations list, new reservation wizard, reservation detail with room assignment and check-in, stay with folio, night audit wizard; check-in, check-out, walk-in, extend, room move, payment, charge and reversal dialogs; EN/TR. Playwright flows F-1, F-4, F-5 and axe checks for every new page.
+- `GET /api/room-type-inventory` nights carry the base plan's price (`baseRate`, additive).
+- `idempotencyKeyInterceptor` / `idempotent(key)` in `shared/auth`; `.warning-status` utility class.
+
+### Changed
+- Command Center: "Expected arrivals" counts every arriving reservation, also those without a room; the room panel shows the guest, the stay dates, tonight's rate and the balance, with a link to the stay.
+
+### Added
 - Demo template data through the real API (template part of task 2.9, ahead): the API's `seed-demo` process mode (Development only; refuses to start elsewhere) runs on a virtual clock and plays 30 days of Aurora Boutique Hotel — ~120 reservations, in-house guests, folios with room charges from a night audit every night, housekeeping, OOO/OOS and the 108 conflict — up to the design brief's picture; on later days it rolls forward. Compose service `seed` runs it before the API; `scripts/seed-dev` reruns it. New project `HospitalityOS.Simulation` (virtual clock, actor sessions, outbox quiescence, hotel operations) — the core of the simulator (3.11).
 - `expectedArrivalTime` on reservations (create and read, additive).
 - `GET /api/reservations?arrivalFrom&arrivalTo&departureFrom&departureTo&status` and `GET /api/stays?departure` (in house).

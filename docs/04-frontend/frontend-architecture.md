@@ -44,7 +44,7 @@ Transloco setup, `LanguageService`), `shared/ui` (ui), `shared/util` (util: Prob
 added `shared/design-tokens` (util: token stylesheets, `ThemeService`, tenant accent check). Tasks 2.5/2.6 added
 `staff/data-access-operations` (`RoomBoardStore`, `TimelineStore`, `BusinessDayStore`, `RoomDetailsService`, pure board
 and timeline helpers) and `staff/feature-operations` (Command Center, Room Board, Ops Timeline); `shared/util` gained the
-display formatters (dates and times in the property's time zone, money, percent). Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
+display formatters (dates and times in the property's time zone, money, percent). Task 1.13 added `staff/data-access-front-desk` (`FrontDeskStore`: today's arrivals, departures, in house, conflicts, ready rooms; pure helpers) and `staff/feature-front-desk` (front desk pages and dialogs); dialogs open with the page's injector (`FrontDeskActions` is provided per page) so they see the shell's stores. Commands that create money, inventory or stays send an `Idempotency-Key` through `idempotent(key)` (an `HttpContext` read by `idempotencyKeyInterceptor` in `shared/auth`), one key per user action. Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
 the initial bundle (e.g. SignalR loads with the first lazy route that needs it). Libs are not buildable; their unit
 tests run Angular's `@angular/build:unit-test` builder with the staff app's build options
 (`buildTarget: staff:build:development`) and the lib's own `tsconfig.spec.json`, so only the lib's specs run.

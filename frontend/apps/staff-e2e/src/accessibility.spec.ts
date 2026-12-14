@@ -8,6 +8,7 @@ import { A11Y_THEMES, A11Y_VIEWPORTS, A11yTheme, expectNoSeriousA11yViolations }
  */
 const receptionist = { email: 'reception@aurora.test', password: 'Aurora-Demo-2026!' };
 const owner = { email: 'owner@aurora.test', password: 'Aurora-Demo-2026!' };
+const frontOffice = { email: 'frontoffice@aurora.test', password: 'Aurora-Demo-2026!' };
 
 async function signIn(page: Page, user: { email: string; password: string }): Promise<void> {
   await page.getByLabel('Email').fill(user.email);
@@ -60,6 +61,48 @@ for (const viewport of A11Y_VIEWPORTS) {
 
         await openPage(page, '/ops-timeline', 'Ops Timeline');
         await check('Ops Timeline');
+      });
+
+      test('front desk screens have no serious accessibility violations', async ({ page }, testInfo) => {
+        const check = (label: string) =>
+          expectNoSeriousA11yViolations(page, testInfo, `${label} (${theme}, ${viewport.name})`);
+        await page.goto('/login');
+        // The front office manager sees every front desk page, the night audit included (it is not run here).
+        await signIn(page, frontOffice);
+
+        await openPage(page, '/front-desk', 'Front Desk');
+        await expect(page.getByTestId('front-desk-counts')).toBeVisible();
+        await check('Front Desk');
+
+        await page.getByRole('button', { name: 'Walk-in' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check('Walk-in dialog');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+
+        await page.getByTestId('arrivals').getByRole('link').first().click();
+        await expect(page.getByTestId('reservation-status')).toBeVisible();
+        await check('Reservation detail');
+
+        await openPage(page, '/front-desk', 'Front Desk');
+        await page.getByTestId('in-house').getByRole('link').first().click();
+        await expect(page.getByTestId('folio-balance')).toBeVisible();
+        await check('Stay and folio');
+
+        await openPage(page, '/availability', 'Availability');
+        await expect(page.getByTestId('availability-grid')).toBeVisible();
+        await check('Availability');
+
+        await openPage(page, '/reservations', 'Reservations');
+        await check('Reservations');
+
+        await openPage(page, '/reservations/new', 'New reservation');
+        await page.getByRole('button', { name: 'Search availability' }).click();
+        await expect(page.locator('fieldset[data-room-type]').first()).toBeVisible();
+        await check('New reservation, room and rate');
+
+        await openPage(page, '/night-audit', 'Night Audit');
+        await check('Night audit');
       });
 
       // The navigation is a drawer only on narrow screens.

@@ -1,0 +1,19 @@
+{
+  "name": "staff-feature-front-desk",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/staff/feature-front-desk/src",
+  "prefix": "hos",
+  "projectType": "library",
+  "tags": ["scope:staff", "type:feature"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "libs/staff/feature-front-desk/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

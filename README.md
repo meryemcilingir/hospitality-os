@@ -70,13 +70,17 @@ It is also a portfolio project: every important decision is written down as an
   session reaches the board 85 ms after the commit (Playwright, criterion < 1 s); resync after a dropped connection.
   ![Command Center](docs/design/screenshots/command-center-light.png)
 - ✅ **Ops Timeline** — every operational event as a readable EN/TR entry, live, with gap-free catch-up by sequence.
+- ✅ **Front desk** — dashboard (arrivals with and without a room, departures, in house, conflicts, ready rooms),
+  availability calendar, booking wizard with "just sold" alternatives, room assignment, check-in/out, walk-in,
+  extension, room move, stay with folio, night audit wizard; flows F-1, F-4 and F-5 pass in Playwright.
+- ✅ **Demo hotel with history** — `docker compose up` plays 30 days of Aurora Boutique Hotel through the real API on a
+  virtual clock (≈ 120 reservations, in-house guests, folios, night audits).
 - ✅ **Housekeeping and maintenance backends** — cleanliness, cleaning tasks, work orders, out-of-order periods with
   conflict detection (API; screens planned).
 
 ### Planned
 | Feature | Release |
 |---|---|
-| 🗓 Front-desk UI (booking wizard, availability calendar, check-in/out, folio, night audit) | v0.1 |
 | 🗓 Housekeeping and maintenance apps (mobile screens) | v0.1 |
 | 🗓 **Live Multi-Role Demo** — switch roles in one click and watch panels react | v0.1 |
 | 🗓 **Tenant Isolation Playground** — two hotels, provably unable to see each other | v0.1 |

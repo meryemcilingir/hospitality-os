@@ -1,4 +1,5 @@
 using FluentValidation;
+using HospitalityOS.BuildingBlocks.Api;
 using HospitalityOS.BuildingBlocks.Authorization;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
@@ -19,7 +20,8 @@ namespace HospitalityOS.Modules.Reservations.Features.Inventory;
 /// <summary>
 /// The inventory of the property's room types on <c>[from, to]</c> (inclusive; default 14 days from today, at most
 /// 366): physical, out of order, sold, blocked, overbooking limit and available per night. Nights without a row
-/// (outside the horizon) are absent.
+/// (outside the horizon) are absent. Each night carries the base plan's (BAR) price of the room type, when set — the
+/// availability calendar shows it next to the count (task 1.13, additive).
 /// </summary>
 internal sealed record GetRoomTypeInventory(DateOnly? From, DateOnly? To) : IQuery<Result<RoomTypeInventoryResponse>>;
 
@@ -27,7 +29,7 @@ internal sealed record RoomTypeInventoryResponse(DateOnly From, DateOnly To, IRe
 
 internal sealed record RoomTypeInventoryRow(Guid RoomTypeId, string Code, string Name, IReadOnlyList<InventoryNight> Nights);
 
-internal sealed record InventoryNight(DateOnly Date, int Physical, int OutOfOrder, int Sold, int Blocked, int OverbookingLimit, int Available);
+internal sealed record InventoryNight(DateOnly Date, int Physical, int OutOfOrder, int Sold, int Blocked, int OverbookingLimit, int Available, MoneyDto? BaseRate = null);
 
 internal sealed class GetRoomTypeInventoryValidator : AbstractValidator<GetRoomTypeInventory>
 {
@@ -67,6 +69,16 @@ internal sealed class GetRoomTypeInventoryHandler(ReservationsDbContext db, ITen
             .OrderBy(row => row.Date)
             .ToListAsync(cancellationToken);
         var byType = rows.ToLookup(row => row.RoomTypeId);
+        var basePlan = await db.RatePlans.AsNoTracking()
+            .Where(plan => plan.PropertyId == propertyId && !plan.IsDerived && plan.IsActive)
+            .Select(plan => (Contracts.RatePlanId?)plan.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var prices = basePlan is { } planId
+            ? (await db.DailyRates.AsNoTracking()
+                    .Where(rate => rate.PropertyId == propertyId && rate.RatePlanId == planId && rate.Date >= from && rate.Date <= to)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(rate => (rate.RoomTypeId, rate.Date), rate => MoneyDto.From(rate.Amount))
+            : [];
 
         var roomTypes = await setup.GetRoomTypesAsync(propertyId, cancellationToken);
         return new RoomTypeInventoryResponse(
@@ -77,7 +89,10 @@ internal sealed class GetRoomTypeInventoryHandler(ReservationsDbContext db, ITen
                     type.Id.Value,
                     type.Code,
                     type.Name,
-                    [.. byType[type.Id].Select(row => new InventoryNight(row.Date, row.PhysicalCount, row.OutOfOrder, row.Sold, row.Blocked, row.OverbookingLimit, row.Available))])),
+                    [
+                        .. byType[type.Id].Select(row => new InventoryNight(
+                            row.Date, row.PhysicalCount, row.OutOfOrder, row.Sold, row.Blocked, row.OverbookingLimit, row.Available, prices.GetValueOrDefault((row.RoomTypeId, row.Date)))),
+                    ])),
             ]);
     }
 }
