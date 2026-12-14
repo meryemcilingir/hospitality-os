@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Ops Timeline payload is an allow-list per TL event: guest identifiers and staff free text (room-move, reversal and OOO/OOS reasons) never reach the timeline; the room-move summary no longer carries the reason. Tests require every TL event field to be classified.
+- Docs: Insights rebuild is a manual maintenance job (orchestrator) planned for phase 5; GDPR erasure (6.3) covers the timeline; CLAUDE.md asks to verify the build in deliberate break attempts.
+
 ### Added
 - `property.settings-changed` carries the property's `timeZoneId` (additive).
 - Ops Timeline backend (task 2.6): one entry per TL event with its own per-property sequence, i18n summary key and arguments, actor, room and payload; `GET /api/insights/timeline` with `afterSequence` catch-up; live feed `insights.timeline-entry-added`; daily 90-day retention job.

@@ -38,6 +38,8 @@ public sealed class TimelineTests(PostgresFixture database)
         Assert.Equal("Staff", checkedIn.GetProperty("actorType").GetString());
         Assert.Equal(UserIdOf(hotel.Desk), checkedIn.GetProperty("actorId").GetGuid());
         Assert.Equal(room, checkedIn.GetProperty("payload").GetProperty("roomId").GetGuid());
+        Assert.False(checkedIn.GetProperty("payload").TryGetProperty("guestIds", out _)); // allow-list, no guest identifiers
+        Assert.False(created.GetProperty("payload").TryGetProperty("guestId", out _));
         Assert.Equal(8, created.GetProperty("summaryArgs").GetProperty("confirmationNo").GetString()!.Length);
         var sequences = entries.Select(entry => entry.GetProperty("sequence").GetInt64()).ToList();
         Assert.Equal(sequences.Order(), sequences); // oldest first

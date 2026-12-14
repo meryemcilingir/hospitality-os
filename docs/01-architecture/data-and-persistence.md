@@ -86,7 +86,8 @@ ALTER TABLE reservations.room_assignments
 
 ## 6. Read models (Insights)
 - Separate tables in `insights` schema, updated by event consumers (idempotent via inbox).
-- Rebuildable: a rebuild command replays from source modules' query contracts (not from outbox, which is pruned).
+- At run time read models are fed **only by integration events** (Insights has no synchronous dependency, modules.md §3).
+- Rebuildable: a **rebuild is a maintenance job, not part of run time** — started by hand by an administrator, it is an orchestrator (modules.md §2) and is the only Insights code allowed to call the source modules' query contracts; it does not replay the outbox, which is pruned. Not in v0.1: the command comes with phase 5 (roadmap); until then the dev and test seeds write the board rows themselves (owner, 2026-12-14).
 - Live Room Board row per room: occupancy, cleanliness, operational, privacy, current stay summary, flags, `last_event_sequence`.
 
 ## 7. Seed and demo data
@@ -99,4 +100,4 @@ ALTER TABLE reservations.room_assignments
 - Production (v1.0): nightly `pg_dump` + WAL archiving to off-site storage; documented restore drill; per-tenant export as JSON for portability (not as backup).
 
 ## 9. Data retention (v1.0)
-Per-tenant policy: guest PII anonymised N months after last stay (default 24) — in the Guests module **and in the booker snapshot of reservations** (`reservations.reservations.booker_*`, since task 1.5; erasure and retention jobs of task 6.3 must include it), ID documents deleted after legal minimum, audit logs kept per policy, processed outbox rows 7 days, demo tenants deleted at expiry.
+Per-tenant policy: guest PII anonymised N months after last stay (default 24) — in the Guests module **and in the booker snapshot of reservations** (`reservations.reservations.booker_*`, since task 1.5; erasure and retention jobs of task 6.3 must include it), ID documents deleted after legal minimum, audit logs kept per policy, processed outbox rows 7 days, demo tenants deleted at expiry. **The erasure and retention jobs of task 6.3 must cover the Ops Timeline as well** (`insights.timeline_entries`): its payload is an allow-list without guest identifiers or staff free text (insights.md §2, enforced by tests since 2026-12-14), so erasure there is a check that this still holds plus the 90-day retention — any field added to the allow-list later that can identify a guest must be anonymised by 6.3 (owner, 2026-12-14).

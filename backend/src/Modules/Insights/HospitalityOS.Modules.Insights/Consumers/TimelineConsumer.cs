@@ -12,7 +12,8 @@ namespace HospitalityOS.Modules.Insights.Consumers;
 /// <summary>
 /// Ops Timeline projection (task 2.6): one entry per integration event marked TL in domain-events.md that exists in v0.1.
 /// Each handler only picks the room and the summary arguments; <see cref="TimelineRecorder"/> does the rest. Arguments
-/// never contain personal data (the events carry none).
+/// never contain personal data: no guest identifiers and no staff free text; the payload is filtered by
+/// <see cref="TimelinePayload"/>.
 /// </summary>
 internal sealed class TimelineConsumer(TimelineRecorder timeline) :
     IIntegrationEventHandler<ReservationCreated>,
@@ -89,7 +90,7 @@ internal sealed class TimelineConsumer(TimelineRecorder timeline) :
         timeline.RecordAsync(integrationEvent, context, integrationEvent.RoomId, new Dictionary<string, string> { ["departure"] = TimelineRecorder.Date(integrationEvent.NewDeparture) }, cancellationToken);
 
     public Task HandleAsync(StayRoomMoved integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken) =>
-        timeline.RecordAsync(integrationEvent, context, integrationEvent.ToRoomId, new Dictionary<string, string> { ["reason"] = integrationEvent.Reason }, cancellationToken);
+        timeline.RecordAsync(integrationEvent, context, integrationEvent.ToRoomId, _none, cancellationToken); // the reason is staff free text (TimelinePayload)
 
     public Task HandleAsync(NightAuditCompleted integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken) =>
         timeline.RecordAsync(integrationEvent, context, null, new Dictionary<string, string>

@@ -1,0 +1,134 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using HospitalityOS.Modules.Billing.Contracts.IntegrationEvents;
+using HospitalityOS.Modules.FrontDesk.Contracts.IntegrationEvents;
+using HospitalityOS.Modules.Housekeeping.Contracts.IntegrationEvents;
+using HospitalityOS.Modules.Maintenance.Contracts.IntegrationEvents;
+using HospitalityOS.Modules.Reservations.Contracts.IntegrationEvents;
+
+namespace HospitalityOS.Modules.Insights.Features.Timeline;
+
+/// <summary>
+/// The fields of each TL event that a timeline entry's <c>payload</c> may carry (owner, 2026-12-14). The list fails closed:
+/// a field that is not allowed — including one added to an event later — never reaches the timeline. Guest identifiers and
+/// free text written by staff (a reason may name a guest) are excluded, so the timeline holds no personal data and stays
+/// out of the GDPR erasure path except for what <see cref="Excluded"/> documents. Every property of every TL event must be
+/// listed in exactly one of the two maps (tested), so a new event field forces a decision.
+/// </summary>
+internal static class TimelinePayload
+{
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+
+    public static readonly IReadOnlyDictionary<Type, string[]> Allowed = new Dictionary<Type, string[]>
+    {
+        [typeof(ReservationCreated)] =
+        [
+            nameof(ReservationCreated.ReservationId), nameof(ReservationCreated.ConfirmationNo), nameof(ReservationCreated.Arrival),
+            nameof(ReservationCreated.Departure), nameof(ReservationCreated.RoomTypes), nameof(ReservationCreated.Source), nameof(ReservationCreated.Vip),
+        ],
+        [typeof(ReservationModified)] = [nameof(ReservationModified.ReservationId), nameof(ReservationModified.Changes)],
+        [typeof(ReservationCancelled)] = [nameof(ReservationCancelled.ReservationId), nameof(ReservationCancelled.PenaltyAmount), nameof(ReservationCancelled.Currency)],
+        [typeof(ReservationNoShow)] =
+        [
+            nameof(ReservationNoShow.ReservationId), nameof(ReservationNoShow.BusinessDate), nameof(ReservationNoShow.PenaltyAmount), nameof(ReservationNoShow.Currency),
+        ],
+        [typeof(RoomAssigned)] =
+        [
+            nameof(RoomAssigned.ReservationId), nameof(RoomAssigned.LineId), nameof(RoomAssigned.RoomId), nameof(RoomAssigned.From),
+            nameof(RoomAssigned.To), nameof(RoomAssigned.IsTypeChange),
+        ],
+        [typeof(InventoryConflictDetected)] =
+        [
+            nameof(InventoryConflictDetected.RoomTypeId), nameof(InventoryConflictDetected.Dates), nameof(InventoryConflictDetected.Reason),
+            nameof(InventoryConflictDetected.AffectedReservationIds), nameof(InventoryConflictDetected.RoomId),
+        ],
+        [typeof(StayCheckedIn)] =
+        [
+            nameof(StayCheckedIn.StayId), nameof(StayCheckedIn.ReservationId), nameof(StayCheckedIn.ReservationLineId), nameof(StayCheckedIn.RoomId),
+            nameof(StayCheckedIn.Vip), nameof(StayCheckedIn.BusinessDate), nameof(StayCheckedIn.ExpectedDeparture), nameof(StayCheckedIn.IsWalkIn),
+        ],
+        [typeof(StayCheckedOut)] =
+        [
+            nameof(StayCheckedOut.StayId), nameof(StayCheckedOut.ReservationId), nameof(StayCheckedOut.ReservationLineId), nameof(StayCheckedOut.RoomId),
+            nameof(StayCheckedOut.BusinessDate), nameof(StayCheckedOut.ExpectedDeparture), nameof(StayCheckedOut.Early),
+        ],
+        [typeof(StayExtended)] = [nameof(StayExtended.StayId), nameof(StayExtended.RoomId), nameof(StayExtended.PreviousDeparture), nameof(StayExtended.NewDeparture)],
+        [typeof(StayRoomMoved)] = [nameof(StayRoomMoved.StayId), nameof(StayRoomMoved.FromRoomId), nameof(StayRoomMoved.ToRoomId), nameof(StayRoomMoved.BusinessDate)],
+        [typeof(NightAuditCompleted)] =
+        [
+            nameof(NightAuditCompleted.RunId), nameof(NightAuditCompleted.BusinessDate), nameof(NightAuditCompleted.RoomsOccupied), nameof(NightAuditCompleted.NoShows),
+            nameof(NightAuditCompleted.RoomChargesPosted), nameof(NightAuditCompleted.RoomRevenue), nameof(NightAuditCompleted.Currency),
+        ],
+        [typeof(BusinessDateAdvanced)] = [nameof(BusinessDateAdvanced.PreviousBusinessDate), nameof(BusinessDateAdvanced.NewBusinessDate)],
+        [typeof(ChargePosted)] =
+        [
+            nameof(ChargePosted.FolioId), nameof(ChargePosted.StayId), nameof(ChargePosted.EntryId), nameof(ChargePosted.Amount), nameof(ChargePosted.Currency),
+            nameof(ChargePosted.Category), nameof(ChargePosted.SourceType), nameof(ChargePosted.SourceId),
+        ],
+        [typeof(PaymentRecorded)] =
+        [
+            nameof(PaymentRecorded.FolioId), nameof(PaymentRecorded.StayId), nameof(PaymentRecorded.EntryId), nameof(PaymentRecorded.Amount),
+            nameof(PaymentRecorded.Currency), nameof(PaymentRecorded.Method),
+        ],
+        [typeof(EntryReversed)] =
+        [
+            nameof(EntryReversed.FolioId), nameof(EntryReversed.StayId), nameof(EntryReversed.EntryId), nameof(EntryReversed.ReversalId),
+            nameof(EntryReversed.Amount), nameof(EntryReversed.Currency), nameof(EntryReversed.AboveLimit),
+        ],
+        [typeof(CleaningTaskCreated)] =
+        [
+            nameof(CleaningTaskCreated.TaskId), nameof(CleaningTaskCreated.RoomId), nameof(CleaningTaskCreated.Type), nameof(CleaningTaskCreated.Priority),
+            nameof(CleaningTaskCreated.SourceRequestId),
+        ],
+        [typeof(CleaningTaskAssigned)] = [nameof(CleaningTaskAssigned.TaskId), nameof(CleaningTaskAssigned.RoomId), nameof(CleaningTaskAssigned.AssigneeId)],
+        [typeof(CleaningTaskCompleted)] =
+        [
+            nameof(CleaningTaskCompleted.TaskId), nameof(CleaningTaskCompleted.RoomId), nameof(CleaningTaskCompleted.DurationMinutes),
+            nameof(CleaningTaskCompleted.SourceRequestId),
+        ],
+        [typeof(RoomCleanlinessChanged)] = [nameof(RoomCleanlinessChanged.RoomId), nameof(RoomCleanlinessChanged.State)],
+        [typeof(WorkOrderCreated)] =
+        [
+            nameof(WorkOrderCreated.WorkOrderId), nameof(WorkOrderCreated.RoomId), nameof(WorkOrderCreated.Category), nameof(WorkOrderCreated.Priority),
+            nameof(WorkOrderCreated.SourceRequestId),
+        ],
+        [typeof(WorkOrderCompleted)] = [nameof(WorkOrderCompleted.WorkOrderId), nameof(WorkOrderCompleted.RoomId), nameof(WorkOrderCompleted.SourceRequestId)],
+        [typeof(RoomOperationalStatusChanged)] =
+        [
+            nameof(RoomOperationalStatusChanged.PeriodId), nameof(RoomOperationalStatusChanged.RoomId), nameof(RoomOperationalStatusChanged.State),
+            nameof(RoomOperationalStatusChanged.From), nameof(RoomOperationalStatusChanged.To), nameof(RoomOperationalStatusChanged.WorkOrderId),
+        ],
+    };
+
+    /// <summary>Fields deliberately left out of the timeline: guest identifiers and staff free text.</summary>
+    public static readonly IReadOnlyDictionary<Type, string[]> Excluded = new Dictionary<Type, string[]>
+    {
+        [typeof(ReservationCreated)] = [nameof(ReservationCreated.GuestId)],
+        [typeof(StayCheckedIn)] = [nameof(StayCheckedIn.GuestIds)],
+        [typeof(StayRoomMoved)] = [nameof(StayRoomMoved.Reason)],
+        [typeof(EntryReversed)] = [nameof(EntryReversed.Reason)],
+        [typeof(RoomOperationalStatusChanged)] = [nameof(RoomOperationalStatusChanged.Reason)],
+    };
+
+    /// <summary>The event as JSON with only its allowed fields; an event without an entry yields <c>{}</c>.</summary>
+    public static string Serialize<TEvent>(TEvent integrationEvent)
+        where TEvent : class
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        var filtered = new JsonObject();
+        if (Allowed.TryGetValue(integrationEvent.GetType(), out var fields)
+            && JsonSerializer.SerializeToNode(integrationEvent, integrationEvent.GetType(), _json) is JsonObject full)
+        {
+            foreach (var field in fields)
+            {
+                var name = JsonNamingPolicy.CamelCase.ConvertName(field);
+                if (full.TryGetPropertyValue(name, out var value))
+                {
+                    filtered[name] = value?.DeepClone();
+                }
+            }
+        }
+
+        return filtered.ToJsonString(_json);
+    }
+}
