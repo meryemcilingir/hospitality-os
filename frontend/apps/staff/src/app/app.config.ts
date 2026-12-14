@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { AuthStore, authInterceptor, correlationIdInterceptor, provideAuth } from '@hos/shared/auth';
+import { provideTheme } from '@hos/shared/design-tokens';
 import { provideI18n } from '@hos/shared/i18n';
 import { REALTIME_OPTIONS } from '@hos/shared/realtime';
 import { provideUi } from '@hos/shared/ui';
@@ -21,6 +22,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(staffShellRoutes, withComponentInputBinding()),
     provideI18n({ availableLanguages: ['en', 'tr'], defaultLanguage: 'en', storageKey: 'hos.staff.language' }),
     provideUi(),
+    provideTheme({ storageKey: 'hos.staff.theme' }),
     provideAuth(),
     {
       provide: REALTIME_OPTIONS,

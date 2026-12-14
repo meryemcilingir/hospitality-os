@@ -204,9 +204,9 @@ summary shows the tenant isolation report.
 
 | Phase | Ends with | Status |
 |---|---|---|
-| 0 — Foundations | Walking skeleton with isolation, auth, outbox, realtime, staff app shell | ◐ in progress (design system 0.12b next) |
-| 1 — Core PMS | Reservations → stay → folio → night audit | 🗓 planned |
-| 2 — Live Operations & Demo | **v0.1** | 🗓 planned |
+| 0 — Foundations | Walking skeleton with isolation, auth, outbox, realtime, staff app shell and design system | ✅ done |
+| 1 — Core PMS | Reservations → stay → folio → night audit | ◐ backend done; front-desk UI (1.13) and showcase (1.14) open |
+| 2 — Live Operations & Demo | **v0.1** | ◐ in progress (housekeeping, maintenance, room board and timeline backends) |
 | 3 — Guest Experience | **v0.2** | 🗓 planned |
 | 4 — Secure AI & Recovery | **v0.3** | 🗓 planned |
 | 5 — Automation & Insights | **v0.4** | 🗓 planned |

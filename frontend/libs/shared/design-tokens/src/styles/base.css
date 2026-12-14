@@ -1,0 +1,161 @@
+/*
+ * Global base and component styles of the design system (docs/design/design-tokens.md §3 and §5). Imported by the
+ * app's styles.css after Tailwind, the tokens and the Tailwind theme.
+ *
+ * Deviation from §5 on purpose: the root font size stays at the browser default (16px) and the body text is set to
+ * `--text-base` (14px). Setting `html { font-size: 14px }` would shrink every rem-based size, including Angular
+ * Material's typography and density, and would ignore the user's browser font-size preference.
+ */
+
+/* Before the app boots, a dark-mode visitor without a stored choice must not see a white flash. `ThemeService`
+   sets data-theme on <html> at startup; until then this follows the system preference (values = dark tokens). */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    background: #0f1114;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-ui);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-surface-selected);
+    color: var(--color-text-primary);
+  }
+}
+
+@layer components {
+  .brand-wordmark {
+    font-family: var(--font-brand);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--color-brand);
+  }
+
+  .data-text {
+    font-family: var(--font-data);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .critical-status {
+    background: var(--color-danger-bg);
+    border: 1px solid var(--color-danger-border);
+    color: var(--color-danger);
+    border-radius: var(--radius-sm);
+  }
+
+  /*
+   * Material Symbols (§3), rendered by `hos-icon`. The ligature name comes from `data-icon` through generated
+   * content, so it is not part of the element's text (no "cleaning_services" in textContent, copy/paste or
+   * accessible names); icons are decorative and always paired with a text label.
+   */
+  .hos-icon {
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
+    font-size: var(--icon-size-md);
+    width: var(--icon-size-md);
+    height: var(--icon-size-md);
+    line-height: 1;
+    display: inline-block;
+    flex-shrink: 0;
+    overflow: hidden;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings:
+      'FILL' 0,
+      'wght' 400;
+    user-select: none;
+  }
+
+  .hos-icon::before {
+    content: attr(data-icon);
+  }
+
+  .hos-icon[data-size='xs'] {
+    font-size: var(--icon-size-xs);
+    width: var(--icon-size-xs);
+    height: var(--icon-size-xs);
+  }
+
+  .hos-icon[data-size='sm'] {
+    font-size: var(--icon-size-sm);
+    width: var(--icon-size-sm);
+    height: var(--icon-size-sm);
+  }
+
+  .hos-icon[data-size='lg'] {
+    font-size: var(--icon-size-lg);
+    width: var(--icon-size-lg);
+    height: var(--icon-size-lg);
+  }
+
+  /* Status icons are slightly heavier; critical states are filled (§3). */
+  .hos-icon[data-variant='status'] {
+    font-variation-settings:
+      'FILL' 0,
+      'wght' 500;
+  }
+
+  .hos-icon[data-variant='critical'] {
+    font-variation-settings:
+      'FILL' 1,
+      'wght' 500;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  input,
+  select {
+    min-height: var(--touch-target-min);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+  }
+}

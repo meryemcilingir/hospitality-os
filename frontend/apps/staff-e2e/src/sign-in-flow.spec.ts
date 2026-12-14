@@ -34,7 +34,9 @@ test('receptionist signs in, picks a property, sees the empty dashboard and sign
   await page.reload();
   await expect(page.getByTestId('current-context')).toHaveText('Aurora Bodrum');
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  // Sign-out lives in the account menu of the header.
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
 
   // The refresh cookie is gone: a protected URL leads back to the login page.
@@ -58,4 +60,25 @@ test('language switches to Turkish at runtime', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'Giriş yap' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+});
+
+test('theme switches to dark at runtime and is remembered after a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/login');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  const lightBackground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  // The design tokens switched: the page background is the dark --color-bg (#0F1114).
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor))
+    .toBe('rgb(15, 17, 20)');
+  expect(lightBackground).not.toBe('rgb(15, 17, 20)');
+
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
 });

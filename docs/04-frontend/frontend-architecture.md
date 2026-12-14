@@ -40,8 +40,8 @@ libs/
 **Current state (task 0.12a):** `shared/api-client` (data-access), `shared/auth` (data-access: `AuthStore`,
 interceptors, guards, `*hosHasPermission`), `shared/realtime` (data-access: `RealtimeConnection`), `shared/i18n` (util:
 Transloco setup, `LanguageService`), `shared/ui` (ui), `shared/util` (util: ProblemDetails helpers,
-`ConnectionStatus`) and `staff/shell` (feature: routes, login, property picker, layout, empty dashboard). `design-tokens`
-follows with 0.12b. Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
+`ConnectionStatus`) and `staff/shell` (feature: routes, login, property picker, layout, empty dashboard). Task 0.12b
+added `shared/design-tokens` (util: token stylesheets, `ThemeService`, tenant accent check). Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
 the initial bundle (e.g. SignalR loads with the first lazy route that needs it). Libs are not buildable; their unit
 tests run Angular's `@angular/build:unit-test` builder with the staff app's build options
 (`buildTarget: staff:build:development`) and the lib's own `tsconfig.spec.json`, so only the lib's specs run.
@@ -90,8 +90,31 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
   that feed those. **No `::ng-deep`, no `ViewEncapsulation.None` to restyle Material, no selectors on Material's
   internal classes or DOM (`.mat-mdc-*`, `.mdc-*`).** If tokens cannot express a need, build our own component in
   `libs/shared/ui` (with CDK). Tailwind handles layout around components, never their inside.
-- Until 0.12b the theme is neutral (system fonts, greyscale primary, light only).
-- Tokens: colour (semantic: `--color-status-dirty`, `--color-status-ooo`…), spacing, radius, typography, elevation, motion.
+- **Design tokens (task 0.12b):** the source of truth is `docs/design/design-tokens.md` (the written tokens win over the
+  mockups in `docs/design/*.png`, which give the general direction only — owner, 2026-12-14). `libs/shared/design-tokens`
+  holds them as CSS variables: colour (neutral surfaces and text, tenant accent, room states per dimension —
+  occupancy, cleanliness, operational, privacy — feedback, connection), spacing, radius, typography, elevation, motion,
+  z-index; light in `:root`, dark in `[data-theme="dark"]`. The Tailwind theme maps them to `hos-*` utilities
+  (`bg-hos-surface`, `text-hos-sm`, `rounded-hos-md`, `border-hos-clean-dirty-indicator`…) and **removes Tailwind's
+  default palette, type scale, radii and shadows**, so a component cannot hard-code a colour. The Material theme
+  (`libs/shared/ui/src/styles/theme.scss`) points the `--mat-sys-*` variables and a few component tokens (button
+  shape/height, sidenav width) at the same tokens.
+- **Light/dark and tenant accent at runtime:** `ThemeService` (`provideTheme()`) sets `data-theme` on `<html>` — the
+  user's stored choice, else the system preference — and `setTenantAccent({ light, dark })` sets the accent only when
+  it has WCAG AA contrast (4.5:1 for text on it, 3:1 against the background); otherwise that theme keeps the neutral
+  default. Semantic status colours never derive from the accent. The accent's source (a tenant setting in the
+  session response) follows in 2.9; Harbor City Hotel gets its own accent in the isolation playground (2.11).
+- **Fonts and icons are self-hosted** (Q16): Cormorant Garamond (brand only), IBM Plex Sans (UI), IBM Plex Mono
+  (room numbers, dates, amounts, KPIs), Material Symbols Outlined (variable, FILL + wght axes). No font CDN. Icons are
+  rendered by `<hos-icon name="…">` (decorative, `aria-hidden`, ligature through generated content so it never leaks
+  into text or accessible names); every icon sits next to a text label.
+- **Deliberate deviation from design-tokens.md §5:** the root font size stays at the browser default and the body uses
+  `--text-base` (14px). Setting `html { font-size: 14px }` would shrink Material's rem-based typography and density and
+  ignore the user's browser font size.
+- **Shell layout:** header (brand, property switch, live status, theme, account menu with language and sign-out) and a
+  216px sidebar; below 1024px the sidebar becomes an overlay drawer opened from the header and the property switch
+  moves into it. The sidebar lists only pages that exist (owner, 2026-12-14), filtered by permission
+  (`libs/staff/shell/src/lib/layout/navigation.ts`); each new page adds one entry.
 - Room status colours are consistent everywhere (board, lists, badges) and never the only signal (icons + text for accessibility).
 - Dark mode from day one (kitchen and night shift use).
 - Touch targets ≥ 44 px on floor-staff screens; one-hand reachable primary actions on mobile.

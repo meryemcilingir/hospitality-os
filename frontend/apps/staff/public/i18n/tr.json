@@ -1,6 +1,7 @@
 {
   "login": {
-    "subtitle": "Otel çalışma alanınıza giriş yapın.",
+    "title": "Giriş yap",
+    "subtitle": "Otel çalışma alanı hesabınızı kullanın.",
     "email": "E-posta",
     "password": "Parola",
     "submit": "Giriş yap",
@@ -23,7 +24,11 @@
   },
   "shell": {
     "switchProperty": "Tesis değiştir",
-    "logout": "Çıkış yap"
+    "logout": "Çıkış yap",
+    "openNavigation": "Menüyü aç",
+    "navigation": "Ana menü",
+    "accountMenu": "Hesap menüsü",
+    "language": "Dil"
   },
   "dashboard": {
     "title": "Pano",
@@ -41,6 +46,19 @@
       "connecting": "Bağlanıyor…",
       "reconnecting": "Yeniden bağlanıyor…",
       "disconnected": "Çevrimdışı"
+    },
+    "theme": {
+      "toDark": "Koyu temaya geç",
+      "toLight": "Açık temaya geç"
     }
+  },
+  "public": {
+    "tagline": "Otel operasyonları, tek yerde."
+  },
+  "nav": {
+    "sections": {
+      "operations": "Operasyon"
+    },
+    "dashboard": "Pano"
   }
 }

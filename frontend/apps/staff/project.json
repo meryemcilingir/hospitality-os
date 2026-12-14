@@ -20,7 +20,11 @@
             "input": "apps/staff/public"
           }
         ],
-        "styles": ["libs/shared/ui/src/styles/theme.scss", "apps/staff/src/styles.css"]
+        "styles": [
+          "libs/shared/design-tokens/src/styles/fonts.css",
+          "libs/shared/ui/src/styles/theme.scss",
+          "apps/staff/src/styles.css"
+        ]
       },
       "configurations": {
         "production": {

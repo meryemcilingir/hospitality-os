@@ -1,6 +1,7 @@
 {
   "login": {
-    "subtitle": "Sign in to your hotel workspace.",
+    "title": "Sign in",
+    "subtitle": "Use your hotel workspace account.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -23,7 +24,11 @@
   },
   "shell": {
     "switchProperty": "Switch property",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "openNavigation": "Open navigation",
+    "navigation": "Main navigation",
+    "accountMenu": "Account menu",
+    "language": "Language"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -41,6 +46,19 @@
       "connecting": "Connecting…",
       "reconnecting": "Reconnecting…",
       "disconnected": "Offline"
+    },
+    "theme": {
+      "toDark": "Switch to dark theme",
+      "toLight": "Switch to light theme"
     }
+  },
+  "public": {
+    "tagline": "Hotel operations, unified."
+  },
+  "nav": {
+    "sections": {
+      "operations": "Operations"
+    },
+    "dashboard": "Dashboard"
   }
 }

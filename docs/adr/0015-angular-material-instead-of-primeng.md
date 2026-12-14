@@ -34,7 +34,8 @@ it and every CI run, Docker build and clone would need a secret just to render t
   classes or DOM structure** (`.mat-mdc-*`, `.mdc-*`). If a token or override mixin does not cover a need, we compose
   our own component in `libs/shared/ui` (with CDK) instead of patching Material's internals.
 - Tailwind CSS stays for layout and utilities around components (Q3), never to restyle a component's inside.
-- Until 0.12b the theme is deliberately neutral (system font stack, greyscale primary, light only).
+- Until 0.12b the theme is deliberately neutral (system font stack, greyscale primary, light only). Since 0.12b the
+  `--mat-sys-*` variables point at the design tokens (`libs/shared/design-tokens`), see frontend-architecture.md §6.
 
 ## Consequences
 - + MIT, no licence key, no thresholds; upgrades track Angular releases (same team, same day).

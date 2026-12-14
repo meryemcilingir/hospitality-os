@@ -12,19 +12,20 @@ import { EmptyStateComponent } from '@hos/shared/ui';
   imports: [TranslocoPipe, EmptyStateComponent, HasPermissionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mt-0 mb-1 text-2xl font-semibold">{{ 'dashboard.title' | transloco }}</h1>
-    <p class="mt-0 mb-6 text-sm opacity-75">
+    <h1 class="mt-0 mb-1 text-hos-xl font-semibold">{{ 'dashboard.title' | transloco }}</h1>
+    <p class="mt-0 mb-6 text-hos-sm text-hos-text-secondary">
       {{ 'dashboard.greeting' | transloco: { name: auth.user()?.displayName } }}
     </p>
 
     <hos-empty-state
+      icon="space_dashboard"
       [title]="'dashboard.empty.title' | transloco"
       [description]="'dashboard.empty.description' | transloco"
     >
-      <p class="m-0 mt-2 text-xs opacity-60" data-testid="permission-count">
+      <p class="data-text m-0 mt-2 text-hos-xs text-hos-text-muted" data-testid="permission-count">
         {{ 'dashboard.permissions' | transloco: { count: auth.permissions().length } }}
       </p>
-      <p *hosHasPermission="'timeline.view'" class="m-0 text-xs opacity-60">
+      <p *hosHasPermission="'timeline.view'" class="m-0 text-hos-xs text-hos-text-muted">
         {{ 'dashboard.timelineHint' | transloco }}
       </p>
     </hos-empty-state>
