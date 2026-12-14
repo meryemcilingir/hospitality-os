@@ -27,6 +27,7 @@ public static class HousekeepingModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<Cleaning>();
+        services.AddScoped<HousekeepingDates>();
         services.AddScoped<Contracts.IHousekeepingApi, Api.HousekeepingApi>();
         return services
             .AddModuleDbContext<HousekeepingDbContext>(HousekeepingDbContext.Schema)

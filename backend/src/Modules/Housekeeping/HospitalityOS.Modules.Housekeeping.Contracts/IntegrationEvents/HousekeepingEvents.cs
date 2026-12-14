@@ -37,9 +37,11 @@ public sealed record CleaningTaskCompleted(Guid TaskId, Guid RoomId, int Duratio
 
 /// <summary>
 /// <c>housekeeping.room-cleanliness-changed</c> v1 (H2): <c>State</c> is <c>Dirty</c>/<c>Cleaning</c>/<c>Clean</c>/<c>Inspected</c>.
-/// Consumers: Insights (board), Notifications (room ready), FrontDesk (UI hint).
+/// Consumers: Insights (board), Notifications (room ready), FrontDesk (UI hint). <c>ReadyForArrival</c> (additive, task
+/// 2.7): the room just became ready (<c>Inspected</c>, or <c>Clean</c> without required inspection) and a guest is
+/// expected in it today.
 /// </summary>
-public sealed record RoomCleanlinessChanged(Guid RoomId, string State) : IIntegrationEvent
+public sealed record RoomCleanlinessChanged(Guid RoomId, string State, bool ReadyForArrival = false) : IIntegrationEvent
 {
     public static string EventType => "housekeeping.room-cleanliness-changed";
 

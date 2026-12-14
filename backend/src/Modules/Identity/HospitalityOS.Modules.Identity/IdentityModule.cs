@@ -38,6 +38,7 @@ public static class IdentityModule
         services.AddScoped<AccessTokenIssuer>();
         services.AddScoped<SessionIssuer>();
         services.AddScoped<IPermissionResolver, PermissionResolver>();
+        services.AddScoped<Contracts.IIdentityApi, Api.IdentityApi>();
 
         return services
             .AddModuleDbContext<IdentityDbContext>(IdentityDbContext.Schema)

@@ -35,6 +35,12 @@ internal sealed class SignalRRealtimeNotifier(
         return SendAsync(RealtimeGroups.Board(tenant, property), message, cancellationToken);
     }
 
+    public Task NotifyDepartmentAsync(Department department, RealtimeMessage message, CancellationToken cancellationToken)
+    {
+        var (tenant, property) = Scope();
+        return SendAsync(RealtimeGroups.Department(tenant, property, department), message, cancellationToken);
+    }
+
     public Task NotifyUserAsync(UserId userId, RealtimeMessage message, CancellationToken cancellationToken)
     {
         var (tenant, property) = Scope();

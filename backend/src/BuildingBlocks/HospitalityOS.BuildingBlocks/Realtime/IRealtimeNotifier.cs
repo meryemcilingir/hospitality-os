@@ -21,6 +21,9 @@ public interface IRealtimeNotifier
     /// <summary>Everyone of the property allowed to see the room board (<c>hk.board.view</c>).</summary>
     Task NotifyBoardAsync(RealtimeMessage message, CancellationToken cancellationToken);
 
+    /// <summary>The staff of a department in the property: task and work-order lists (tasks 2.2, 2.4).</summary>
+    Task NotifyDepartmentAsync(Department department, RealtimeMessage message, CancellationToken cancellationToken);
+
     /// <summary>All connections of one user in the current property.</summary>
     Task NotifyUserAsync(UserId userId, RealtimeMessage message, CancellationToken cancellationToken);
 }

@@ -168,6 +168,13 @@ internal static class Priority
 {
     public const int VipBonus = 20;
 
+    /// <summary>
+    /// Added when the room expects a guest today (task 2.2, H5 v0.1 "arrival today"): a departure for an arriving guest
+    /// (80) comes before any other departure (50/70). Computed when the list is read, since assignments change after
+    /// the task was created; among such rooms the earliest ETA comes first.
+    /// </summary>
+    public const int ArrivalBonus = 30;
+
     public static int Of(CleaningTaskType type, bool vip) => type switch
     {
         CleaningTaskType.Departure => 50,

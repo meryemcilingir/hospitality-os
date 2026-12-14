@@ -33,6 +33,10 @@ internal static class HousekeepingErrors
 
     public static readonly Error AlreadyInspected = Error.Conflict("housekeeping.already_inspected", "This task has already been inspected.");
 
+    public static readonly Error AssigneeNotEligible = Error.BusinessRule(
+        "housekeeping.assignee_not_eligible",
+        "This person cannot be assigned cleaning tasks in this hotel.");
+
     public static readonly Error ConcurrentChange = Error.Conflict(
         "housekeeping.concurrent_change",
         "The room or task changed at the same time; reload and try again.");

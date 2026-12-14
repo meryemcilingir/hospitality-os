@@ -1,4 +1,5 @@
 using HospitalityOS.BuildingBlocks.Messaging;
+using HospitalityOS.BuildingBlocks.Realtime;
 using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.BuildingBlocks.Time;
@@ -15,7 +16,14 @@ namespace HospitalityOS.Modules.Housekeeping.Features.Common;
 /// Changes of the cleanliness dimension and new tasks, shared by the endpoints and the consumers: every change is saved
 /// with its event in the caller's unit of work (E1).
 /// </summary>
-internal sealed class Cleaning(HousekeepingDbContext db, ITenantContext tenant, IPropertySetupApi setup, IIntegrationEventPublisher publisher, IClock clock)
+internal sealed class Cleaning(
+    HousekeepingDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    HousekeepingDates dates,
+    IIntegrationEventPublisher publisher,
+    IRealtimeNotifier notifier,
+    IClock clock)
 {
     /// <summary>
     /// Moves the room to <paramref name="target"/> (H2), creating its row when Housekeeping did not know the room yet.
@@ -38,8 +46,27 @@ internal sealed class Cleaning(HousekeepingDbContext db, ITenantContext tenant, 
 
         if (changed)
         {
-            await publisher.PublishAsync(new RoomCleanlinessChanged(roomId.Value, target.ToString()), cancellationToken);
+            await publisher.PublishAsync(new RoomCleanlinessChanged(roomId.Value, target.ToString(), await ReadyForArrivalAsync(propertyId, roomId, target, cancellationToken)), cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// The room just became ready for a guest expected today: <c>Inspected</c>, or <c>Clean</c> when the property does not
+    /// require inspection (owner, 2026-12-15; F1 accepts both for check-in). Notifications tell the front desk (task 2.7).
+    /// </summary>
+    private async Task<bool> ReadyForArrivalAsync(PropertyId propertyId, RoomId roomId, RoomCleanlinessState state, CancellationToken cancellationToken)
+    {
+        if (state is not (RoomCleanlinessState.Clean or RoomCleanlinessState.Inspected))
+        {
+            return false;
+        }
+
+        if (state == RoomCleanlinessState.Clean && ((await setup.GetSettingsAsync(propertyId, cancellationToken))?.InspectionRequired ?? false))
+        {
+            return false;
+        }
+
+        return (await dates.ArrivalsTodayAsync(propertyId, [roomId], cancellationToken)).ContainsKey(roomId);
     }
 
     /// <summary>Whether H2 allows the room (unknown counts as dirty) to move to <paramref name="target"/>.</summary>
@@ -65,6 +92,7 @@ internal sealed class Cleaning(HousekeepingDbContext db, ITenantContext tenant, 
             tenant.RequireTenantId(), propertyId, roomId, type, Priority.Of(type, vip), stayId, businessDate, settings is null ? null : DueBy(settings, businessDate), notes, clock.UtcNow);
         db.Tasks.Add(task);
         await publisher.PublishAsync(new CleaningTaskCreated(task.Id, roomId.Value, type.ToString(), task.PriorityScore, task.SourceRequestId), cancellationToken);
+        await notifier.NotifyDepartmentAsync(Department.Housekeeping, new RealtimeMessage(HousekeepingMessageTypes.TasksChanged, new { taskId = task.Id, roomId = roomId.Value }), cancellationToken);
         return task;
     }
 
