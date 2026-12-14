@@ -80,6 +80,32 @@ export interface AttentionItem {
   readonly number: string;
   readonly kind: AttentionKind;
   readonly severity: AttentionSeverity;
+  /** `arrivalDirty`: the guest's expected arrival (`HH:mm`, property time), null when the booking has none. */
+  readonly eta: string | null;
+  /** `arrivalDirty`: the expected arrival time has passed and the room is still dirty. */
+  readonly overdue: boolean;
+}
+
+/** The property's wall clock: calendar date (`yyyy-mm-dd`) and time (`HH:mm`) in its time zone. */
+export interface PropertyNow {
+  readonly date: string;
+  readonly time: string;
+}
+
+/** `HH:mm` of an ETA from the API (`HH:mm:ss`), null when absent. */
+export function etaOf(room: RoomBoardEntry): string | null {
+  return room.expectedArrivalTime ? room.expectedArrivalTime.slice(0, 5) : null;
+}
+
+/**
+ * An arrival is overdue when its ETA has passed on the business date, or the property's calendar already moved past
+ * the business date (before the night audit) — the guest was expected yesterday evening.
+ */
+export function isOverdue(eta: string | null, businessDate: string | null, now: PropertyNow | null): boolean {
+  if (!eta || !businessDate || !now) {
+    return false;
+  }
+  return now.date > businessDate || (now.date === businessDate && now.time >= eta);
 }
 
 const SEVERITY: Readonly<Record<AttentionKind, AttentionSeverity>> = {
@@ -93,14 +119,28 @@ const ORDER: readonly AttentionKind[] = ['conflict', 'arrivalDirty', 'dndDirty',
 
 /**
  * What the front desk should act on, most urgent first: an arrival assigned to a blocked room (M2 conflict), a room
- * due in today that is still dirty, a dirty room behind Do Not Disturb (housekeeping cannot enter), and rooms out of
- * order. A conflicting room is not listed again as out of order.
+ * due in today that is still dirty (overdue ones first, then by ETA), a dirty room behind Do Not Disturb (housekeeping
+ * cannot enter), and rooms out of order. A conflicting room is not listed again as out of order.
  */
-export function attentionItems(rooms: readonly RoomBoardEntry[]): AttentionItem[] {
+export function attentionItems(
+  rooms: readonly RoomBoardEntry[],
+  businessDate: string | null = null,
+  now: PropertyNow | null = null,
+): AttentionItem[] {
   const items: AttentionItem[] = [];
   for (const room of rooms) {
-    const add = (kind: AttentionKind) =>
-      items.push({ roomId: room.roomId, number: room.number ?? '', kind, severity: SEVERITY[kind] });
+    const add = (kind: AttentionKind) => {
+      const eta = kind === 'arrivalDirty' ? etaOf(room) : null;
+      const overdue = isOverdue(eta, businessDate, now);
+      items.push({
+        roomId: room.roomId,
+        number: room.number ?? '',
+        kind,
+        severity: overdue ? 'critical' : SEVERITY[kind],
+        eta,
+        overdue,
+      });
+    };
     const conflict = room.flags.includes(FLAG_CONFLICT);
     if (conflict) {
       add('conflict');
@@ -118,7 +158,10 @@ export function attentionItems(rooms: readonly RoomBoardEntry[]): AttentionItem[
 
   return items.sort(
     (a, b) =>
-      ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.number.localeCompare(b.number, 'en', { numeric: true }),
+      ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) ||
+      Number(b.overdue) - Number(a.overdue) ||
+      (a.eta ?? '99:99').localeCompare(b.eta ?? '99:99') ||
+      a.number.localeCompare(b.number, 'en', { numeric: true }),
   );
 }
 

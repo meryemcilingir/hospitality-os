@@ -81,6 +81,9 @@ internal sealed class BoardArrival
     public DateOnly From { get; set; }
 
     public DateOnly To { get; set; }
+
+    /// <summary>The booker's ETA in the property's local time (task 2.2), null when unknown.</summary>
+    public TimeOnly? ExpectedArrivalTime { get; set; }
 }
 
 /// <summary>An out-of-order / out-of-service period (Maintenance), <c>[From, To)</c>, <c>To</c> null = open-ended.</summary>

@@ -11,6 +11,18 @@ public API (a few walk-ins and check-outs); no demo data was invented — the de
 | `room-board-light.png`, `room-board-dark.png` | Room Board with filters and the room panel open |
 | `ops-timeline-light.png`, `ops-timeline-dark.png` | Ops Timeline, grouped by day in the property's time zone |
 
+## Rack redesign — "colour = meaning" (2026-12-14)
+
+`command-center-*.png` and `room-board-*.png` were retaken after the rack redesign, from the demo template data
+(Aurora Boutique Hotel, 1440 px, property time 23:50). Squinting at them, only the rooms that need someone stand out:
+Dirty and Cleaning stripes, the OOO cells (108, 312) and the conflict mark on 108. Clean rooms have a neutral stripe and
+muted text; Inspected only a slightly stronger neutral stripe. Every cell has the same height (four fixed lines);
+labels are short (Occ, Vac, Dirty, Clng., Clean, Insp.) and never cut; due in/out, VIP and conflict are corner icons,
+explained in the legend; the full state is the tooltip and the accessible name. *Requires attention* shows the ETA of a
+dirty arrival ("208 — due 15:20, still dirty") and marks it Overdue once that time has passed. axe (light/dark,
+1440/360 px): 0 serious. The room panel is closed in these shots; `command-center-light-360.png` and the timeline shots
+are from the earlier pass.
+
 ## Compared with `../05-command-center-light.png`
 
 Same as the mockup: header with brand, property, business date, time zone, local time and live status; sidebar; KPI

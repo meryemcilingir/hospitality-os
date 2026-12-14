@@ -35,7 +35,7 @@ internal static class TimelinePayload
         [typeof(RoomAssigned)] =
         [
             nameof(RoomAssigned.ReservationId), nameof(RoomAssigned.LineId), nameof(RoomAssigned.RoomId), nameof(RoomAssigned.From),
-            nameof(RoomAssigned.To), nameof(RoomAssigned.IsTypeChange),
+            nameof(RoomAssigned.To), nameof(RoomAssigned.IsTypeChange), nameof(RoomAssigned.ExpectedArrivalTime),
         ],
         [typeof(InventoryConflictDetected)] =
         [

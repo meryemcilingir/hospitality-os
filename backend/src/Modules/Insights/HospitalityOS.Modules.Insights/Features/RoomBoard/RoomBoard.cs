@@ -12,6 +12,7 @@ namespace HospitalityOS.Modules.Insights.Features.RoomBoard;
 /// One room of the Live Room Board: the four dimensions (ADR-0005) and the flags derived for the business date.
 /// <c>Operational</c>: the Maintenance period covering the date, else <c>InService</c>. <c>Privacy</c> is <c>None</c> until
 /// GuestServices (v0.2). <c>Cleanliness</c> null = Housekeeping has not reported the room. No guest names (events carry none).
+/// <c>ExpectedArrivalTime</c> (additive): the ETA of today's arrival in the property's local time, null without one.
 /// </summary>
 internal sealed record RoomBoardEntry(
     Guid RoomId,
@@ -27,7 +28,8 @@ internal sealed record RoomBoardEntry(
     bool ArrivalToday,
     bool DepartureToday,
     IReadOnlyList<string> Flags,
-    long Sequence);
+    long Sequence,
+    TimeOnly? ExpectedArrivalTime = null);
 
 internal sealed record RoomBoardResponse(DateOnly BusinessDate, long Sequence, IReadOnlyList<RoomBoardEntry> Rooms);
 
@@ -152,6 +154,7 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
                         flags.Add(Conflict);
                     }
 
+                    var arrivalToday = roomArrivals.Where(arrival => arrival.From == date).ToList();
                     return new RoomBoardEntry(
                         room.RoomId,
                         room.Number,
@@ -163,10 +166,11 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
                         roomPeriods.FirstOrDefault(period => period.Covers(date))?.State ?? "InService",
                         "None",
                         room.StayId,
-                        roomArrivals.Any(arrival => arrival.From == date),
+                        arrivalToday.Count > 0,
                         room.Occupancy == "Occupied" && stay?.ExpectedDeparture == date,
                         flags,
-                        room.Sequence);
+                        room.Sequence,
+                        arrivalToday.Select(arrival => arrival.ExpectedArrivalTime).Where(time => time is not null).Min());
                 }),
         ];
     }

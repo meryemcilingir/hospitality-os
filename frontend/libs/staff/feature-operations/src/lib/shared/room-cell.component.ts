@@ -14,9 +14,19 @@ import {
 } from './room-state';
 
 /**
- * One room of the rack: number, occupancy (neutral), cleanliness (stripe + icon + label), and separate indicators for
- * out of order / out of service, privacy, arrival/departure today, VIP and conflicts. A button: selecting it opens the
- * room's details. Colour is never the only signal; the full state is in the accessible name.
+ * One room of the rack, always the same size (design-tokens.md §6, "colour = meaning"):
+ *
+ * ```
+ * 204          ⚠ ★     number; conflict and VIP in the top corner
+ * 👤 Occ         ⊖     occupancy (neutral); privacy request as a coloured icon
+ * 🧹 Dirty             cleanliness: short label, icon and the leading stripe
+ * ⊘ OOO        → ←     out of order / out of service; due in / due out in the bottom corner
+ * ```
+ *
+ * Normal states stay quiet: Clean has a neutral stripe and muted text, Inspected only a slightly stronger neutral stripe
+ * and a secondary label; Dirty, Cleaning, OOO, OOS, DND and MUR carry colour. Only OOO fills the background. Short labels never
+ * truncate; the full state is the tooltip and the accessible name (screen-reader text; the
+ * abbreviated lines are hidden from assistive technology). A button: selecting it opens the room.
  */
 @Component({
   selector: 'hos-room-cell',
@@ -24,74 +34,88 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
+    @let r = room();
+    @let description =
+      ('board.room' | transloco: { number: r.number }) +
+      ', ' +
+      ('board.occupancy.' + r.occupancy | transloco) +
+      ', ' +
+      ('board.cleanliness.' + cleanliness() | transloco) +
+      (r.operational !== 'InService' ? ', ' + ('board.operational.' + r.operational | transloco) : '') +
+      (r.privacy !== 'None' ? ', ' + ('board.privacy.' + r.privacy | transloco) : '') +
+      (conflict() ? ', ' + ('board.flags.conflict' | transloco) : '') +
+      (vip() ? ', ' + ('board.flags.vip' | transloco) : '') +
+      (r.arrivalToday ? ', ' + ('board.dueInToday' | transloco) : '') +
+      (r.departureToday ? ', ' + ('board.dueOutToday' | transloco) : '');
     <button
       type="button"
-      class="flex h-full min-h-hos-room-height w-full min-w-hos-room-width cursor-pointer flex-col gap-0.5 rounded-hos-sm border border-s-(length:--room-state-stripe) px-1.5 py-1 text-left text-hos-text-primary transition-colors duration-(--duration-fast) hover:border-hos-border-strong"
+      class="grid h-hos-room-height w-full min-w-hos-room-width cursor-pointer grid-rows-[20px_16px_16px_16px] content-center rounded-hos-sm border border-s-(length:--room-state-stripe) px-1.5 text-left text-hos-xs text-hos-text-primary transition-colors duration-(--duration-fast) hover:border-hos-border-strong"
       [class]="cellClass()"
       [attr.aria-pressed]="selected()"
-      [attr.data-room]="room().number"
-      [attr.data-occupancy]="room().occupancy"
-      [attr.data-cleanliness]="room().cleanliness"
-      [attr.data-operational]="room().operational"
+      [attr.title]="description"
+      [attr.data-room]="r.number"
+      [attr.data-occupancy]="r.occupancy"
+      [attr.data-cleanliness]="r.cleanliness"
+      [attr.data-operational]="r.operational"
       [hosLiveHighlight]="pulse()"
-      (click)="selectRoom.emit(room().roomId)"
+      (click)="selectRoom.emit(r.roomId)"
     >
-      <span class="flex items-center gap-1">
-        <span class="data-text text-hos-base font-medium">{{ room().number }}</span>
+      <span class="sr-only">{{ description }}</span>
+      <span class="flex items-center gap-0.5" aria-hidden="true">
+        <span class="data-text text-hos-base font-medium">{{ r.number }}</span>
         <span class="ms-auto flex items-center gap-0.5">
           @if (conflict()) {
-            <hos-icon name="warning" size="xs" variant="critical" class="text-hos-danger" />
-            <span class="sr-only">{{ 'board.flags.conflict' | transloco }}</span>
+            <hos-icon name="warning" size="xs" variant="critical" class="text-hos-danger" data-corner="conflict" />
           }
           @if (vip()) {
-            <hos-icon name="star" size="xs" variant="status" class="text-hos-text-secondary" />
-            <span class="sr-only">{{ 'board.flags.vip' | transloco }}</span>
+            <hos-icon name="star" size="xs" variant="status" class="text-hos-text-secondary" data-corner="vip" />
           }
         </span>
       </span>
 
-      @if (room().operational === 'OutOfOrder') {
-        <span class="status-inline rounded-hos-sm text-hos-ops-ooo">
-          <hos-icon name="block" size="sm" variant="critical" />{{ 'board.operational.short.OutOfOrder' | transloco }}
-          <span class="sr-only">— {{ 'board.operational.OutOfOrder' | transloco }}</span>
+      <span class="flex items-center gap-1 whitespace-nowrap" aria-hidden="true">
+        <span class="status-inline text-hos-text-secondary">
+          <hos-icon [name]="occupancyIcon()" size="sm" variant="status" />{{
+            'board.occupancy.short.' + r.occupancy | transloco
+          }}
         </span>
-      } @else if (room().operational === 'OutOfService') {
-        <span class="status-inline text-hos-ops-oos">
-          <hos-icon name="build" size="sm" variant="status" />{{ 'board.operational.short.OutOfService' | transloco }}
-          <span class="sr-only">— {{ 'board.operational.OutOfService' | transloco }}</span>
-        </span>
-      }
-
-      <span class="status-inline text-hos-text-secondary">
-        <hos-icon [name]="occupancyIcon()" size="sm" variant="status" />
-        <span aria-hidden="true">{{ 'board.occupancy.short.' + room().occupancy | transloco }}</span>
-        <span class="sr-only">{{ 'board.occupancy.' + room().occupancy | transloco }}</span>
+        @if (r.privacy !== 'None') {
+          <hos-icon
+            [name]="privacyIcon()"
+            size="sm"
+            variant="status"
+            class="ms-auto"
+            [class]="privacyText()"
+            [attr.data-corner]="r.privacy"
+          />
+        }
       </span>
 
-      <span class="status-inline" [class]="cleanlinessText()">
+      <span class="status-inline" [class]="cleanlinessText()" aria-hidden="true">
         <hos-icon [name]="cleanlinessIcon()" size="sm" variant="status" />{{
-          'board.cleanliness.' + cleanliness() | transloco
+          'board.cleanliness.short.' + cleanliness() | transloco
         }}
       </span>
 
-      @if (room().privacy !== 'None') {
-        <span class="status-inline" [class]="privacyText()">
-          <hos-icon [name]="privacyIcon()" size="sm" variant="status" />
-          <span aria-hidden="true">{{ 'board.privacy.short.' + room().privacy | transloco }}</span>
-          <span class="sr-only">{{ 'board.privacy.' + room().privacy | transloco }}</span>
+      <span class="flex items-center gap-0.5 whitespace-nowrap" aria-hidden="true">
+        @if (r.operational === 'OutOfOrder') {
+          <span class="status-inline text-hos-ops-ooo">
+            <hos-icon name="block" size="sm" variant="critical" />{{ 'board.operational.short.OutOfOrder' | transloco }}
+          </span>
+        } @else if (r.operational === 'OutOfService') {
+          <span class="status-inline text-hos-ops-oos">
+            <hos-icon name="build" size="sm" variant="status" />{{ 'board.operational.short.OutOfService' | transloco }}
+          </span>
+        }
+        <span class="ms-auto flex items-center gap-0.5 text-hos-text-secondary">
+          @if (r.arrivalToday) {
+            <hos-icon name="login" size="xs" variant="status" data-corner="due-in" />
+          }
+          @if (r.departureToday) {
+            <hos-icon name="logout" size="xs" variant="status" data-corner="due-out" />
+          }
         </span>
-      }
-
-      @if (room().arrivalToday) {
-        <span class="status-inline text-hos-text-secondary">
-          <hos-icon name="login" size="sm" variant="status" />{{ 'board.dueIn' | transloco }}
-        </span>
-      }
-      @if (room().departureToday) {
-        <span class="status-inline text-hos-text-secondary">
-          <hos-icon name="logout" size="sm" variant="status" />{{ 'board.dueOut' | transloco }}
-        </span>
-      }
+      </span>
     </button>
   `,
 })
@@ -114,6 +138,7 @@ export class RoomCellComponent {
   protected readonly cellClass = computed(() => {
     const room = this.room();
     const stripe = CLEANLINESS_STRIPE[this.cleanliness()] ?? 'border-s-hos-border';
+    // Only out of order fills the cell; every other state is a stripe, an icon and a label on a neutral surface.
     const background =
       room.operational === 'OutOfOrder'
         ? 'bg-hos-ops-ooo-bg border-hos-ops-ooo-border'

@@ -107,7 +107,7 @@ Stay 1—1 Folio (v1); Folio 1—N FolioEntry.
 - **HandoverNote** (Department, ShiftDate, ShiftName, AuthorId, Body, Mentions[], OpenItems[] {Text, Done}, AcknowledgedBy[])
 
 ## Insights (read models)
-- RoomBoardEntry (RoomId, RoomNumber, Floor, RoomTypeCode, Occupancy, Cleanliness, Operational, Privacy, CurrentGuestName?, ArrivalToday, DepartureToday, Flags[], LastSequence)
+- RoomBoardEntry (RoomId, RoomNumber, Floor, RoomTypeCode, Occupancy, Cleanliness, Operational, Privacy, CurrentGuestName?, ArrivalToday, ExpectedArrivalTime?, DepartureToday, Flags[], LastSequence)
 - TimelineEntry (EventId, Sequence, Type, Module, Summary (i18n key + args), ActorType, ActorName, RoomNumber?, OccurredAt, CorrelationId, Payload (90-day retention))
 - DailyKpi (BusinessDate, RoomsAvailable, RoomsSold, Occupancy, Adr, RevPar, RoomRevenue, FnbRevenue, RequestsCount, SlaBreachRate, AvgCleaningMinutes)
 

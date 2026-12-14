@@ -271,6 +271,7 @@ internal sealed class BoardRoomAssignedConsumer(InsightsDbContext db, Board boar
         arrival.RoomId = integrationEvent.RoomId;
         arrival.From = integrationEvent.From;
         arrival.To = integrationEvent.To;
+        arrival.ExpectedArrivalTime = integrationEvent.ExpectedArrivalTime;
         await board.RoomAsync(propertyId, integrationEvent.RoomId, cancellationToken);
         await board.PublishAsync(propertyId, [.. touched.Distinct()], cancellationToken);
     }

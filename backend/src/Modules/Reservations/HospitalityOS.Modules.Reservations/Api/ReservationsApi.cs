@@ -149,7 +149,7 @@ internal sealed class ReservationsApi(
         }
 
         await publisher.PublishAsync(
-            new RoomAssigned(reservation.Id.Value, line.Id, request.RoomId.Value, reservation.Arrival, reservation.Departure, IsTypeChange: false),
+            new RoomAssigned(reservation.Id.Value, line.Id, request.RoomId.Value, reservation.Arrival, reservation.Departure, IsTypeChange: false, reservation.ExpectedArrivalTime),
             cancellationToken);
         return new WalkInInfo(reservation.Id, line.Id, request.RoomId, reservation.Departure, reservation.Booker.VipLevel > 0);
     }
@@ -286,7 +286,7 @@ internal sealed class ReservationsApi(
 
         var segment = assigned.Value;
         await publisher.PublishAsync(
-            new RoomAssigned(reservation.Id.Value, line.Id, roomId.Value, segment.From, segment.To, segment.IsTypeChange),
+            new RoomAssigned(reservation.Id.Value, line.Id, roomId.Value, segment.From, segment.To, segment.IsTypeChange, reservation.ExpectedArrivalTime),
             cancellationToken);
         return new RoomMoveInfo(fromRoom, roomId, segment.IsTypeChange);
     }

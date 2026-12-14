@@ -84,7 +84,14 @@
       "Cleaning": "Cleaning",
       "Clean": "Clean",
       "Inspected": "Inspected",
-      "unknown": "Not reported"
+      "unknown": "Not reported",
+      "short": {
+        "Dirty": "Dirty",
+        "Cleaning": "Clng.",
+        "Clean": "Clean",
+        "Inspected": "Insp.",
+        "unknown": "—"
+      }
     },
     "operational": {
       "InService": "In service",
@@ -110,7 +117,8 @@
     "dueOutToday": "Leaving today",
     "flags": {
       "vip": "VIP",
-      "conflict": "Conflict with an arrival"
+      "conflict": "Conflict with an arrival",
+      "conflictShort": "Conflict"
     },
     "legend": "Legend"
   },
@@ -136,7 +144,9 @@
       "conflict": "out-of-order conflict with an arrival",
       "arrivalDirty": "arriving today, still dirty",
       "dndDirty": "do not disturb, dirty",
-      "outOfOrder": "out of order"
+      "outOfOrder": "out of order",
+      "arrivalDirtyEta": "due {{ eta }}, still dirty",
+      "overdue": "Overdue"
     },
     "housekeeping": {
       "title": "Housekeeping today",
