@@ -65,11 +65,19 @@ It is also a portfolio project: every important decision is written down as an
   ([ADR-0010](docs/adr/0010-append-only-folio.md))
 - ✅ **Resumable night audit** — five persisted steps; a crash half-way resumes, and each room charge is posted once.
 
+### Built in Phase 2 so far
+- ✅ **Live Room Board and Command Center** — the four room dimensions projected from events; a check-out in another
+  session reaches the board 85 ms after the commit (Playwright, criterion < 1 s); resync after a dropped connection.
+  ![Command Center](docs/design/screenshots/command-center-light.png)
+- ✅ **Ops Timeline** — every operational event as a readable EN/TR entry, live, with gap-free catch-up by sequence.
+- ✅ **Housekeeping and maintenance backends** — cleanliness, cleaning tasks, work orders, out-of-order periods with
+  conflict detection (API; screens planned).
+
 ### Planned
 | Feature | Release |
 |---|---|
 | 🗓 Front-desk UI (booking wizard, availability calendar, check-in/out, folio, night audit) | v0.1 |
-| 🗓 Housekeeping and maintenance apps, **Live Room Board** (remote change visible in < 1 s) | v0.1 |
+| 🗓 Housekeeping and maintenance apps (mobile screens) | v0.1 |
 | 🗓 **Live Multi-Role Demo** — switch roles in one click and watch panels react | v0.1 |
 | 🗓 **Tenant Isolation Playground** — two hotels, provably unable to see each other | v0.1 |
 | 🗓 Guest app (QR, EN/TR/DE/RU/AR with RTL), room service, service requests with SLA | v0.2 |

@@ -5,14 +5,14 @@
 --                          42 rooms, 5 room types — STD ×16, SUP ×10, DLX ×10, FAM ×4, STE ×2 (design brief)
 --                          rates: BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days (task 1.2)
 --                          inventory: 730 nights per room type (task 1.3)
---   Aurora Bodrum          a second property with settings only (no rooms), for the property picker
+--   Aurora Bodrum          a second property with settings only (no rooms), for the owner's property picker
 --
 -- Idempotent (fixed ids, upserts): run it as often as you like with scripts/seed-dev.sh or scripts/seed-dev.ps1.
 -- Runs as the application role hos_app with app.tenant_id set, the same path the API uses, so RLS WITH CHECK applies.
 --
 -- Users (password for both: Aurora-Demo-2026!  — local only, ASP.NET Core Identity V3 hash with a fixed salt):
---   reception@aurora.test  Receptionist (REC) at both properties  → has to pick a property after login
---   owner@aurora.test      Owner (OW) at organisation level       → may work at tenant level or pick a property
+--   reception@aurora.test  Receptionist (REC) at Aurora Boutique Hotel → lands there directly after login (owner, 2026-12-14)
+--   owner@aurora.test      Owner (OW) at organisation level            → picks the organisation or a property
 \set ON_ERROR_STOP on
 
 BEGIN;
@@ -49,11 +49,12 @@ INSERT INTO identity.role_assignments (id, tenant_id, user_id, role_code, scope_
 VALUES
   ('0193c000-0000-7000-8000-000000000301', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000101',
    'REC', 'Property', '0193c000-0000-7000-8000-000000000011', now()),
-  ('0193c000-0000-7000-8000-000000000302', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000101',
-   'REC', 'Property', '0193c000-0000-7000-8000-000000000012', now()),
   ('0193c000-0000-7000-8000-000000000303', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000102',
    'OW', 'Organization', '0193c000-0000-7000-8000-000000000001', now())
 ON CONFLICT (id) DO NOTHING;
+
+-- Until 2026-12-14 the receptionist also worked at Aurora Bodrum; removed so the default hotel is the template hotel.
+DELETE FROM identity.role_assignments WHERE id = '0193c000-0000-7000-8000-000000000302';
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- PropertySetup (task 1.1): settings of both properties; floors, room types and rooms of Aurora Boutique Hotel.

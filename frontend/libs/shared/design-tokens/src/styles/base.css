@@ -2,9 +2,8 @@
  * Global base and component styles of the design system (docs/design/design-tokens.md §3 and §5). Imported by the
  * app's styles.css after Tailwind, the tokens and the Tailwind theme.
  *
- * Deviation from §5 on purpose: the root font size stays at the browser default (16px) and the body text is set to
- * `--text-base` (14px). Setting `html { font-size: 14px }` would shrink every rem-based size, including Angular
- * Material's typography and density, and would ignore the user's browser font-size preference.
+ * The root font size stays at the browser default (16px) and the body text is `--text-base` (14px); the reason is
+ * recorded in design-tokens.md §5.
  */
 
 /* Before the app boots, a dark-mode visitor without a stored choice must not see a white flash. `ThemeService`

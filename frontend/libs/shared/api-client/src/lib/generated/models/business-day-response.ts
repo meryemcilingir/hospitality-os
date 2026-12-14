@@ -4,4 +4,5 @@
 export interface BusinessDayResponse {
   date: string;
   status: string;
+  timeZoneId: string;
 }

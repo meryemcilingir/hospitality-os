@@ -26,6 +26,7 @@ public sealed class CheckInTests(PostgresFixture database, FakeReadinessApi fake
         Assert.Equal(Iso(hotel.Today.AddDays(2)), checkedIn.Body.GetProperty("expectedDeparture").GetString());
         Assert.Equal("InHouse", reservation.GetProperty("status").GetString());
         Assert.Equal(Iso(hotel.Today), business.Body.GetProperty("date").GetString());
+        Assert.Equal(hotel.Hotel.TimeZoneId, business.Body.GetProperty("timeZoneId").GetString());
         Assert.Equal("Occupied", await SqlHelpers.ScalarAsync<string>(database.SuperuserConnectionString, "SELECT state FROM frontdesk.room_occupancy WHERE room_id = @r", Token, ("r", room)));
         var events = await database.EventsAsync("frontdesk", "frontdesk.stay-checked-in", hotel.Hotel.Tenant.TenantId, Token);
         Assert.True(Assert.Single(events).GetProperty("vip").GetBoolean());

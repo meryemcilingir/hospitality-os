@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
 import { anonymousGuard, authGuard, contextSelectedGuard } from '@hos/shared/auth';
+import { operationsRoutes } from '@hos/staff/feature-operations';
 
-/** Top-level routes of the staff app. Role shells (front desk, housekeeping, …) join as lazy children of the layout. */
+/** Top-level routes of the staff app. Feature pages are lazy children of the layout (operations: tasks 2.5, 2.6). */
 export const staffShellRoutes: Routes = [
   {
     path: 'login',
@@ -19,13 +20,7 @@ export const staffShellRoutes: Routes = [
     path: '',
     canActivate: [authGuard, contextSelectedGuard],
     loadComponent: () => import('./layout/shell-layout.component').then((m) => m.ShellLayoutComponent),
-    children: [
-      {
-        path: '',
-        loadComponent: () => import('./dashboard/dashboard.page').then((m) => m.DashboardPage),
-        title: 'HospitalityOS',
-      },
-    ],
+    children: operationsRoutes,
   },
   { path: '**', redirectTo: '' },
 ];

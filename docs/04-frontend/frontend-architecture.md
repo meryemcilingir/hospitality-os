@@ -41,7 +41,10 @@ libs/
 interceptors, guards, `*hosHasPermission`), `shared/realtime` (data-access: `RealtimeConnection`), `shared/i18n` (util:
 Transloco setup, `LanguageService`), `shared/ui` (ui), `shared/util` (util: ProblemDetails helpers,
 `ConnectionStatus`) and `staff/shell` (feature: routes, login, property picker, layout, empty dashboard). Task 0.12b
-added `shared/design-tokens` (util: token stylesheets, `ThemeService`, tenant accent check). Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
+added `shared/design-tokens` (util: token stylesheets, `ThemeService`, tenant accent check). Tasks 2.5/2.6 added
+`staff/data-access-operations` (`RoomBoardStore`, `TimelineStore`, `BusinessDayStore`, `RoomDetailsService`, pure board
+and timeline helpers) and `staff/feature-operations` (Command Center, Room Board, Ops Timeline); `shared/util` gained the
+display formatters (dates and times in the property's time zone, money, percent). Each lib has a `package.json` with `"sideEffects": false` so unused barrel exports are dropped from
 the initial bundle (e.g. SignalR loads with the first lazy route that needs it). Libs are not buildable; their unit
 tests run Angular's `@angular/build:unit-test` builder with the staff app's build options
 (`buildTarget: staff:build:development`) and the lib's own `tsconfig.spec.json`, so only the lib's specs run.
@@ -108,10 +111,14 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
   (room numbers, dates, amounts, KPIs), Material Symbols Outlined (variable, FILL + wght axes). No font CDN. Icons are
   rendered by `<hos-icon name="…">` (decorative, `aria-hidden`, ligature through generated content so it never leaks
   into text or accessible names); every icon sits next to a text label.
-- **Deliberate deviation from design-tokens.md §5:** the root font size stays at the browser default and the body uses
-  `--text-base` (14px). Setting `html { font-size: 14px }` would shrink Material's rem-based typography and density and
-  ignore the user's browser font size.
-- **Shell layout:** header (brand, property switch, live status, theme, account menu with language and sign-out) and a
+- **Root font size** stays at the browser default and the body uses `--text-base` (14px); the reason is recorded in
+  design-tokens.md §5.
+- **Live operations (tasks 2.5, 2.6):** the shell layout provides one `RoomBoardStore`, `TimelineStore` and
+  `BusinessDayStore` per session; each loads only with its permission and a selected property, applies its realtime
+  message (`RealtimeConnection.onMessage(type, …)`, newer sequence wins) and reloads / catches up after every reconnect.
+  A live change plays `hosLiveHighlight` on the changed element (WAAPI glow, skipped with reduced motion).
+- **Shell layout:** header (brand, property switch, business date, property time zone and local time, live status,
+  theme, account menu with language and sign-out) and a
   216px sidebar; below 1024px the sidebar becomes an overlay drawer opened from the header and the property switch
   moves into it. The sidebar lists only pages that exist (owner, 2026-12-14), filtered by permission
   (`libs/staff/shell/src/lib/layout/navigation.ts`); each new page adds one entry.

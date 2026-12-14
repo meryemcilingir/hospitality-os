@@ -117,6 +117,10 @@ Not used, on purpose: MediatR, AutoMapper, MassTransit (license changes; we keep
 - Guests use stay-bound access tokens, never staff identities.
 - Demo-only endpoints must not exist in non-demo tenants (tested).
 
+### UI
+- User-facing screens never show developer or debug information: no phase or task numbers, roadmap wording ("coming in phase 2"), permission counts, ids, sequence numbers or internal codes. Empty, loading and error states speak to the hotel user in their terms.
+- Colours, sizes and radii come only from the design tokens (`docs/design/design-tokens.md`); colour is never the only signal.
+
 ### Testing
 - Invariants in `business-rules.md` that involve concurrency, money, tenancy or inventory must have an integration test against real PostgreSQL (Testcontainers).
 - Reference the rule ID in the test name, e.g. `R1_parallel_bookings_for_last_room_only_one_succeeds`.

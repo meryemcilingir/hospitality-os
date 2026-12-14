@@ -1,6 +1,6 @@
 # Insights Module
 
-Status: In progress (tasks 2.5 and 2.6 backend done) · Schema: `insights` · Owner docs: `modules.md` row #15 · First release: v0.1 (board, timeline)
+Status: Board and timeline done (tasks 2.5, 2.6: backend and screens) · Schema: `insights` · Owner docs: `modules.md` row #15 · First release: v0.1 (board, timeline)
 
 ## 1. Purpose
 Read models only (CQRS where it pays off): the **Live Room Board** (task 2.5), the Ops Timeline (2.6) and later KPIs and
@@ -88,7 +88,12 @@ Schema `insights`, tables above, inbox; RLS forced on all; no outbox. Migration:
 - Timeline (`TimelineTests`): TL events become entries with key, arguments (room number, VIP), actor (the receptionist), payload, ordered unique sequences, `latestSequence`; non-TL events are absent. Catch-up returns only later entries, `resetRequired` when behind by more than `limit`. Live feed reaches REC (`timeline.view`) and not HK (also 403 on the API). Payload allow-list (`TimelinePayloadTests`): every TL event has one, every field is classified, no allowed field is a guest id or free text, serialisation drops them (the check-in entry has no `guestIds`). Duplicate event id refused by the unique index; the daily job deletes an entry of 91 days and keeps one of 89. `hos_platform` reads only `tenant_id, property_id`.
 
 ## 9. Open issues / decisions
-- Board UI (floor grid, filters, room drawer) and the Playwright < 1 s measurement are part of the screens (2.5 UI).
+- Screens (2026-12-14): Command Center, Room Board and Ops Timeline in `libs/staff/feature-operations`, stores in
+  `libs/staff/data-access-operations` (see frontend-architecture.md §6). Playwright measures a check-out in another
+  session reaching the board **85 ms after the commit** (202 ms from the request; criterion < 1 s after the commit)
+  and the resync after a dropped connection.
+- Expected arrivals on the Command Center count rooms with an *assigned* arrival today; arrivals without a room are not
+  on the board (a FrontDesk arrivals list comes with the front-desk UI, 1.13).
 - Privacy dimension (DND/MUR) joins with GuestServices (v0.2).
 - Rebuild command (phase 5): manual maintenance job, the only Insights code allowed to call query contracts.
 - GDPR erasure/retention of task 6.3 covers the timeline (data-and-persistence.md §9).

@@ -87,7 +87,7 @@
   --color-clean-cleaning: #245fa8;
   --color-clean-cleaning-indicator: #2f7dd1;
   --color-clean-cleaning-bg: #eaf1fa;
-  --color-clean-clean: #2e7d4f;
+  --color-clean-clean: #2a744a;
   --color-clean-clean-indicator: #2e7d4f;
   --color-clean-clean-bg: #edf5ee;
   --color-clean-inspected: #1b5e3a;
@@ -137,7 +137,7 @@
   --color-sla-breach-bg: var(--color-danger-bg);
 
   /* Connection */
-  --color-live: #2e7d4f;
+  --color-live: #2a744a;
   --color-reconnecting: #8f5918;
   --color-offline: #b42328;
 

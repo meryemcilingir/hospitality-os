@@ -28,17 +28,9 @@
     "openNavigation": "Menüyü aç",
     "navigation": "Ana menü",
     "accountMenu": "Hesap menüsü",
-    "language": "Dil"
-  },
-  "dashboard": {
-    "title": "Pano",
-    "greeting": "Merhaba, {{ name }}.",
-    "empty": {
-      "title": "Henüz bir şey yok",
-      "description": "Ön büro modülleri geliştirildiğinde (faz 1) gelişler, ayrılışlar ve oda durumu burada görünecek."
-    },
-    "permissions": "Bu bağlamda {{ count }} yetki",
-    "timelineHint": "Canlı operasyon zaman akışı faz 2'de geliyor."
+    "language": "Dil",
+    "businessDate": "İş günü",
+    "propertyTime": "Oteldeki yerel saat"
   },
   "ui": {
     "connection": {
@@ -59,6 +51,238 @@
     "sections": {
       "operations": "Operasyon"
     },
-    "dashboard": "Pano"
+    "commandCenter": "Komuta Merkezi",
+    "roomBoard": "Oda Panosu",
+    "opsTimeline": "Operasyon Akışı"
+  },
+  "common": {
+    "retry": "Tekrar dene",
+    "loading": "Yükleniyor"
+  },
+  "board": {
+    "room": "Oda {{ number }}",
+    "floorShort": "K{{ floor }}",
+    "floorLabel": "Kat {{ floor }}",
+    "noFloor": "Katsız",
+    "occupancy": {
+      "Occupied": "Dolu",
+      "Vacant": "Boş",
+      "short": {
+        "Occupied": "Dolu",
+        "Vacant": "Boş"
+      }
+    },
+    "cleanliness": {
+      "Dirty": "Kirli",
+      "Cleaning": "Temizleniyor",
+      "Clean": "Temiz",
+      "Inspected": "Kontrol edildi",
+      "unknown": "Bildirilmedi"
+    },
+    "operational": {
+      "InService": "Hizmette",
+      "OutOfOrder": "Arızalı",
+      "OutOfService": "Hizmet dışı",
+      "short": {
+        "OutOfOrder": "OOO",
+        "OutOfService": "OOS"
+      }
+    },
+    "privacy": {
+      "None": "Talep yok",
+      "DoNotDisturb": "Rahatsız etmeyin",
+      "MakeUpRoom": "Oda temizlensin",
+      "short": {
+        "DoNotDisturb": "DND",
+        "MakeUpRoom": "MUR"
+      }
+    },
+    "dueIn": "Varış",
+    "dueOut": "Çıkış",
+    "dueInToday": "Bugün geliyor",
+    "dueOutToday": "Bugün ayrılıyor",
+    "flags": {
+      "vip": "VIP",
+      "conflict": "Bir varışla çakışıyor"
+    },
+    "legend": "Açıklama"
+  },
+  "commandCenter": {
+    "title": "Komuta Merkezi",
+    "loadFailed": "Oda panosu yüklenemedi.",
+    "kpi": {
+      "occupancy": "Doluluk",
+      "sellable": "{{ occupied }} / {{ sellable }} satılabilir",
+      "arrivals": "Beklenen varışlar",
+      "departures": "Beklenen çıkışlar",
+      "outOfOrder": "Arızalı (OOO)",
+      "outOfService": "Hizmet dışı (OOS)"
+    },
+    "rack": {
+      "title": "Oda rafı — {{ count }} odanın tümü",
+      "open": "Oda Panosunu aç"
+    },
+    "attention": {
+      "title": "İlgi gerekenler",
+      "none": "Şu anda ilgi gereken bir şey yok.",
+      "conflict": "arızalı oda bir varışla çakışıyor",
+      "arrivalDirty": "bugün varış var, oda hâlâ kirli",
+      "dndDirty": "rahatsız etmeyin, kirli",
+      "outOfOrder": "arızalı"
+    },
+    "housekeeping": {
+      "title": "Bugün kat hizmetleri",
+      "total": "Toplam"
+    },
+    "timeline": {
+      "title": "Operasyon Akışı (bugün)",
+      "open": "Tümünü gör",
+      "empty": "Bugün henüz bir şey olmadı."
+    },
+    "noAccess": {
+      "title": "Rolünüz için genel bakış yok",
+      "description": "İş listelerinize menüden ulaşabilirsiniz."
+    },
+    "noProperty": {
+      "title": "Bir otel seçin",
+      "description": "Canlı operasyonlar her seferinde tek bir otel için gösterilir.",
+      "action": "Otel seç"
+    }
+  },
+  "roomPanel": {
+    "label": "Seçili oda",
+    "empty": "Ayrıntılarını görmek için raftan bir oda seçin.",
+    "close": "Oda ayrıntılarını kapat",
+    "roomType": "Oda tipi",
+    "floor": "Kat",
+    "stay": "Konaklama",
+    "night": "{{ count }} gece",
+    "nights": "{{ count }} gece",
+    "charges": "Harcamalar",
+    "payments": "Ödemeler",
+    "balance": "Bakiye",
+    "loading": "Konaklama ayrıntıları yükleniyor…",
+    "loadFailed": "Konaklama ayrıntıları yüklenemedi.",
+    "conflict": "Bu oda arızalı ya da hizmet dışıyken bir varış atanmış. Varışı başka odaya taşıyın veya odayı hizmete alın."
+  },
+  "roomBoard": {
+    "title": "Oda Panosu",
+    "showing": "{{ total }} odadan {{ shown }} gösteriliyor",
+    "rack": "Katlara göre odalar",
+    "noMatch": "Bu filtrelere uyan oda yok.",
+    "loadFailed": "Oda panosu yüklenemedi.",
+    "filters": {
+      "label": "Odaları filtrele",
+      "floor": "Kat",
+      "roomType": "Oda tipi",
+      "occupancy": "Doluluk",
+      "cleanliness": "Temizlik",
+      "operational": "Hizmet durumu",
+      "privacy": "Gizlilik",
+      "all": "Tümü",
+      "clear": "Filtreleri temizle"
+    }
+  },
+  "opsTimeline": {
+    "title": "Operasyon Akışı",
+    "empty": "Henüz bir etkinlik yok.",
+    "noMatch": "Bu filtrelere uyan etkinlik yok.",
+    "loadFailed": "Akış yüklenemedi.",
+    "filters": {
+      "label": "Etkinlikleri filtrele",
+      "area": "Alan",
+      "room": "Oda",
+      "all": "Tüm alanlar",
+      "clear": "Filtreleri temizle"
+    },
+    "modules": {
+      "frontdesk": "Ön büro",
+      "reservations": "Rezervasyonlar",
+      "billing": "Faturalama",
+      "housekeeping": "Kat hizmetleri",
+      "maintenance": "Teknik servis"
+    },
+    "values": {
+      "chargeCategory": {
+        "Room": "oda",
+        "FoodAndBeverage": "yiyecek-içecek",
+        "Service": "hizmet",
+        "Penalty": "ceza",
+        "Other": "diğer"
+      },
+      "paymentMethod": {
+        "Cash": "nakit",
+        "Card": "kart",
+        "BankTransfer": "havale",
+        "Other": "diğer"
+      },
+      "taskType": {
+        "Departure": "çıkış",
+        "Stayover": "konaklama",
+        "TouchUp": "rötuş",
+        "Request": "misafir talebi"
+      },
+      "workOrderCategory": {
+        "Hvac": "ısıtma ve klima",
+        "Plumbing": "tesisat",
+        "Electrical": "elektrik",
+        "Furniture": "mobilya",
+        "Other": "diğer"
+      },
+      "priority": {
+        "Low": "düşük",
+        "Normal": "normal",
+        "High": "yüksek",
+        "Urgent": "acil"
+      },
+      "source": {
+        "Direct": "doğrudan",
+        "Phone": "telefon",
+        "WalkIn": "kapıdan",
+        "Ota": "online acente"
+      },
+      "conflictReason": {
+        "PhysicalCountReduced": "oda sayısı azaldı",
+        "RoomOutOfOrder": "oda arızalı",
+        "RoomOutOfService": "oda hizmet dışı"
+      }
+    }
+  },
+  "timeline": {
+    "reservations": {
+      "reservation-created": "{{ confirmationNo }} numaralı rezervasyon oluşturuldu: {{ rooms }} oda, {{ arrival }} – {{ departure }} ({{ source }})",
+      "reservation-modified": "Bir rezervasyon değiştirildi",
+      "reservation-cancelled": "Bir rezervasyon iptal edildi (ceza {{ amount }})",
+      "reservation-no-show": "Bir rezervasyon gelmedi olarak işaretlendi (ceza {{ amount }})",
+      "room-assigned": "{{ from }} – {{ to }} için {{ room }} numaralı oda atandı",
+      "inventory-conflict-detected": "Envanter çakışması: {{ reason }}, {{ nights }} gece, {{ reservations }} rezervasyon etkilendi"
+    },
+    "frontdesk": {
+      "stay-checked-in": "{{ room }} numaralı odaya giriş yapıldı, çıkış {{ departure }}",
+      "stay-checked-in-walk-in": "Kapıdan gelen misafir {{ room }} numaralı odaya yerleşti, çıkış {{ departure }}",
+      "stay-checked-out": "{{ room }} numaralı odadan çıkış yapıldı",
+      "stay-checked-out-early": "{{ room }} numaralı odadan erken çıkış yapıldı",
+      "stay-extended": "{{ room }} numaralı odadaki konaklama {{ departure }} tarihine uzatıldı",
+      "stay-room-moved": "Misafir {{ room }} numaralı odaya taşındı",
+      "night-audit-completed": "{{ businessDate }} için gece denetimi tamamlandı: {{ roomsOccupied }} oda dolu, oda geliri {{ amount }}",
+      "business-date-advanced": "İş günü {{ businessDate }} oldu"
+    },
+    "billing": {
+      "charge-posted": "Harcama işlendi: {{ amount }} ({{ category }})",
+      "payment-recorded": "Ödeme alındı: {{ amount }} ({{ method }})",
+      "entry-reversed": "Folyo kaydı iptal edildi: {{ amount }}"
+    },
+    "housekeeping": {
+      "cleaning-task-created": "{{ room }} numaralı oda için temizlik görevi oluşturuldu ({{ taskType }})",
+      "cleaning-task-assigned": "{{ room }} numaralı odanın temizlik görevi atandı",
+      "cleaning-task-completed": "{{ room }} numaralı oda {{ minutes }} dakikada temizlendi",
+      "room-cleanliness-changed": "{{ room }} numaralı oda artık {{ state }}"
+    },
+    "maintenance": {
+      "work-order-created": "{{ room }} numaralı oda için iş emri: {{ category }}, öncelik {{ priority }}",
+      "work-order-completed": "{{ room }} numaralı odanın iş emri tamamlandı",
+      "room-operational-status-changed": "{{ room }} numaralı oda: {{ from }} itibarıyla {{ state }}",
+      "room-operational-status-changed-until": "{{ room }} numaralı oda: {{ from }} – {{ to }} arası {{ state }}"
+    }
   }
 }

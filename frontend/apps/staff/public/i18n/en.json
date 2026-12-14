@@ -28,17 +28,9 @@
     "openNavigation": "Open navigation",
     "navigation": "Main navigation",
     "accountMenu": "Account menu",
-    "language": "Language"
-  },
-  "dashboard": {
-    "title": "Dashboard",
-    "greeting": "Hello, {{ name }}.",
-    "empty": {
-      "title": "Nothing here yet",
-      "description": "Arrivals, departures and room status will appear here once the front desk modules are built (phase 1)."
-    },
-    "permissions": "{{ count }} permissions in this context",
-    "timelineHint": "The live operations timeline arrives in phase 2."
+    "language": "Language",
+    "businessDate": "Business date",
+    "propertyTime": "Local time at the hotel"
   },
   "ui": {
     "connection": {
@@ -59,6 +51,238 @@
     "sections": {
       "operations": "Operations"
     },
-    "dashboard": "Dashboard"
+    "commandCenter": "Command Center",
+    "roomBoard": "Room Board",
+    "opsTimeline": "Ops Timeline"
+  },
+  "common": {
+    "retry": "Try again",
+    "loading": "Loading"
+  },
+  "board": {
+    "room": "Room {{ number }}",
+    "floorShort": "F{{ floor }}",
+    "floorLabel": "Floor {{ floor }}",
+    "noFloor": "No floor",
+    "occupancy": {
+      "Occupied": "Occupied",
+      "Vacant": "Vacant",
+      "short": {
+        "Occupied": "Occ",
+        "Vacant": "Vac"
+      }
+    },
+    "cleanliness": {
+      "Dirty": "Dirty",
+      "Cleaning": "Cleaning",
+      "Clean": "Clean",
+      "Inspected": "Inspected",
+      "unknown": "Not reported"
+    },
+    "operational": {
+      "InService": "In service",
+      "OutOfOrder": "Out of order",
+      "OutOfService": "Out of service",
+      "short": {
+        "OutOfOrder": "OOO",
+        "OutOfService": "OOS"
+      }
+    },
+    "privacy": {
+      "None": "No request",
+      "DoNotDisturb": "Do not disturb",
+      "MakeUpRoom": "Make up room",
+      "short": {
+        "DoNotDisturb": "DND",
+        "MakeUpRoom": "MUR"
+      }
+    },
+    "dueIn": "Due in",
+    "dueOut": "Due out",
+    "dueInToday": "Arriving today",
+    "dueOutToday": "Leaving today",
+    "flags": {
+      "vip": "VIP",
+      "conflict": "Conflict with an arrival"
+    },
+    "legend": "Legend"
+  },
+  "commandCenter": {
+    "title": "Command Center",
+    "loadFailed": "The room board could not be loaded.",
+    "kpi": {
+      "occupancy": "Occupancy",
+      "sellable": "{{ occupied }} / {{ sellable }} sellable",
+      "arrivals": "Expected arrivals",
+      "departures": "Expected departures",
+      "outOfOrder": "Out of order (OOO)",
+      "outOfService": "Out of service (OOS)"
+    },
+    "rack": {
+      "title": "Room Rack — all {{ count }} rooms",
+      "open": "Open Room Board"
+    },
+    "attention": {
+      "title": "Requires attention",
+      "none": "Nothing needs attention right now.",
+      "conflict": "out-of-order conflict with an arrival",
+      "arrivalDirty": "arriving today, still dirty",
+      "dndDirty": "do not disturb, dirty",
+      "outOfOrder": "out of order"
+    },
+    "housekeeping": {
+      "title": "Housekeeping today",
+      "total": "Total"
+    },
+    "timeline": {
+      "title": "Ops Timeline (today)",
+      "open": "View all",
+      "empty": "Nothing has happened yet today."
+    },
+    "noAccess": {
+      "title": "No overview for your role",
+      "description": "Your work lists are available from the menu."
+    },
+    "noProperty": {
+      "title": "Choose a hotel",
+      "description": "Live operations are shown for one hotel at a time.",
+      "action": "Choose a hotel"
+    }
+  },
+  "roomPanel": {
+    "label": "Selected room",
+    "empty": "Select a room on the rack to see its details.",
+    "close": "Close room details",
+    "roomType": "Room type",
+    "floor": "Floor",
+    "stay": "Stay",
+    "night": "{{ count }} night",
+    "nights": "{{ count }} nights",
+    "charges": "Charges",
+    "payments": "Payments",
+    "balance": "Balance",
+    "loading": "Loading stay details…",
+    "loadFailed": "Stay details could not be loaded.",
+    "conflict": "An arrival is assigned to this room while it is out of order or out of service. Move the arrival or return the room to service."
+  },
+  "roomBoard": {
+    "title": "Room Board",
+    "showing": "Showing {{ shown }} of {{ total }} rooms",
+    "rack": "Rooms by floor",
+    "noMatch": "No room matches these filters.",
+    "loadFailed": "The room board could not be loaded.",
+    "filters": {
+      "label": "Filter rooms",
+      "floor": "Floor",
+      "roomType": "Room type",
+      "occupancy": "Occupancy",
+      "cleanliness": "Cleanliness",
+      "operational": "Service status",
+      "privacy": "Privacy",
+      "all": "All",
+      "clear": "Clear filters"
+    }
+  },
+  "opsTimeline": {
+    "title": "Ops Timeline",
+    "empty": "No activity yet.",
+    "noMatch": "No activity matches these filters.",
+    "loadFailed": "The timeline could not be loaded.",
+    "filters": {
+      "label": "Filter activity",
+      "area": "Area",
+      "room": "Room",
+      "all": "All areas",
+      "clear": "Clear filters"
+    },
+    "modules": {
+      "frontdesk": "Front desk",
+      "reservations": "Reservations",
+      "billing": "Billing",
+      "housekeeping": "Housekeeping",
+      "maintenance": "Maintenance"
+    },
+    "values": {
+      "chargeCategory": {
+        "Room": "room",
+        "FoodAndBeverage": "food and beverage",
+        "Service": "service",
+        "Penalty": "penalty",
+        "Other": "other"
+      },
+      "paymentMethod": {
+        "Cash": "cash",
+        "Card": "card",
+        "BankTransfer": "bank transfer",
+        "Other": "other"
+      },
+      "taskType": {
+        "Departure": "departure",
+        "Stayover": "stayover",
+        "TouchUp": "touch-up",
+        "Request": "guest request"
+      },
+      "workOrderCategory": {
+        "Hvac": "heating and air conditioning",
+        "Plumbing": "plumbing",
+        "Electrical": "electrical",
+        "Furniture": "furniture",
+        "Other": "other"
+      },
+      "priority": {
+        "Low": "low",
+        "Normal": "normal",
+        "High": "high",
+        "Urgent": "urgent"
+      },
+      "source": {
+        "Direct": "direct",
+        "Phone": "phone",
+        "WalkIn": "walk-in",
+        "Ota": "online travel agency"
+      },
+      "conflictReason": {
+        "PhysicalCountReduced": "fewer rooms available",
+        "RoomOutOfOrder": "room out of order",
+        "RoomOutOfService": "room out of service"
+      }
+    }
+  },
+  "timeline": {
+    "reservations": {
+      "reservation-created": "Reservation {{ confirmationNo }} created: {{ rooms }} room(s), {{ arrival }} – {{ departure }} ({{ source }})",
+      "reservation-modified": "A reservation was modified",
+      "reservation-cancelled": "A reservation was cancelled (penalty {{ amount }})",
+      "reservation-no-show": "A reservation was marked no-show (penalty {{ amount }})",
+      "room-assigned": "Room {{ room }} assigned for {{ from }} – {{ to }}",
+      "inventory-conflict-detected": "Inventory conflict: {{ reason }}, {{ nights }} night(s), {{ reservations }} reservation(s) affected"
+    },
+    "frontdesk": {
+      "stay-checked-in": "Room {{ room }} checked in until {{ departure }}",
+      "stay-checked-in-walk-in": "Walk-in checked into room {{ room }} until {{ departure }}",
+      "stay-checked-out": "Room {{ room }} checked out",
+      "stay-checked-out-early": "Room {{ room }} checked out early",
+      "stay-extended": "Stay in room {{ room }} extended to {{ departure }}",
+      "stay-room-moved": "Guest moved to room {{ room }}",
+      "night-audit-completed": "Night audit completed for {{ businessDate }}: {{ roomsOccupied }} rooms occupied, room revenue {{ amount }}",
+      "business-date-advanced": "Business date advanced to {{ businessDate }}"
+    },
+    "billing": {
+      "charge-posted": "Charge posted: {{ amount }} ({{ category }})",
+      "payment-recorded": "Payment recorded: {{ amount }} ({{ method }})",
+      "entry-reversed": "Folio entry reversed: {{ amount }}"
+    },
+    "housekeeping": {
+      "cleaning-task-created": "Cleaning task created for room {{ room }} ({{ taskType }})",
+      "cleaning-task-assigned": "Cleaning task for room {{ room }} assigned",
+      "cleaning-task-completed": "Room {{ room }} cleaned in {{ minutes }} min",
+      "room-cleanliness-changed": "Room {{ room }} is now {{ state }}"
+    },
+    "maintenance": {
+      "work-order-created": "Work order for room {{ room }}: {{ category }}, {{ priority }} priority",
+      "work-order-completed": "Work order for room {{ room }} completed",
+      "room-operational-status-changed": "Room {{ room }}: {{ state }} from {{ from }}",
+      "room-operational-status-changed-until": "Room {{ room }}: {{ state }} from {{ from }} to {{ to }}"
+    }
   }
 }

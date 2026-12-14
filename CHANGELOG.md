@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Live operations screens (tasks 2.5, 2.6): Command Center as the home page (KPI strip, 42-room rack by floor with legend, requires-attention list, selected room panel with stay and folio totals, housekeeping today, today's timeline), Room Board (filters by floor, room type and every dimension, room panel), Ops Timeline (live feed, filters, `afterSequence` catch-up, EN/TR summaries per event). Live cell highlight (reduced-motion aware); resync after reconnect. Header shows business date, property time zone and local time.
+- `GET /api/business-day` returns the property's `timeZoneId` (additive).
+
+### Changed
+- Design tokens: `--color-live` and the light `--color-clean-clean` text colour are `#2A744A` (WCAG AA for 12 px status text on every cell background); design-tokens.md records why the root font size stays 16 px.
+- Dev seed: the receptionist works only at Aurora Boutique Hotel and lands there after sign-in; the owner (organisation level) is the picker user.
+- "Dashboard" is now "Command Center"; the empty placeholder with phase and permission counts is gone (CLAUDE.md: no developer information in user screens).
+
+### Added
 - Frontend design foundation (task 0.12b): design tokens from `docs/design/design-tokens.md` as CSS variables (light/dark, room states per dimension, spacing, radius, typography, elevation, motion) in the new lib `shared/design-tokens`; Tailwind `hos-*` utilities with the default palette removed; Angular Material themed only through `--mat-sys-*` and component tokens; `ThemeService` (stored choice or system preference) and a WCAG-AA-checked tenant accent mechanism; self-hosted fonts (Cormorant Garamond, IBM Plex Sans/Mono) and Material Symbols (`hos-icon`); redesigned shell (header, permission-filtered sidebar, account menu, mobile drawer), login and property picker; E2E for the runtime theme switch.
 
 ### Changed

@@ -1,0 +1,115 @@
+import { TimelineEntryResponse } from '@hos/shared/api-client';
+import { formatDate, formatMoney } from '@hos/shared/util';
+
+/**
+ * Turns an entry's summary arguments (strings from the server: room number, ISO dates, `0.00` amounts, enum names)
+ * into display values for the translation `timeline.<module>.<event>` (insights.md §2): dates and money formatted in the
+ * user's language, enum values translated (`translate` returns its key when a value is unknown, which then falls back
+ * to the raw value). No ids or internal codes reach the text.
+ */
+export function summaryParams(
+  entry: TimelineEntryResponse,
+  language: string,
+  translate: (key: string) => string,
+): Record<string, string> {
+  const args = entry.summaryArgs ?? {};
+  const params: Record<string, string> = { ...args };
+
+  for (const key of ['arrival', 'departure', 'from', 'to', 'businessDate']) {
+    const value = args[key];
+    if (value) {
+      params[key] = formatDate(value, language, { year: false });
+    }
+  }
+
+  if (args['amount'] && args['currency']) {
+    params['amount'] = formatMoney(args['amount'], args['currency'], language);
+  }
+
+  const enumKey: Record<string, string> = {
+    state: entry.type === 'maintenance.room-operational-status-changed' ? 'board.operational' : 'board.cleanliness',
+    category:
+      entry.module === 'maintenance' ? 'opsTimeline.values.workOrderCategory' : 'opsTimeline.values.chargeCategory',
+    method: 'opsTimeline.values.paymentMethod',
+    taskType: 'opsTimeline.values.taskType',
+    priority: 'opsTimeline.values.priority',
+    source: 'opsTimeline.values.source',
+    reason: 'opsTimeline.values.conflictReason',
+  };
+  for (const [key, prefix] of Object.entries(enumKey)) {
+    const value = args[key];
+    if (value) {
+      const translationKey = `${prefix}.${value}`;
+      const translated = translate(translationKey);
+      const text = translated && translated !== translationKey ? translated : value;
+      // State names are capitalised labels elsewhere; inside a sentence they read in lower case.
+      params[key] = key === 'state' ? text.toLocaleLowerCase(language) : text;
+    }
+  }
+
+  return params;
+}
+
+/** Variant of the summary key for arguments that change the sentence (early check-out, walk-in, above limit). */
+export function summaryKey(entry: TimelineEntryResponse): string {
+  const args = entry.summaryArgs ?? {};
+  if (entry.type === 'frontdesk.stay-checked-out' && args['early'] === 'true') {
+    return `${entry.summaryKey}-early`;
+  }
+  if (entry.type === 'frontdesk.stay-checked-in' && args['walkIn'] === 'true') {
+    return `${entry.summaryKey}-walk-in`;
+  }
+  if (entry.type === 'maintenance.room-operational-status-changed' && args['to']) {
+    return `${entry.summaryKey}-until`;
+  }
+  return entry.summaryKey;
+}
+
+const ICONS: Readonly<Record<string, string>> = {
+  'reservations.reservation-created': 'book_online',
+  'reservations.reservation-modified': 'edit_calendar',
+  'reservations.reservation-cancelled': 'event_busy',
+  'reservations.reservation-no-show': 'person_off',
+  'reservations.room-assigned': 'key',
+  'reservations.inventory-conflict-detected': 'warning',
+  'frontdesk.stay-checked-in': 'login',
+  'frontdesk.stay-checked-out': 'logout',
+  'frontdesk.stay-extended': 'date_range',
+  'frontdesk.stay-room-moved': 'swap_horiz',
+  'frontdesk.night-audit-completed': 'fact_check',
+  'frontdesk.business-date-advanced': 'today',
+  'billing.charge-posted': 'receipt_long',
+  'billing.payment-recorded': 'payments',
+  'billing.entry-reversed': 'undo',
+  'housekeeping.cleaning-task-created': 'cleaning_services',
+  'housekeeping.cleaning-task-assigned': 'assignment_ind',
+  'housekeeping.cleaning-task-completed': 'check',
+  'maintenance.work-order-created': 'handyman',
+  'maintenance.work-order-completed': 'build',
+};
+
+const STATE_ICONS: Readonly<Record<string, string>> = {
+  Dirty: 'cleaning_services',
+  Cleaning: 'autorenew',
+  Clean: 'check',
+  Inspected: 'verified',
+  OutOfOrder: 'block',
+  OutOfService: 'build',
+  InService: 'check_circle',
+};
+
+export function entryIcon(entry: TimelineEntryResponse): string {
+  const state = entry.summaryArgs?.['state'];
+  if (state && STATE_ICONS[state]) {
+    return STATE_ICONS[state];
+  }
+  return ICONS[entry.type] ?? 'circle';
+}
+
+/** Entries that need attention are shown with a filled icon in the danger colour. */
+export function isCritical(entry: TimelineEntryResponse): boolean {
+  return (
+    entry.type === 'reservations.inventory-conflict-detected' ||
+    (entry.type === 'maintenance.room-operational-status-changed' && entry.summaryArgs?.['state'] === 'OutOfOrder')
+  );
+}

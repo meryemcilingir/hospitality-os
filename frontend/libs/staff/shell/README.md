@@ -1,5 +1,6 @@
 # staff-shell
 
-Shell of the staff app (frontend-architecture.md §2): routes (`staffShellRoutes`), login, property picker, layout
-(top bar with property, live connection state, language, sign-out; owns the realtime connection) and the Phase 0
-empty dashboard. Role shells (front desk, housekeeping, …) are added as lazy children of the layout.
+Shell of the staff app (frontend-architecture.md §2): routes (`staffShellRoutes`), login, property picker and the layout
+(header with property, business date, property time and live status, theme and account menu; sidebar navigation by
+permission and property; owns the realtime connection and provides the operations stores). Pages are lazy children of
+the layout (`@hos/staff/feature-operations`: Command Center, Room Board, Ops Timeline).

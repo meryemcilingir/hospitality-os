@@ -15,18 +15,20 @@ internal sealed class BusinessDates(FrontDeskDbContext db, ITenantContext tenant
 {
     /// <summary>
     /// The business date without writing (queries run read-only): the stored day, or the property's local date when none
-    /// was stored yet; <see langword="null"/> without settings.
+    /// was stored yet, with the property's time zone; <see langword="null"/> without settings.
     /// </summary>
-    public async Task<(DateOnly Date, string Status)?> PeekAsync(PropertyId propertyId, CancellationToken cancellationToken)
+    public async Task<(DateOnly Date, string Status, string TimeZoneId)?> PeekAsync(PropertyId propertyId, CancellationToken cancellationToken)
     {
-        var day = await db.BusinessDays.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.PropertyId == propertyId, cancellationToken);
-        if (day is not null)
+        var settings = await setup.GetSettingsAsync(propertyId, cancellationToken);
+        if (settings is null)
         {
-            return (day.Date, day.Status.ToString());
+            return null;
         }
 
-        var settings = await setup.GetSettingsAsync(propertyId, cancellationToken);
-        return settings is null ? null : (settings.LocalDate(clock.UtcNow), nameof(BusinessDayStatus.Open));
+        var day = await db.BusinessDays.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.PropertyId == propertyId, cancellationToken);
+        return day is not null
+            ? (day.Date, day.Status.ToString(), settings.TimeZoneId)
+            : (settings.LocalDate(clock.UtcNow), nameof(BusinessDayStatus.Open), settings.TimeZoneId);
     }
 
     /// <summary>The tracked business day, or <see langword="null"/> when the property has no settings (no time zone).</summary>
