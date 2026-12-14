@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Automated accessibility gate: axe-core (`@axe-core/playwright`, MPL-2.0, devDependency) checks every staff screen in light and dark theme at 1440 and 360 px in the E2E workflow; serious or critical violations fail CI.
+
+### Added
 - Live operations screens (tasks 2.5, 2.6): Command Center as the home page (KPI strip, 42-room rack by floor with legend, requires-attention list, selected room panel with stay and folio totals, housekeeping today, today's timeline), Room Board (filters by floor, room type and every dimension, room panel), Ops Timeline (live feed, filters, `afterSequence` catch-up, EN/TR summaries per event). Live cell highlight (reduced-motion aware); resync after reconnect. Header shows business date, property time zone and local time.
 - `GET /api/business-day` returns the property's `timeZoneId` (additive).
 

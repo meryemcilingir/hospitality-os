@@ -41,7 +41,7 @@ Do not change, replace or add to this list without an ADR approved by the owner.
 | Frontend state | NgRx SignalStore for feature stores; plain signals for local component state |
 | Frontend i18n | Transloco (runtime language switch, lazy-loaded translations) |
 | API client | Generated from OpenAPI with ng-openapi-gen (Q5, task 0.12a); contract `frontend/libs/shared/api-client/openapi.json` checked by a backend test |
-| Testing | xUnit, Testcontainers (real PostgreSQL), NetArchTest, Vitest (frontend unit, via Angular's unit-test builder), Playwright |
+| Testing | xUnit, Testcontainers (real PostgreSQL), NetArchTest, Vitest (frontend unit, via Angular's unit-test builder), Playwright, axe-core via `@axe-core/playwright` (Q17) |
 | Observability | Serilog + OpenTelemetry; .NET Aspire Dashboard (standalone container) as local dev UI |
 | Delivery | Docker Compose, GitHub Actions |
 | License | FSL-1.1-ALv2, described as **source-available**, not open source |
