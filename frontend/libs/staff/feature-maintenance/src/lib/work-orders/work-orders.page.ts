@@ -48,7 +48,7 @@ type View = 'mine' | 'all';
       <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'maintenance.workOrders.title' | transloco }}</h1>
       @if (canCreate()) {
         <button mat-stroked-button type="button" class="min-h-(--touch-target-min)" (click)="report()">
-          <hos-icon name="add" size="sm" />{{ 'maintenance.report.open' | transloco }}
+          <hos-icon name="add" size="sm" class="me-1.5" />{{ 'maintenance.report.open' | transloco }}
         </button>
       }
     </div>
