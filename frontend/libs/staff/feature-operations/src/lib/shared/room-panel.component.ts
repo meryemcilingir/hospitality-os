@@ -103,12 +103,8 @@ import {
         <dt class="text-hos-text-muted">{{ 'roomPanel.floor' | transloco }}</dt>
         <dd class="m-0 data-text">{{ room.floor ?? '—' }}</dd>
 
-        @if (room.stayId) {
-          @if (details.isLoading()) {
-            <dt class="col-span-2 text-hos-text-muted" role="status">{{ 'roomPanel.loading' | transloco }}</dt>
-          } @else if (details.error()) {
-            <dt class="col-span-2 text-hos-danger" role="alert">{{ 'roomPanel.loadFailed' | transloco }}</dt>
-          } @else if (details.value(); as value) {
+        @if (room.stayId && !details.isLoading() && !details.error()) {
+          @if (details.value(); as value) {
             @if (value.stay; as stay) {
               <dt class="text-hos-text-muted">{{ 'roomPanel.stay' | transloco }}</dt>
               <dd class="m-0 data-text">
@@ -132,6 +128,12 @@ import {
           }
         }
       </dl>
+      <!-- Status lines stay outside the list: a <dl> holds only term/description pairs. -->
+      @if (room.stayId && details.isLoading()) {
+        <p class="m-0 mt-2 text-hos-sm text-hos-text-muted" role="status">{{ 'roomPanel.loading' | transloco }}</p>
+      } @else if (room.stayId && details.error()) {
+        <p class="m-0 mt-2 text-hos-sm text-hos-danger" role="alert">{{ 'roomPanel.loadFailed' | transloco }}</p>
+      }
     } @else {
       <div class="flex flex-col items-center gap-2 py-8 text-center text-hos-text-muted">
         <hos-icon name="meeting_room" size="lg" />

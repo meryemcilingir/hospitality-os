@@ -92,6 +92,7 @@ ALTER TABLE reservations.room_assignments
 
 ## 7. Seed and demo data
 - **Current state (task 1.1):** the template hotel's structure lives in `scripts/seed/dev-seed.sql` (local development and E2E; loaded by a test against the migrated schema): Aurora Boutique Hotel with 3 floors, 42 rooms and 5 room types. Rates, inventory and reservations are added by the Reservations tasks; whether the demo template (2.9) keeps SQL or moves to per-module `SeedData` is decided there.
+- **Since 2026-12-14 (owner; template data ahead of 2.9):** the structure stays SQL (`dev-seed.sql`: tenant, properties, staff, rooms, rates and inventory from 45 days back); the **operational data is created through the real API** by the `seed-demo` process mode (`HospitalityOS.Simulation`, demo-and-simulation.md §6a): ~120 reservations over ±30 days, in-house guests, folios with room charges from 30 night audits, housekeeping, OOO/OOS and the 108 conflict — the picture of design-tokens.md §6. On later days it rolls forward (the exact figures drift; the exact picture is the sandboxes' job in 2.9, which clone the template and shift its dates).
 - `SeedData` per module creates the template hotel "Aurora Boutique Hotel" (fictional): 3 floors, 42 rooms, 5 room types, 3 rate plans, ~120 reservations spread over ±30 days, menus, staff for every role.
 - Demo sandbox cloning uses the template tenant's rows with id remapping via `COPY`/`INSERT … SELECT` in one transaction (ADR-0006), target < 2 s.
 

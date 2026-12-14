@@ -8,6 +8,7 @@ export interface CreateReservation {
   arrival: string;
   booker: BookerInput;
   departure: string;
+  expectedArrivalTime?: (string | null);
   lines: Array<ReservationLineInput>;
   notes: (string | null);
   source: ReservationSource;

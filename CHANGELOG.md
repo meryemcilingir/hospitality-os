@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Demo template data through the real API (template part of task 2.9, ahead): the API's `seed-demo` process mode (Development only; refuses to start elsewhere) runs on a virtual clock and plays 30 days of Aurora Boutique Hotel — ~120 reservations, in-house guests, folios with room charges from a night audit every night, housekeeping, OOO/OOS and the 108 conflict — up to the design brief's picture; on later days it rolls forward. Compose service `seed` runs it before the API; `scripts/seed-dev` reruns it. New project `HospitalityOS.Simulation` (virtual clock, actor sessions, outbox quiescence, hotel operations) — the core of the simulator (3.11).
+- `expectedArrivalTime` on reservations (create and read, additive).
+- `GET /api/reservations?arrivalFrom&arrivalTo&departureFrom&departureTo&status` and `GET /api/stays?departure` (in house).
+- Staff users of the dev seed: front office manager, housekeeping supervisor, housekeeper, maintenance supervisor.
+
+### Added
 - Automated accessibility gate: axe-core (`@axe-core/playwright`, MPL-2.0, devDependency) checks every staff screen in light and dark theme at 1440 and 360 px in the E2E workflow; serious or critical violations fail CI.
 
 ### Added

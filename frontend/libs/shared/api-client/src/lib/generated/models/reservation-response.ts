@@ -13,6 +13,7 @@ export interface ReservationResponse {
   confirmationNumber: string;
   createdAt: string;
   departure: string;
+  expectedArrivalTime: (string | null);
   id: string;
   lines: Array<ReservationLineResponse>;
   notes: (string | null);

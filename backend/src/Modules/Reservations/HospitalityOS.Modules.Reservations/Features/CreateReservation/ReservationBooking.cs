@@ -32,6 +32,7 @@ internal sealed class ReservationBooking(
         ReservationSource source,
         Booker booker,
         string? notes,
+        TimeOnly? expectedArrivalTime,
         IReadOnlyList<ReservationLineInput> lines,
         CancellationToken cancellationToken)
     {
@@ -77,6 +78,7 @@ internal sealed class ReservationBooking(
             source,
             booker,
             notes,
+            expectedArrivalTime,
             scope.Settings.Currency,
             currentUser.UserId,
             now,

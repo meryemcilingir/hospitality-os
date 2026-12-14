@@ -14,6 +14,9 @@ public sealed record FailedOutboxMessage(
     int Attempts,
     string? LastError);
 
+/// <summary>Messages of every module's outbox that are still to be delivered (pending or being processed) and that failed.</summary>
+public sealed record OutboxBacklog(int Undelivered, int Failed);
+
 public enum OutboxReplayResult
 {
     Replayed,
@@ -32,6 +35,12 @@ public interface IOutboxAdministration
     /// <summary>A <c>Failed</c> message becomes <c>Pending</c> again with a fresh attempt budget; consumers that already
     /// handled it are skipped by their inbox.</summary>
     Task<OutboxReplayResult> ReplayAsync(Guid messageId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// How many messages are not delivered yet and how many failed, over every module's outbox. A process that drives
+    /// commands one after another (the demo seed, the simulator of task 3.11) waits for 0 undelivered before the next step.
+    /// </summary>
+    Task<OutboxBacklog> GetBacklogAsync(CancellationToken cancellationToken);
 }
 
 internal sealed class OutboxAdministration(PlatformDataSource platform, MessagingRegistry registry, IClock clock) : IOutboxAdministration
@@ -67,6 +76,30 @@ internal sealed class OutboxAdministration(PlatformDataSource platform, Messagin
         }
 
         return [.. messages.OrderBy(message => message.OccurredAt).Take(limit)];
+    }
+
+    public async Task<OutboxBacklog> GetBacklogAsync(CancellationToken cancellationToken)
+    {
+        var undelivered = 0;
+        var failed = 0;
+        await using var connection = await platform.DataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var schema in registry.OutboxSchemas)
+        {
+#pragma warning disable CA2100 // Quoted schema of a registered module.
+            await using var command = new NpgsqlCommand(
+                $"""
+                SELECT count(*) FILTER (WHERE status IN ('Pending', 'Processing'))::int, count(*) FILTER (WHERE status = 'Failed')::int
+                FROM {MessagingSql.Quote(schema)}.outbox_messages WHERE status IN ('Pending', 'Processing', 'Failed')
+                """,
+                connection);
+#pragma warning restore CA2100
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            undelivered += reader.GetInt32(0);
+            failed += reader.GetInt32(1);
+        }
+
+        return new OutboxBacklog(undelivered, failed);
     }
 
     public async Task<OutboxReplayResult> ReplayAsync(Guid messageId, CancellationToken cancellationToken)

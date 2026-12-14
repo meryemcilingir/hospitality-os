@@ -53,6 +53,12 @@ internal sealed class Reservation
 
     public string? Notes { get; private set; }
 
+    /// <summary>
+    /// The time of day the guest expects to arrive (property local time), if known — shown with today's arrivals and used
+    /// by the housekeeping priority (H5, task 2.2).
+    /// </summary>
+    public TimeOnly? ExpectedArrivalTime { get; private set; }
+
     /// <summary>The property currency at booking; every night of every line is in it (B4).</summary>
     public string Currency { get; private set; }
 
@@ -84,6 +90,7 @@ internal sealed class Reservation
         ReservationSource source,
         Booker booker,
         string? notes,
+        TimeOnly? expectedArrivalTime,
         string currency,
         UserId? createdBy,
         DateTimeOffset now,
@@ -108,6 +115,7 @@ internal sealed class Reservation
             Source = source,
             Booker = booker,
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+            ExpectedArrivalTime = expectedArrivalTime,
             Currency = Money.Zero(currency).Currency,
             CreatedAt = now,
             UpdatedAt = now,

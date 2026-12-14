@@ -5,7 +5,35 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
 
+  # One-shot demo data (Development only): the API image in its seed-demo process mode loads scripts/seed/dev-seed.sql
+  # (structure, rates, staff), then plays the template hotel's 30-day history through the real endpoints on a virtual
+  # clock — or, on a later day, the missing days (night audits included). Same day again: nothing to do. The API starts
+  # after it has finished; scripts/seed-dev.sh runs it again on demand.
+  seed:
+    extends:
+      file: docker-compose.yml
+      service: api
+    command: ["seed-demo"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Migrations: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_migrator;Password=${HOS_MIGRATOR_PASSWORD};GSS Encryption Mode=Disable
+      Seed__BaseSqlPath: /seed/dev-seed.sql
+      # Thousands of requests in a few minutes: request logs at Warning keep the container log readable.
+      Serilog__MinimumLevel__Override__Serilog.AspNetCore.RequestLoggingMiddleware: Warning
+    volumes:
+      - ./scripts/seed:/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: "no"
+
   api:
+    depends_on:
+      seed:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       # Development migrates at startup (Database:MigrateOnStartup) with the owner role hos_migrator (ADR-0012).

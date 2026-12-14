@@ -29,7 +29,8 @@ internal sealed record CreateReservation(
     ReservationSource Source,
     BookerInput Booker,
     string? Notes,
-    IReadOnlyList<ReservationLineInput> Lines) : ICommand<Result<ReservationResponse>>, IIdempotentCommand;
+    IReadOnlyList<ReservationLineInput> Lines,
+    TimeOnly? ExpectedArrivalTime = null) : ICommand<Result<ReservationResponse>>, IIdempotentCommand;
 
 internal sealed record BookerInput(string FirstName, string LastName, string? Email, string? Phone, string Language, int VipLevel);
 
@@ -94,6 +95,7 @@ internal sealed class CreateReservationHandler(ReservationsDbContext db, ITenant
             request.Source,
             Booker.Create(request.Booker.FirstName, request.Booker.LastName, request.Booker.Email, request.Booker.Phone, request.Booker.Language, request.Booker.VipLevel),
             request.Notes,
+            request.ExpectedArrivalTime,
             request.Lines,
             cancellationToken);
         if (booked.IsFailure)

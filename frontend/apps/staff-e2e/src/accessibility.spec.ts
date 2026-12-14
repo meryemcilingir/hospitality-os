@@ -60,13 +60,19 @@ for (const viewport of A11Y_VIEWPORTS) {
 
         await openPage(page, '/ops-timeline', 'Ops Timeline');
         await check('Ops Timeline');
+      });
 
-        if (viewport.size.width < 1024) {
+      // The navigation is a drawer only on narrow screens.
+      if (viewport.size.width < 1024) {
+        test('the mobile navigation drawer has no serious accessibility violations', async ({ page }, testInfo) => {
+          await page.goto('/login');
+          await signIn(page, receptionist);
+          await openPage(page, '/', 'Command Center');
           await page.getByRole('button', { name: 'Open navigation' }).click();
           await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-          await check('Navigation drawer');
-        }
-      });
+          await expectNoSeriousA11yViolations(page, testInfo, `Navigation drawer (${theme}, ${viewport.name})`);
+        });
+      }
 
       test('property picker has no serious accessibility violations', async ({ page }, testInfo) => {
         await page.goto('/login');

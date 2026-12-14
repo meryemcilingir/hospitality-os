@@ -1,8 +1,14 @@
-# Loads scripts/seed/dev-seed.sql into the running Docker Compose database (local development and E2E only).
-# Needs the stack up (`docker compose up -d --wait`): the API creates the tables at startup.
+# Development seed (local development and E2E only): runs the compose service "seed" — the API image in its seed-demo
+# process mode — which loads scripts/seed/dev-seed.sql (structure, rates, staff) and plays the template hotel's demo
+# data through the real endpoints on a virtual clock (30 days of history, or the days missed since the last run).
+# `docker compose up` does the same on its own; use this script to bring an already running stack up to today.
+# The API is stopped meanwhile: only the seed process may handle the events of the simulated days.
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-Get-Content -Raw scripts/seed/dev-seed.sql |
-  docker compose exec -T postgres sh -c 'psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U hos_app -d "$POSTGRES_DB"'
+docker compose stop api
+if ($LASTEXITCODE -ne 0) { throw "Stopping the API failed (exit code $LASTEXITCODE)" }
+docker compose run --rm --no-deps seed
 if ($LASTEXITCODE -ne 0) { throw "Seeding failed (exit code $LASTEXITCODE)" }
-Write-Output 'Seeded: reception@aurora.test / owner@aurora.test (password: Aurora-Demo-2026!)'
+docker compose up -d --wait api staff
+if ($LASTEXITCODE -ne 0) { throw "Starting the API failed (exit code $LASTEXITCODE)" }
+Write-Output 'Seeded: reception@aurora.test / owner@aurora.test and the staff users (password: Aurora-Demo-2026!)'

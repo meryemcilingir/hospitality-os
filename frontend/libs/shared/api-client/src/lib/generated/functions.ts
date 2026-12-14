@@ -65,6 +65,8 @@ export type { GetRateGrid$Params as GetRateGrid$Params } from './fn/rate-plans/g
 export { getRateGrid as getRateGrid } from './fn/rate-plans/get-rate-grid';
 export type { SetDailyRates$Params as SetDailyRates$Params } from './fn/rate-plans/set-daily-rates';
 export { setDailyRates as setDailyRates } from './fn/rate-plans/set-daily-rates';
+export type { ListReservations$Params as ListReservations$Params } from './fn/reservations/list-reservations';
+export { listReservations as listReservations } from './fn/reservations/list-reservations';
 export type { CreateReservation$Params as CreateReservation$Params } from './fn/reservations/create-reservation';
 export { createReservation as createReservation } from './fn/reservations/create-reservation';
 export type { GetReservation$Params as GetReservation$Params } from './fn/reservations/get-reservation';
@@ -79,6 +81,8 @@ export type { UnassignRoom$Params as UnassignRoom$Params } from './fn/reservatio
 export { unassignRoom as unassignRoom } from './fn/reservations/unassign-room';
 export type { SuggestRooms$Params as SuggestRooms$Params } from './fn/reservations/suggest-rooms';
 export { suggestRooms as suggestRooms } from './fn/reservations/suggest-rooms';
+export type { ListInHouseStays$Params as ListInHouseStays$Params } from './fn/stays/list-in-house-stays';
+export { listInHouseStays as listInHouseStays } from './fn/stays/list-in-house-stays';
 export type { CheckInGuest$Params as CheckInGuest$Params } from './fn/stays/check-in-guest';
 export { checkInGuest as checkInGuest } from './fn/stays/check-in-guest';
 export type { WalkInGuest$Params as WalkInGuest$Params } from './fn/stays/walk-in-guest';

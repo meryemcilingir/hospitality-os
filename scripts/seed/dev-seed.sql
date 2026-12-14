@@ -3,8 +3,8 @@
 -- Tenant "Aurora Hotels" with two properties:
 --   Aurora Boutique Hotel  the template hotel (data-and-persistence.md §7, fictional): Europe/Istanbul, EUR, 3 floors,
 --                          42 rooms, 5 room types — STD ×16, SUP ×10, DLX ×10, FAM ×4, STE ×2 (design brief)
---                          rates: BAR + ADV (−10 %) + NRF (−15 %), BAR prices for 730 days (task 1.2)
---                          inventory: 730 nights per room type (task 1.3)
+--                          rates: BAR + ADV (−10 %) + NRF (−15 %), BAR prices from 45 days back to 730 days ahead (task 1.2)
+--                          inventory: the same window per room type (task 1.3)
 --   Aurora Bodrum          a second property with settings only (no rooms), for the owner's property picker
 --
 -- Idempotent (fixed ids, upserts): run it as often as you like with scripts/seed-dev.sh or scripts/seed-dev.ps1.
@@ -13,6 +13,11 @@
 -- Users (password for both: Aurora-Demo-2026!  — local only, ASP.NET Core Identity V3 hash with a fixed salt):
 --   reception@aurora.test  Receptionist (REC) at Aurora Boutique Hotel → lands there directly after login (owner, 2026-12-14)
 --   owner@aurora.test      Owner (OW) at organisation level            → picks the organisation or a property
+--   frontoffice@aurora.test, hk.supervisor@aurora.test, housekeeper@aurora.test, maintenance@aurora.test
+--                          FDM, HKS, HK, MTS at Aurora Boutique Hotel: the staff the demo seed acts as (task 2.9 ahead)
+--
+-- Operational data (bookings, stays, folios, housekeeping, maintenance, night audits) is NOT written here: the API's
+-- seed-demo mode creates it through the real endpoints (scripts/seed-dev.sh, the compose service "seed").
 \set ON_ERROR_STOP on
 
 BEGIN;
@@ -23,6 +28,14 @@ VALUES
   ('0193c000-0000-7000-8000-000000000101', 'reception@aurora.test', 'RECEPTION@AURORA.TEST', 'Ada Reception', 'en',
    'Active', 'AQAAAAIAAYagAAAAEF7tCis8TV5vcIGSo7TF1udoQYxh7ArA+JgwH9tJLuLVVLBzJ2fMx8yGyH44eObsUA==', 0, NULL, false, now(), NULL),
   ('0193c000-0000-7000-8000-000000000102', 'owner@aurora.test', 'OWNER@AURORA.TEST', 'Oğuz Owner', 'tr',
+   'Active', 'AQAAAAIAAYagAAAAEF7tCis8TV5vcIGSo7TF1udoQYxh7ArA+JgwH9tJLuLVVLBzJ2fMx8yGyH44eObsUA==', 0, NULL, false, now(), NULL),
+  ('0193c000-0000-7000-8000-000000000103', 'frontoffice@aurora.test', 'FRONTOFFICE@AURORA.TEST', 'Selin Front Office', 'en',
+   'Active', 'AQAAAAIAAYagAAAAEF7tCis8TV5vcIGSo7TF1udoQYxh7ArA+JgwH9tJLuLVVLBzJ2fMx8yGyH44eObsUA==', 0, NULL, false, now(), NULL),
+  ('0193c000-0000-7000-8000-000000000104', 'hk.supervisor@aurora.test', 'HK.SUPERVISOR@AURORA.TEST', 'Derya Housekeeping', 'en',
+   'Active', 'AQAAAAIAAYagAAAAEF7tCis8TV5vcIGSo7TF1udoQYxh7ArA+JgwH9tJLuLVVLBzJ2fMx8yGyH44eObsUA==', 0, NULL, false, now(), NULL),
+  ('0193c000-0000-7000-8000-000000000105', 'housekeeper@aurora.test', 'HOUSEKEEPER@AURORA.TEST', 'Mert Housekeeper', 'en',
+   'Active', 'AQAAAAIAAYagAAAAEF7tCis8TV5vcIGSo7TF1udoQYxh7ArA+JgwH9tJLuLVVLBzJ2fMx8yGyH44eObsUA==', 0, NULL, false, now(), NULL),
+  ('0193c000-0000-7000-8000-000000000106', 'maintenance@aurora.test', 'MAINTENANCE@AURORA.TEST', 'Kerem Maintenance', 'en',
    'Active', 'AQAAAAIAAYagAAAAEF7tCis8TV5vcIGSo7TF1udoQYxh7ArA+JgwH9tJLuLVVLBzJ2fMx8yGyH44eObsUA==', 0, NULL, false, now(), NULL)
 ON CONFLICT (id) DO UPDATE
   SET password_hash = EXCLUDED.password_hash, status = 'Active', failed_login_count = 0, lockout_ends_at = NULL;
@@ -42,7 +55,11 @@ ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;
 INSERT INTO identity.memberships (id, tenant_id, user_id, status, created_at)
 VALUES
   ('0193c000-0000-7000-8000-000000000201', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000101', 'Active', now()),
-  ('0193c000-0000-7000-8000-000000000202', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000102', 'Active', now())
+  ('0193c000-0000-7000-8000-000000000202', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000102', 'Active', now()),
+  ('0193c000-0000-7000-8000-000000000203', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000103', 'Active', now()),
+  ('0193c000-0000-7000-8000-000000000204', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000104', 'Active', now()),
+  ('0193c000-0000-7000-8000-000000000205', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000105', 'Active', now()),
+  ('0193c000-0000-7000-8000-000000000206', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000106', 'Active', now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO identity.role_assignments (id, tenant_id, user_id, role_code, scope_type, scope_id, created_at)
@@ -50,7 +67,15 @@ VALUES
   ('0193c000-0000-7000-8000-000000000301', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000101',
    'REC', 'Property', '0193c000-0000-7000-8000-000000000011', now()),
   ('0193c000-0000-7000-8000-000000000303', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000102',
-   'OW', 'Organization', '0193c000-0000-7000-8000-000000000001', now())
+   'OW', 'Organization', '0193c000-0000-7000-8000-000000000001', now()),
+  ('0193c000-0000-7000-8000-000000000304', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000103',
+   'FDM', 'Property', '0193c000-0000-7000-8000-000000000011', now()),
+  ('0193c000-0000-7000-8000-000000000305', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000104',
+   'HKS', 'Property', '0193c000-0000-7000-8000-000000000011', now()),
+  ('0193c000-0000-7000-8000-000000000306', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000105',
+   'HK', 'Property', '0193c000-0000-7000-8000-000000000011', now()),
+  ('0193c000-0000-7000-8000-000000000307', '0193c000-0000-7000-8000-000000000001', '0193c000-0000-7000-8000-000000000106',
+   'MTS', 'Property', '0193c000-0000-7000-8000-000000000011', now())
 ON CONFLICT (id) DO NOTHING;
 
 -- Until 2026-12-14 the receptionist also worked at Aurora Bodrum; removed so the default hotel is the template hotel.
@@ -122,7 +147,7 @@ ON CONFLICT (id) DO UPDATE SET room_type_id = EXCLUDED.room_type_id, features = 
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Reservations rates (task 1.2): 3 cancellation policies, 3 rate plans — BAR (base) and two derived plans — and BAR
--- prices per room type for 730 days from the hotel's current date — flat per room type (design brief: DLX EUR 142 per
+-- prices per room type from 45 days before the hotel's current date (the demo seed's history) to 730 days ahead — flat per room type (design brief: DLX EUR 142 per
 -- night). Re-running resets the template prices.
 -- ---------------------------------------------------------------------------------------------------------------------
 INSERT INTO reservations.cancellation_policies (id, tenant_id, property_id, code, name, free_until_hours_before_arrival,
@@ -159,12 +184,12 @@ FROM (VALUES ('0193c000-0000-7000-8000-000000000501'::uuid, 110.00),   -- STD
              ('0193c000-0000-7000-8000-000000000504'::uuid, 180.00),   -- FAM
              ('0193c000-0000-7000-8000-000000000505'::uuid, 260.00))   -- STE
      AS types(id, price),
-     generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
+     generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date - 45,
                      (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
 ON CONFLICT (tenant_id, rate_plan_id, room_type_id, date) DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency;
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Reservations inventory (task 1.3): 730 nights from the hotel's current date per room type, physical count = active
+-- Reservations inventory (task 1.3): from 45 days before to 730 nights after the hotel's current date per room type, physical count = active
 -- rooms (recounted on every run, so a changed layout converges). The API's daily job extends the horizon afterwards.
 -- ---------------------------------------------------------------------------------------------------------------------
 INSERT INTO reservations.room_type_inventory (tenant_id, room_type_id, date, property_id, physical_count, out_of_order,
@@ -172,7 +197,7 @@ INSERT INTO reservations.room_type_inventory (tenant_id, room_type_id, date, pro
 SELECT '0193c000-0000-7000-8000-000000000001', types.id, day::date, '0193c000-0000-7000-8000-000000000011',
        (SELECT count(*) FROM property.rooms r WHERE r.room_type_id = types.id AND r.is_active), 0, 0, 0, 0
 FROM property.room_types types,
-     generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date,
+     generate_series((now() AT TIME ZONE 'Europe/Istanbul')::date - 45,
                      (now() AT TIME ZONE 'Europe/Istanbul')::date + 729, interval '1 day') AS day
 WHERE types.property_id = '0193c000-0000-7000-8000-000000000011'
 ON CONFLICT (tenant_id, room_type_id, date) DO UPDATE SET physical_count = EXCLUDED.physical_count;

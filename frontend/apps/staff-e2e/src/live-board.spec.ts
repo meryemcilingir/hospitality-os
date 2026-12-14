@@ -35,19 +35,24 @@ async function board(api: APIRequestContext): Promise<{ businessDate: string; ro
   return response.json();
 }
 
-/** A vacant, clean, in-service room without an arrival today: a walk-in can take it without any override. */
+const isReady = (room: BoardRoom) => room.cleanliness === 'Clean' || room.cleanliness === 'Inspected';
+
+/**
+ * A vacant, in-service room without an arrival today, clean ones first. The demo hotel is busy, so a room that is not
+ * clean yet is taken with the front desk's documented override (F1).
+ */
 async function freeRoom(api: APIRequestContext, except: string[] = []): Promise<BoardRoom & { businessDate: string }> {
   const { businessDate, rooms } = await board(api);
-  const room = rooms.find(
+  const candidates = rooms.filter(
     (candidate) =>
       candidate.occupancy === 'Vacant' &&
-      (candidate.cleanliness === 'Clean' || candidate.cleanliness === 'Inspected') &&
       candidate.operational === 'InService' &&
       !candidate.arrivalToday &&
       !except.includes(candidate.roomId),
   );
+  const room = candidates.find(isReady) ?? candidates[0];
   if (!room) {
-    throw new Error('No free clean room left in the template hotel; reset the database (docker compose down -v).');
+    throw new Error('No vacant room left in the template hotel; reset the database (docker compose down -v).');
   }
   return { ...room, businessDate };
 }
@@ -64,7 +69,7 @@ async function walkIn(api: APIRequestContext, room: BoardRoom, businessDate: str
       adults: 1,
       children: 0,
       booker: { firstName: 'Test', lastName: 'Walk-in', language: 'en', email: null, phone: null, vipLevel: 0 },
-      overrideReason: null,
+      overrideReason: isReady(room) ? null : 'E2E: room released before cleaning',
     },
   });
   expect(response.status(), await response.text()).toBe(201);
@@ -148,7 +153,7 @@ test('after the connection drops and returns, the board catches up with what it 
   await expect(page.getByRole('status').filter({ hasText: /Reconnecting|Offline/ })).toBeVisible();
 
   // Changed while the browser is disconnected: the realtime hint cannot reach it.
-  await walkIn(api, room, room.businessDate);
+  const stayId = await walkIn(api, room, room.businessDate);
   // Deliberate wait: proves the absence of an update while offline (nothing to wait for instead).
   // eslint-disable-next-line playwright/no-wait-for-timeout
   await page.waitForTimeout(1_500);
@@ -158,5 +163,8 @@ test('after the connection drops and returns, the board catches up with what it 
   offline = false;
   await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible({ timeout: 40_000 });
   await expect(cell(page, room.number)).toHaveAttribute('data-occupancy', 'Occupied');
+
+  // Leave the hotel as found (the guest leaves again), so the suite can run repeatedly on the same data.
+  await api.post(`/api/stays/${stayId}/check-out`, { headers: { 'Idempotency-Key': randomUUID() } });
   await api.dispose();
 });
