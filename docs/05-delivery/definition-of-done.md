@@ -19,7 +19,7 @@ A task is done when all applicable items hold.
 ## UI (if applicable)
 - [ ] Loading, empty, error and (where relevant) offline/reconnecting states.
 - [ ] Works at 360 px (floor-staff and guest screens) and desktop.
-- [ ] Light and dark mode; keyboard accessible; no axe violations of severity "serious" or higher.
+- [ ] Light and dark mode; keyboard accessible; no axe violations of severity "serious" or higher — new screens are added to `staff-e2e/src/accessibility.spec.ts` (light/dark × 1440/360 px), which fails CI otherwise.
 - [ ] All text translated (EN + TR; guest languages for guest app).
 - [ ] Live updates verified when the screen shows shared state.
 

@@ -1,0 +1,80 @@
+import { expect, Page, test } from '@playwright/test';
+import { A11Y_THEMES, A11Y_VIEWPORTS, A11yTheme, expectNoSeriousA11yViolations } from './support/axe';
+
+/**
+ * Accessibility gate (definition-of-done.md): every staff screen is checked with axe-core in light and dark theme, at
+ * 1440 px and 360 px. A violation of impact "serious" or "critical" fails the run (and with it CI). New screens add
+ * themselves to the list below.
+ */
+const receptionist = { email: 'reception@aurora.test', password: 'Aurora-Demo-2026!' };
+const owner = { email: 'owner@aurora.test', password: 'Aurora-Demo-2026!' };
+
+async function signIn(page: Page, user: { email: string; password: string }): Promise<void> {
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password').fill(user.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+/** Opens a page of the signed-in shell and waits until it shows data (not a loading state). */
+async function openPage(page: Page, path: string, heading: string): Promise<void> {
+  await page.goto(path);
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Live' }).first()).toBeAttached();
+}
+
+for (const viewport of A11Y_VIEWPORTS) {
+  for (const theme of A11Y_THEMES) {
+    test.describe(`${theme} theme, ${viewport.name} px`, () => {
+      test.use({ viewport: viewport.size });
+
+      test.beforeEach(async ({ page }) => {
+        // No stored choice in a fresh context: the theme follows the system preference. Reduced motion keeps
+        // transitions from being caught half-way (contrast of a fading element).
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      });
+
+      test('front office screens have no serious accessibility violations', async ({ page }, testInfo) => {
+        const check = (label: string) =>
+          expectNoSeriousA11yViolations(page, testInfo, `${label} (${theme}, ${viewport.name})`);
+
+        await page.goto('/login');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme satisfies A11yTheme);
+        await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+        await check('Login');
+
+        await signIn(page, receptionist);
+        await openPage(page, '/', 'Command Center');
+        await expect(page.locator('hos-room-cell').first()).toBeVisible();
+        await check('Command Center');
+
+        await openPage(page, '/room-board', 'Room Board');
+        await expect(page.getByTestId('board-count')).toBeVisible();
+        await check('Room Board');
+
+        await page.locator('hos-room-cell button').first().click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check('Room Board, room panel');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+
+        await openPage(page, '/ops-timeline', 'Ops Timeline');
+        await check('Ops Timeline');
+
+        if (viewport.size.width < 1024) {
+          await page.getByRole('button', { name: 'Open navigation' }).click();
+          await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+          await check('Navigation drawer');
+        }
+      });
+
+      test('property picker has no serious accessibility violations', async ({ page }, testInfo) => {
+        await page.goto('/login');
+        await signIn(page, owner);
+        await page.goto('/select-property');
+        await expect(page.getByRole('button', { name: 'Aurora Boutique Hotel' })).toBeVisible();
+        await expectNoSeriousA11yViolations(page, testInfo, `Property picker (${theme}, ${viewport.name})`);
+      });
+    });
+  }
+}

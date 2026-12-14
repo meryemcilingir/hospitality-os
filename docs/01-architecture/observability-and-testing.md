@@ -25,6 +25,7 @@
 | Realtime | `HubConnection` clients in tests | Group isolation, resync | Every commit |
 | Frontend unit | Vitest via Angular's unit-test builder (Q15) | Stores, pure logic, critical components | Every commit |
 | E2E | Playwright | Key user flows across apps; demo presets | PR + nightly |
+| Accessibility | axe-core via `@axe-core/playwright` (Q17) | Every staff screen × light/dark × 1440/360 px; impact serious or critical fails | Every commit (E2E workflow) |
 | Simulation | Simulator scenarios in CI | Cross-module flows under virtual time | Nightly |
 | Load (optional) | k6 (free, OSS) | Availability search, booking contention | Before releases |
 
