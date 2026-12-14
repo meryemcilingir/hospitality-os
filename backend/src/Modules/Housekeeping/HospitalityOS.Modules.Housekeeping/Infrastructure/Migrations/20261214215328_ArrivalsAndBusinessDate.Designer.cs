@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace HospitalityOS.Modules.Housekeeping.Infrastructure.Migrations
 {
     [DbContext(typeof(HousekeepingDbContext))]
-    [Migration("20261214212613_ArrivalsAndBusinessDate")]
+    [Migration("20261214215328_ArrivalsAndBusinessDate")]
     partial class ArrivalsAndBusinessDate
     {
         /// <inheritdoc />
@@ -134,6 +134,10 @@ namespace HospitalityOS.Modules.Housekeeping.Infrastructure.Migrations
                     b.Property<Guid>("LineId")
                         .HasColumnType("uuid")
                         .HasColumnName("line_id");
+
+                    b.Property<bool>("CheckedIn")
+                        .HasColumnType("boolean")
+                        .HasColumnName("checked_in");
 
                     b.Property<TimeOnly?>("ExpectedArrivalTime")
                         .HasColumnType("time without time zone")

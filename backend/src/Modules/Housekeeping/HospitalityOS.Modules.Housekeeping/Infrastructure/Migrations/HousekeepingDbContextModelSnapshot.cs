@@ -132,6 +132,10 @@ namespace HospitalityOS.Modules.Housekeeping.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("line_id");
 
+                    b.Property<bool>("CheckedIn")
+                        .HasColumnType("boolean")
+                        .HasColumnName("checked_in");
+
                     b.Property<TimeOnly?>("ExpectedArrivalTime")
                         .HasColumnType("time without time zone")
                         .HasColumnName("expected_arrival_time");

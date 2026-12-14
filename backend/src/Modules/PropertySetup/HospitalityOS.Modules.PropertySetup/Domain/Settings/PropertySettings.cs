@@ -15,7 +15,8 @@ internal sealed record PropertySettingsValues(
     IReadOnlyList<string> Languages,
     bool InspectionRequired,
     bool RoomChargeAllowed,
-    decimal ReversalLimit);
+    decimal ReversalLimit,
+    int OosWarningDays = PropertySettings.DefaultOosWarningDays);
 
 /// <summary>
 /// Settings of one property (entities.md, PropertySetup): time zone, currency, check-in/out policy, languages,
@@ -65,6 +66,12 @@ internal sealed class PropertySettings
 
     /// <summary>Housekeeping: a cleaned room needs a supervisor inspection before it is ready (H2).</summary>
     public bool InspectionRequired { get; private set; }
+
+    /// <summary>Default of <see cref="OosWarningDays"/> (owner, 2026-12-15).</summary>
+    public const int DefaultOosWarningDays = 7;
+
+    /// <summary>Maintenance warns when an open-ended out-of-service period has lasted this many days (task 2.7).</summary>
+    public int OosWarningDays { get; private set; } = DefaultOosWarningDays;
 
     /// <summary>Guests may charge to their room (B5).</summary>
     public bool RoomChargeAllowed { get; private set; }
@@ -132,6 +139,7 @@ internal sealed class PropertySettings
         InspectionRequired = values.InspectionRequired;
         RoomChargeAllowed = values.RoomChargeAllowed;
         ReversalLimit = Money.Of(values.ReversalLimit, Currency);
+        OosWarningDays = values.OosWarningDays;
     }
 
     private Dictionary<string, object?> Snapshot() => new(StringComparer.Ordinal)
@@ -145,5 +153,6 @@ internal sealed class PropertySettings
         ["inspectionRequired"] = InspectionRequired,
         ["roomChargeAllowed"] = RoomChargeAllowed,
         ["reversalLimit"] = ReversalLimit?.Amount,
+        ["oosWarningDays"] = OosWarningDays,
     };
 }

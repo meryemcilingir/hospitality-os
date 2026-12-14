@@ -48,12 +48,26 @@ internal sealed class RoomUnassignedConsumer(HousekeepingDbContext db) : IIntegr
     }
 }
 
-/// <summary>Checked in: the line is no longer an arrival (its stay is in the in-house copy).</summary>
+/// <summary>Checked in: the line is no longer an arrival — a tombstone, so a late <c>room-assigned</c> cannot revive it.</summary>
 internal sealed class ArrivalCheckedInConsumer(HousekeepingDbContext db) : IIntegrationEventHandler<StayCheckedIn>
 {
     public async Task HandleAsync(StayCheckedIn integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
-        await db.Arrivals.Where(row => row.LineId == integrationEvent.ReservationLineId).ExecuteDeleteAsync(cancellationToken);
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.PropertyId is not { } propertyId)
+        {
+            return;
+        }
+
+        var arrival = await db.Arrivals.SingleOrDefaultAsync(row => row.LineId == integrationEvent.ReservationLineId, cancellationToken);
+        if (arrival is null)
+        {
+            arrival = ExpectedArrival.Create(context.TenantId, propertyId, integrationEvent.ReservationLineId);
+            db.Arrivals.Add(arrival);
+        }
+
+        arrival.MarkCheckedIn(new RoomId(integrationEvent.RoomId), integrationEvent.BusinessDate);
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

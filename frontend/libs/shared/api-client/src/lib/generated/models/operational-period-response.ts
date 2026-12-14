@@ -4,13 +4,16 @@
 import { RoomOperationalState } from '../models/room-operational-state';
 export interface OperationalPeriodResponse {
   createdAt: string;
+  days: number;
   from: string;
   id: string;
+  prolonged: boolean;
   reason: string;
   returnedAt: (string | null);
   roomId: string;
   roomNumber: (string | null);
   state: RoomOperationalState;
   to: (string | null);
+  workOrderCompleted: boolean;
   workOrderId: (string | null);
 }

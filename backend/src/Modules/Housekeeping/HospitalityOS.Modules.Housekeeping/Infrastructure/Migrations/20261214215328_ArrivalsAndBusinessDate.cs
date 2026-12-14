@@ -37,7 +37,8 @@ namespace HospitalityOS.Modules.Housekeeping.Infrastructure.Migrations
                     room_id = table.Column<Guid>(type: "uuid", nullable: false),
                     from_date = table.Column<DateOnly>(type: "date", nullable: false),
                     to_date = table.Column<DateOnly>(type: "date", nullable: false),
-                    expected_arrival_time = table.Column<TimeOnly>(type: "time without time zone", nullable: true)
+                    expected_arrival_time = table.Column<TimeOnly>(type: "time without time zone", nullable: true),
+                    checked_in = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {

@@ -197,4 +197,10 @@ public static class Permissions
         public const string Write = "handover.write";
         public const string View = "handover.view";
     }
+
+    /// <summary>Own in-app notifications: bell and panel (task 2.7). Every staff role of a tenant.</summary>
+    public static class Notifications
+    {
+        public const string View = "notifications.view";
+    }
 }

@@ -73,6 +73,8 @@ export type { GetReservation$Params as GetReservation$Params } from './fn/reserv
 export { getReservation as getReservation } from './fn/reservations/get-reservation';
 export type { ModifyReservation$Params as ModifyReservation$Params } from './fn/reservations/modify-reservation';
 export { modifyReservation as modifyReservation } from './fn/reservations/modify-reservation';
+export type { ListRoomConflicts$Params as ListRoomConflicts$Params } from './fn/reservations/list-room-conflicts';
+export { listRoomConflicts as listRoomConflicts } from './fn/reservations/list-room-conflicts';
 export type { CancelReservation$Params as CancelReservation$Params } from './fn/reservations/cancel-reservation';
 export { cancelReservation as cancelReservation } from './fn/reservations/cancel-reservation';
 export type { AssignRoom$Params as AssignRoom$Params } from './fn/reservations/assign-room';
@@ -117,6 +119,8 @@ export type { ListCleaningTasks$Params as ListCleaningTasks$Params } from './fn/
 export { listCleaningTasks as listCleaningTasks } from './fn/housekeeping/list-cleaning-tasks';
 export type { ListMyCleaningTasks$Params as ListMyCleaningTasks$Params } from './fn/housekeeping/list-my-cleaning-tasks';
 export { listMyCleaningTasks as listMyCleaningTasks } from './fn/housekeeping/list-my-cleaning-tasks';
+export type { ListCleaningAssignees$Params as ListCleaningAssignees$Params } from './fn/housekeeping/list-cleaning-assignees';
+export { listCleaningAssignees as listCleaningAssignees } from './fn/housekeeping/list-cleaning-assignees';
 export type { ClaimCleaningTask$Params as ClaimCleaningTask$Params } from './fn/housekeeping/claim-cleaning-task';
 export { claimCleaningTask as claimCleaningTask } from './fn/housekeeping/claim-cleaning-task';
 export type { AssignCleaningTask$Params as AssignCleaningTask$Params } from './fn/housekeeping/assign-cleaning-task';
@@ -131,6 +135,10 @@ export type { ListWorkOrders$Params as ListWorkOrders$Params } from './fn/work-o
 export { listWorkOrders as listWorkOrders } from './fn/work-orders/list-work-orders';
 export type { CreateWorkOrder$Params as CreateWorkOrder$Params } from './fn/work-orders/create-work-order';
 export { createWorkOrder as createWorkOrder } from './fn/work-orders/create-work-order';
+export type { ListWorkOrderAssignees$Params as ListWorkOrderAssignees$Params } from './fn/work-orders/list-work-order-assignees';
+export { listWorkOrderAssignees as listWorkOrderAssignees } from './fn/work-orders/list-work-order-assignees';
+export type { GetWorkOrder$Params as GetWorkOrder$Params } from './fn/work-orders/get-work-order';
+export { getWorkOrder as getWorkOrder } from './fn/work-orders/get-work-order';
 export type { ListMyWorkOrders$Params as ListMyWorkOrders$Params } from './fn/work-orders/list-my-work-orders';
 export { listMyWorkOrders as listMyWorkOrders } from './fn/work-orders/list-my-work-orders';
 export type { AssignWorkOrder$Params as AssignWorkOrder$Params } from './fn/work-orders/assign-work-order';
@@ -149,3 +157,9 @@ export type { GetRoomBoard$Params as GetRoomBoard$Params } from './fn/insights/g
 export { getRoomBoard as getRoomBoard } from './fn/insights/get-room-board';
 export type { GetTimeline$Params as GetTimeline$Params } from './fn/insights/get-timeline';
 export { getTimeline as getTimeline } from './fn/insights/get-timeline';
+export type { ListMyNotifications$Params as ListMyNotifications$Params } from './fn/notifications/list-my-notifications';
+export { listMyNotifications as listMyNotifications } from './fn/notifications/list-my-notifications';
+export type { MarkNotificationRead$Params as MarkNotificationRead$Params } from './fn/notifications/mark-notification-read';
+export { markNotificationRead as markNotificationRead } from './fn/notifications/mark-notification-read';
+export type { MarkAllNotificationsRead$Params as MarkAllNotificationsRead$Params } from './fn/notifications/mark-all-notifications-read';
+export { markAllNotificationsRead as markAllNotificationsRead } from './fn/notifications/mark-all-notifications-read';

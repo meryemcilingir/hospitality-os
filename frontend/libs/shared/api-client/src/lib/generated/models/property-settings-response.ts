@@ -9,6 +9,7 @@ export interface PropertySettingsResponse {
   defaultLanguage: string;
   inspectionRequired: boolean;
   languages: Array<string>;
+  oosWarningDays: number;
   propertyId: string;
   reversalLimit: MoneyDto;
   roomChargeAllowed: boolean;

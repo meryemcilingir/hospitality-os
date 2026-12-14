@@ -6,6 +6,7 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Messaging;
+using HospitalityOS.BuildingBlocks.Realtime;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
@@ -24,6 +25,11 @@ using Npgsql;
 
 namespace HospitalityOS.Modules.Maintenance.Features.Periods;
 
+/// <summary>
+/// An out-of-order/out-of-service period. <c>WorkOrderCompleted</c> (task 2.7): the linked work order is done but the
+/// room is still blocked — return it to service? <c>Prolonged</c>: open-ended out of service for at least the property's
+/// <c>oosWarningDays</c>; <c>Days</c>: nights since the start on the business date.
+/// </summary>
 internal sealed record OperationalPeriodResponse(
     Guid Id,
     Guid RoomId,
@@ -34,22 +40,45 @@ internal sealed record OperationalPeriodResponse(
     string Reason,
     Guid? WorkOrderId,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? ReturnedAt);
+    DateTimeOffset? ReturnedAt,
+    bool WorkOrderCompleted,
+    bool Prolonged,
+    int Days);
 
 internal static class PeriodViews
 {
-    public static async Task<IReadOnlyList<OperationalPeriodResponse>> DescribeAsync(IPropertySetupApi setup, PropertyId propertyId, IEnumerable<OperationalPeriod> periods, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<OperationalPeriodResponse>> DescribeAsync(
+        MaintenanceDbContext db,
+        IPropertySetupApi setup,
+        MaintenanceDates dates,
+        PropertyId propertyId,
+        IReadOnlyCollection<OperationalPeriod> periods,
+        CancellationToken cancellationToken)
     {
         var numbers = (await setup.GetRoomsAsync(propertyId, cancellationToken)).ToDictionary(room => room.Id, room => room.Number);
+        var threshold = (await setup.GetSettingsAsync(propertyId, cancellationToken))?.OosWarningDays ?? 7;
+        var today = await dates.TodayAsync(propertyId, cancellationToken) ?? DateOnly.MinValue;
+        var orderIds = periods.Where(period => period.WorkOrderId is not null).Select(period => period.WorkOrderId!.Value).ToList();
+        var completed = (await db.WorkOrders.AsNoTracking()
+                .Where(order => orderIds.Contains(order.Id) && order.Status == WorkOrderStatus.Completed)
+                .Select(order => order.Id)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
         return
         [
             .. periods
                 .OrderBy(period => period.From)
                 .Select(period => new OperationalPeriodResponse(
                     period.Id, period.RoomId.Value, numbers.GetValueOrDefault(period.RoomId), period.State, period.From, period.To, period.Reason, period.WorkOrderId,
-                    period.CreatedAt, period.ReturnedAt)),
+                    period.CreatedAt, period.ReturnedAt,
+                    !period.IsReturned && period.WorkOrderId is { } orderId && completed.Contains(orderId),
+                    period.State == RoomOperationalState.OutOfService && period.To is null && !period.IsReturned && today.DayNumber - period.From.DayNumber >= threshold,
+                    Math.Max(0, today.DayNumber - period.From.DayNumber))),
         ];
     }
+
+    public static Task HintAsync(IRealtimeNotifier notifier, OperationalPeriod period, CancellationToken cancellationToken) =>
+        notifier.NotifyDepartmentAsync(Department.Maintenance, new RealtimeMessage(MaintenanceMessageTypes.WorkOrdersChanged, new { periodId = period.Id }), cancellationToken);
 }
 
 // ---------- ListOperationalPeriods ----------
@@ -71,7 +100,7 @@ internal sealed class ListOperationalPeriodsHandler(MaintenanceDbContext db, ITe
         var periods = await db.Periods.AsNoTracking()
             .Where(period => period.PropertyId == propertyId && (period.To == null || period.To > today) && (period.To == null || period.To > period.From))
             .ToListAsync(cancellationToken);
-        return Result.Success(await PeriodViews.DescribeAsync(setup, propertyId, periods, cancellationToken));
+        return Result.Success(await PeriodViews.DescribeAsync(db, setup, dates, propertyId, periods, cancellationToken));
     }
 }
 
@@ -108,6 +137,7 @@ internal sealed class StartOperationalPeriodHandler(
     IPropertySetupApi setup,
     MaintenanceDates dates,
     IIntegrationEventPublisher publisher,
+    IRealtimeNotifier notifier,
     ICurrentUser user,
     IClock clock)
     : ICommandHandler<StartOperationalPeriod, Result<OperationalPeriodResponse>>
@@ -162,7 +192,8 @@ internal sealed class StartOperationalPeriodHandler(
         await publisher.PublishAsync(
             new RoomOperationalStatusChanged(period.Id, roomId.Value, period.State.ToString(), period.From, period.To, period.Reason, period.WorkOrderId),
             cancellationToken);
-        return (await PeriodViews.DescribeAsync(setup, propertyId, [period], cancellationToken))[0];
+        await PeriodViews.HintAsync(notifier, period, cancellationToken);
+        return (await PeriodViews.DescribeAsync(db, setup, dates, propertyId, [period], cancellationToken))[0];
     }
 }
 
@@ -177,6 +208,7 @@ internal sealed class ReturnToServiceHandler(
     IPropertySetupApi setup,
     MaintenanceDates dates,
     IIntegrationEventPublisher publisher,
+    IRealtimeNotifier notifier,
     ICurrentUser user,
     IClock clock)
     : ICommandHandler<ReturnToService, Result<OperationalPeriodResponse>>
@@ -205,7 +237,8 @@ internal sealed class ReturnToServiceHandler(
         await publisher.PublishAsync(
             new RoomOperationalStatusChanged(period.Id, period.RoomId.Value, nameof(RoomOperationalState.InService), period.To!.Value, formerEnd, period.Reason, period.WorkOrderId),
             cancellationToken);
-        return (await PeriodViews.DescribeAsync(setup, period.PropertyId, [period], cancellationToken))[0];
+        await PeriodViews.HintAsync(notifier, period, cancellationToken);
+        return (await PeriodViews.DescribeAsync(db, setup, dates, period.PropertyId, [period], cancellationToken))[0];
     }
 }
 

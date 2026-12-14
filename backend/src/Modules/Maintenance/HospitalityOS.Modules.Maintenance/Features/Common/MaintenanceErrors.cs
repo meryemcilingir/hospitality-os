@@ -34,4 +34,8 @@ internal static class MaintenanceErrors
     public static readonly Error AlreadyReturned = Error.Conflict("maintenance.already_returned", "The period has already been returned to service.");
 
     public static readonly Error ConcurrentChange = Error.Conflict("maintenance.concurrent_change", "The work order changed at the same time; reload and try again.");
+
+    public static readonly Error AssigneeNotEligible = Error.BusinessRule(
+        "maintenance.assignee_not_eligible",
+        "This person cannot be assigned work orders in this hotel.");
 }

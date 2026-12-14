@@ -33,7 +33,8 @@ public sealed record PropertySettingsInfo(
     TimeOnly CheckInTime,
     TimeOnly CheckOutTime,
     decimal ReversalLimit = 0m,
-    bool InspectionRequired = false)
+    bool InspectionRequired = false,
+    int OosWarningDays = 7)
 {
     /// <summary>The property's local calendar date at <paramref name="utcNow"/>.</summary>
     public DateOnly LocalDate(DateTimeOffset utcNow) =>

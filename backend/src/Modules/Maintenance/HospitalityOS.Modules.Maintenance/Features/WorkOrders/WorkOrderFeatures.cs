@@ -5,6 +5,7 @@ using HospitalityOS.BuildingBlocks.Idempotency;
 using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 using HospitalityOS.BuildingBlocks.Infrastructure.Http;
 using HospitalityOS.BuildingBlocks.Messaging;
+using HospitalityOS.BuildingBlocks.Realtime;
 using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Security;
 using HospitalityOS.BuildingBlocks.Tenancy;
@@ -13,6 +14,8 @@ using HospitalityOS.Modules.Maintenance.Contracts.IntegrationEvents;
 using HospitalityOS.Modules.Maintenance.Domain;
 using HospitalityOS.Modules.Maintenance.Features.Common;
 using HospitalityOS.Modules.Maintenance.Infrastructure;
+using HospitalityOS.Modules.Identity.Contracts;
+using HospitalityOS.Modules.Maintenance.Contracts;
 using HospitalityOS.Modules.PropertySetup.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -63,6 +66,10 @@ internal static class WorkOrderViews
         (order.AssigneeId is { } assignee && assignee == user.UserId)
         || (await permissions.GetPermissionsAsync(cancellationToken)).Contains(Permissions.WorkOrders.Assign);
 
+    /// <summary>Tells the maintenance screens (my/all work orders) that the list changed (a hint, realtime.md §1).</summary>
+    public static Task HintAsync(IRealtimeNotifier notifier, WorkOrder order, CancellationToken cancellationToken) =>
+        notifier.NotifyDepartmentAsync(Department.Maintenance, new RealtimeMessage(MaintenanceMessageTypes.WorkOrdersChanged, new { workOrderId = order.Id }), cancellationToken);
+
     public static async Task<Result> SaveAsync(MaintenanceDbContext db, CancellationToken cancellationToken)
     {
         try
@@ -95,7 +102,14 @@ internal sealed class CreateWorkOrderValidator : AbstractValidator<CreateWorkOrd
     }
 }
 
-internal sealed class CreateWorkOrderHandler(MaintenanceDbContext db, ITenantContext tenant, IPropertySetupApi setup, IIntegrationEventPublisher publisher, ICurrentUser user, IClock clock)
+internal sealed class CreateWorkOrderHandler(
+    MaintenanceDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    IIntegrationEventPublisher publisher,
+    IRealtimeNotifier notifier,
+    ICurrentUser user,
+    IClock clock)
     : ICommandHandler<CreateWorkOrder, Result<WorkOrderResponse>>
 {
     public async Task<Result<WorkOrderResponse>> HandleAsync(CreateWorkOrder request, CancellationToken cancellationToken)
@@ -116,6 +130,7 @@ internal sealed class CreateWorkOrderHandler(MaintenanceDbContext db, ITenantCon
         db.WorkOrders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
         await publisher.PublishAsync(new WorkOrderCreated(order.Id, roomId?.Value, order.Category.ToString(), order.Priority.ToString(), null), cancellationToken);
+        await WorkOrderViews.HintAsync(notifier, order, cancellationToken);
         return await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken);
     }
 }
@@ -159,7 +174,13 @@ internal sealed class AssignWorkOrderValidator : AbstractValidator<AssignWorkOrd
     public AssignWorkOrderValidator() => RuleFor(request => request.AssigneeId).NotEmpty();
 }
 
-internal sealed class AssignWorkOrderHandler(MaintenanceDbContext db, ITenantContext tenant, IPropertySetupApi setup)
+internal sealed class AssignWorkOrderHandler(
+    MaintenanceDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    IIdentityApi identity,
+    IIntegrationEventPublisher publisher,
+    IRealtimeNotifier notifier)
     : ICommandHandler<AssignWorkOrder, Result<WorkOrderResponse>>
 {
     public async Task<Result<WorkOrderResponse>> HandleAsync(AssignWorkOrder request, CancellationToken cancellationToken)
@@ -176,9 +197,24 @@ internal sealed class AssignWorkOrderHandler(MaintenanceDbContext db, ITenantCon
             return MaintenanceErrors.WorkOrderNotAssignable;
         }
 
-        order.AssignTo(new UserId(request.AssigneeId));
+        // Never trust the client's id: the assignee must be able to carry out work orders in this property (a user of
+        // another tenant or property, or without workorders.execute, is refused).
+        var assignee = new UserId(request.AssigneeId);
+        if (!await identity.HasPermissionAsync(assignee, Permissions.WorkOrders.Execute, cancellationToken))
+        {
+            return MaintenanceErrors.AssigneeNotEligible;
+        }
+
+        order.AssignTo(assignee);
         var saved = await WorkOrderViews.SaveAsync(db, cancellationToken);
-        return saved.IsFailure ? saved.Error : await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await publisher.PublishAsync(new WorkOrderAssigned(order.Id, order.RoomId?.Value, assignee.Value), cancellationToken);
+        await WorkOrderViews.HintAsync(notifier, order, cancellationToken);
+        return await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken);
     }
 }
 
@@ -186,7 +222,14 @@ internal sealed class AssignWorkOrderHandler(MaintenanceDbContext db, ITenantCon
 
 internal sealed record StartWorkOrder(Guid WorkOrderId) : ICommand<Result<WorkOrderResponse>>;
 
-internal sealed class StartWorkOrderHandler(MaintenanceDbContext db, ITenantContext tenant, IPropertySetupApi setup, ICurrentUser user, IPermissionResolver permissions, IClock clock)
+internal sealed class StartWorkOrderHandler(
+    MaintenanceDbContext db,
+    ITenantContext tenant,
+    IPropertySetupApi setup,
+    IRealtimeNotifier notifier,
+    ICurrentUser user,
+    IPermissionResolver permissions,
+    IClock clock)
     : ICommandHandler<StartWorkOrder, Result<WorkOrderResponse>>
 {
     public async Task<Result<WorkOrderResponse>> HandleAsync(StartWorkOrder request, CancellationToken cancellationToken)
@@ -210,7 +253,13 @@ internal sealed class StartWorkOrderHandler(MaintenanceDbContext db, ITenantCont
 
         order.Start(clock.UtcNow);
         var saved = await WorkOrderViews.SaveAsync(db, cancellationToken);
-        return saved.IsFailure ? saved.Error : await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error;
+        }
+
+        await WorkOrderViews.HintAsync(notifier, order, cancellationToken);
+        return await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken);
     }
 }
 
@@ -221,7 +270,9 @@ internal sealed class CompleteWorkOrderHandler(
     MaintenanceDbContext db,
     ITenantContext tenant,
     IPropertySetupApi setup,
+    MaintenanceDates dates,
     IIntegrationEventPublisher publisher,
+    IRealtimeNotifier notifier,
     ICurrentUser user,
     IPermissionResolver permissions,
     IClock clock)
@@ -253,9 +304,53 @@ internal sealed class CompleteWorkOrderHandler(
             return saved.Error;
         }
 
-        await publisher.PublishAsync(new WorkOrderCompleted(order.Id, order.RoomId?.Value, order.SourceRequestId), cancellationToken);
+        // The linked period stays open (owner, 2026-12-13): the event names it so the supervisor is asked (task 2.7).
+        var today = await dates.TodayAsync(order.PropertyId, cancellationToken) ?? DateOnly.MinValue;
+        var openPeriod = await db.Periods.AsNoTracking()
+            .Where(period => period.WorkOrderId == order.Id && period.ReturnedAt == null && (period.To == null || period.To > today))
+            .Select(period => (Guid?)period.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        await publisher.PublishAsync(new WorkOrderCompleted(order.Id, order.RoomId?.Value, order.SourceRequestId, openPeriod), cancellationToken);
+        await WorkOrderViews.HintAsync(notifier, order, cancellationToken);
         return await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken);
     }
+}
+
+// ---------- GetWorkOrder ----------
+
+/// <summary>One work order (the technician's mobile detail): the assignee, or a supervisor acting for them.</summary>
+internal sealed record GetWorkOrder(Guid WorkOrderId) : IQuery<Result<WorkOrderResponse>>;
+
+internal sealed class GetWorkOrderHandler(MaintenanceDbContext db, ITenantContext tenant, IPropertySetupApi setup, ICurrentUser user, IPermissionResolver permissions)
+    : IQueryHandler<GetWorkOrder, Result<WorkOrderResponse>>
+{
+    public async Task<Result<WorkOrderResponse>> HandleAsync(GetWorkOrder request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var order = await WorkOrderViews.FindAsync(db, tenant, request.WorkOrderId, cancellationToken);
+        if (order is null)
+        {
+            return MaintenanceErrors.WorkOrderNotFound;
+        }
+
+        return await WorkOrderViews.MayExecuteAsync(order, user, permissions, cancellationToken)
+            ? await WorkOrderViews.DescribeOneAsync(setup, order, cancellationToken)
+            : MaintenanceErrors.NotYourWorkOrder;
+    }
+}
+
+// ---------- ListAssignees ----------
+
+/// <summary>Who a supervisor can assign work orders to: staff of the property with <c>workorders.execute</c> (Identity).</summary>
+internal sealed record ListWorkOrderAssignees : IQuery<Result<IReadOnlyList<WorkOrderAssigneeResponse>>>;
+
+internal sealed record WorkOrderAssigneeResponse(Guid Id, string DisplayName);
+
+internal sealed class ListWorkOrderAssigneesHandler(IIdentityApi identity) : IQueryHandler<ListWorkOrderAssignees, Result<IReadOnlyList<WorkOrderAssigneeResponse>>>
+{
+    public async Task<Result<IReadOnlyList<WorkOrderAssigneeResponse>>> HandleAsync(ListWorkOrderAssignees request, CancellationToken cancellationToken) =>
+        Result.Success<IReadOnlyList<WorkOrderAssigneeResponse>>(
+            [.. (await identity.ListWithPermissionAsync(Permissions.WorkOrders.Execute, cancellationToken)).Select(member => new WorkOrderAssigneeResponse(member.Id.Value, member.DisplayName))]);
 }
 
 internal static class WorkOrderEndpoints
@@ -283,6 +378,23 @@ internal static class WorkOrderEndpoints
             .WithName("ListWorkOrders")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .RequirePermission(Permissions.WorkOrders.Assign);
+
+        orders.MapGet(
+                "/assignees",
+                async (IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.QueryAsync(new ListWorkOrderAssignees(), cancellationToken)).ToHttpResult())
+            .WithName("ListWorkOrderAssignees")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequirePermission(Permissions.WorkOrders.Assign);
+
+        orders.MapGet(
+                "/{id:guid}",
+                async (Guid id, IDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    (await dispatcher.QueryAsync(new GetWorkOrder(id), cancellationToken)).ToHttpResult())
+            .WithName("GetWorkOrder")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequirePermission(Permissions.WorkOrders.Execute);
 
         orders.MapGet(
                 "/mine",

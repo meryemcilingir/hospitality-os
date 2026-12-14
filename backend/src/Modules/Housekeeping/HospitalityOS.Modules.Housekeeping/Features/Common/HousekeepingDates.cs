@@ -30,7 +30,7 @@ internal sealed class HousekeepingDates(HousekeepingDbContext db, IPropertySetup
         }
 
         var arrivals = await db.Arrivals.AsNoTracking()
-            .Where(arrival => arrival.PropertyId == propertyId && arrival.From == today && (rooms == null || rooms.Contains(arrival.RoomId)))
+            .Where(arrival => arrival.PropertyId == propertyId && !arrival.CheckedIn && arrival.From == today && (rooms == null || rooms.Contains(arrival.RoomId)))
             .Select(arrival => new { arrival.RoomId, arrival.ExpectedArrivalTime })
             .ToListAsync(cancellationToken);
         return arrivals

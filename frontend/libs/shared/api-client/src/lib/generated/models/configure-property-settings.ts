@@ -8,6 +8,7 @@ export interface ConfigurePropertySettings {
   defaultLanguage: string;
   inspectionRequired: boolean;
   languages: (Array<string> | null);
+  oosWarningDays?: (number | null);
   reversalLimit: string;
   roomChargeAllowed: boolean;
   timeZoneId: string;

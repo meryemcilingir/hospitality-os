@@ -68,6 +68,7 @@ public static class ReservationsModule
         CreateReservationEndpoint.Map(reservations);
         GetReservationEndpoint.Map(reservations);
         ListReservationsEndpoint.Map(reservations);
+        Features.RoomConflicts.ListRoomConflictsEndpoint.Map(reservations);
         ModifyReservationEndpoint.Map(reservations);
         CancelReservationEndpoint.Map(reservations);
         RoomAssignmentEndpoints.Map(reservations);
