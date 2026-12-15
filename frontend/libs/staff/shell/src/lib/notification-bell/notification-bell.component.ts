@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router } from '@angular/router';
 import { NotificationResponse } from '@hos/shared/api-client';
 import { LanguageService, TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent, MatMenu, MatMenuItem, MatMenuTrigger } from '@hos/shared/ui';
+import { IconComponent, MatMenu, MatMenuItem, MatMenuTrigger, type IconName } from '@hos/shared/ui';
 import { formatDate, formatTime } from '@hos/shared/util';
 import { NOTIFICATION_ICON, NOTIFICATION_TONE, NotificationsStore } from '@hos/staff/data-access-notifications';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
@@ -102,7 +102,7 @@ export class NotificationBellComponent {
   private readonly businessDay = inject(BusinessDayStore);
   private readonly zone = computed(() => this.businessDay.timeZoneId());
 
-  protected icon(item: NotificationResponse): string {
+  protected icon(item: NotificationResponse): IconName {
     return NOTIFICATION_ICON[item.kind] ?? 'notifications';
   }
 

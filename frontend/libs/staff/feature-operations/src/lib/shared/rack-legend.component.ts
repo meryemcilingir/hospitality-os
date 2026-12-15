@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent } from '@hos/shared/ui';
+import { IconComponent, type IconName } from '@hos/shared/ui';
 import { CLEANLINESS_ICON, CLEANLINESS_TEXT, PRIVACY_ICON, PRIVACY_TEXT } from './room-state';
 
 interface LegendItem {
-  readonly icon: string;
+  readonly icon: IconName;
   readonly short: string;
   readonly full: string;
   readonly tone: string;

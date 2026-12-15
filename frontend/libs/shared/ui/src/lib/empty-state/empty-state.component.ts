@@ -1,3 +1,4 @@
+import type { IconName } from '@hos/shared/design-tokens';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 
@@ -26,5 +27,5 @@ export class EmptyStateComponent {
   readonly title = input.required<string>();
   readonly description = input<string>();
   /** Optional Material Symbols name shown above the title. */
-  readonly icon = input<string>();
+  readonly icon = input<IconName>();
 }

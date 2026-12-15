@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Api, NightAuditResponse, resumeNightAudit, startNightAudit } from '@hos/shared/api-client';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent, MatButton } from '@hos/shared/ui';
+import { IconComponent, MatButton, type IconName } from '@hos/shared/ui';
 import { problemCode } from '@hos/shared/util';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 import { actionErrorKey } from '../shared/action-error';
 import { FrontDeskFormat } from '../shared/front-desk-format';
 
 /** The five persisted steps (F8–F10), in order; names come from the API. */
-const STEP_ICON: Record<string, string> = {
+const STEP_ICON: Record<string, IconName> = {
   Pending: 'radio_button_unchecked',
   Completed: 'check_circle',
   Failed: 'error',
@@ -109,7 +109,7 @@ export class NightAuditPage {
   protected readonly busy = signal(false);
   protected readonly message = signal<string | null>(null);
 
-  protected icon(status: string): string {
+  protected icon(status: string): IconName {
     return STEP_ICON[status] ?? 'radio_button_unchecked';
   }
 

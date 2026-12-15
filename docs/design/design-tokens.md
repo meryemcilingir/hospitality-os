@@ -523,7 +523,7 @@ Use `@theme inline` with a separate `hos-` namespace to avoid self-referencing v
 |---|---|---|
 | Operations | Command Center | `space_dashboard` |
 | Operations | Front Desk | `concierge` |
-| Operations | Reservations | `book_online` |
+| Operations | Reservations | `mobile_ticket` |
 | Operations | Room Board | `meeting_room` |
 | Operations | Housekeeping | `cleaning_services` |
 | Operations | Maintenance | `handyman` |

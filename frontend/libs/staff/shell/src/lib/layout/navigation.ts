@@ -1,3 +1,5 @@
+import type { IconName } from '@hos/shared/design-tokens';
+
 /**
  * Sidebar navigation of the staff shell (design: docs/design/05-command-center-light.png). Only pages that exist are
  * listed (owner, 2026-12-14): each new page adds one line here, with the permission that guards its route, so the
@@ -6,7 +8,7 @@
 export interface NavItem {
   readonly path: string;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: IconName;
   /** Permission required to see the item (the route guard and the API enforce it again). */
   readonly permission?: string;
   /** Alternatively: any one of these permissions (pages shared by executing staff and their supervisors). */
@@ -56,7 +58,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         path: '/reservations',
         label: 'nav.reservations',
-        icon: 'book_online',
+        icon: 'mobile_ticket',
         permission: 'reservations.view',
         requiresProperty: true,
       },

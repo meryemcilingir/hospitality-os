@@ -12,7 +12,14 @@ import { RouterLink } from '@angular/router';
 import { Api, completeWorkOrder, getWorkOrder, startWorkOrder, WorkOrderResponse } from '@hos/shared/api-client';
 import { LanguageService, TranslocoPipe, TranslocoService } from '@hos/shared/i18n';
 import { RealtimeConnection } from '@hos/shared/realtime';
-import { EmptyStateComponent, IconComponent, MatButton, MatProgressBar, MatSnackBar } from '@hos/shared/ui';
+import {
+  EmptyStateComponent,
+  IconComponent,
+  MatButton,
+  MatProgressBar,
+  MatSnackBar,
+  type IconName,
+} from '@hos/shared/ui';
 import { formatTime } from '@hos/shared/util';
 import { CATEGORY_ICON, placeOf, PRIORITY_TONE, WORK_ORDERS_CHANGED } from '@hos/staff/data-access-maintenance';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
@@ -124,7 +131,7 @@ export class WorkOrderDetailPage {
     inject(DestroyRef).onDestroy(unsubscribe);
   }
 
-  protected icon(category: string): string {
+  protected icon(category: string): IconName {
     return CATEGORY_ICON[category] ?? 'handyman';
   }
 

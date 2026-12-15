@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CleaningTaskResponse } from '@hos/shared/api-client';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent } from '@hos/shared/ui';
+import { IconComponent, type IconName } from '@hos/shared/ui';
 import { hhmm } from '@hos/staff/data-access-housekeeping';
 
-const CLEANLINESS_ICON: Readonly<Record<string, string>> = {
+const CLEANLINESS_ICON: Readonly<Record<string, IconName>> = {
   Dirty: 'cleaning_services',
   Cleaning: 'autorenew',
   Clean: 'check',
@@ -78,7 +78,7 @@ const CLEANLINESS_TONE: Readonly<Record<string, string>> = {
 export class TaskCardComponent {
   readonly task = input.required<CleaningTaskResponse>();
   protected readonly eta = computed(() => hhmm(this.task().expectedArrivalTime));
-  protected icon(state: string): string {
+  protected icon(state: string): IconName {
     return CLEANLINESS_ICON[state] ?? 'help';
   }
   protected tone(state: string): string {

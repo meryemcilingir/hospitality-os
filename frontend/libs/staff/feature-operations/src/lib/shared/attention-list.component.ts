@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent } from '@hos/shared/ui';
+import { IconComponent, type IconName } from '@hos/shared/ui';
 import { AttentionItem } from '@hos/staff/data-access-operations';
 
-const ICON: Readonly<Record<string, string>> = {
+const ICON: Readonly<Record<string, IconName>> = {
   conflict: 'error',
   arrivalDirty: 'warning',
   dndDirty: 'do_not_disturb_on',
