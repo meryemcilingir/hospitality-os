@@ -62,6 +62,16 @@ A page that:
 3. Shows a "raw SQL without tenant context" demo result from a read-only diagnostic endpoint (demo-only): 0 rows — RLS explained in 3 lines with a link to the ADR.
 4. Shows the latest CI run of the tenant isolation test suite (badge + count of endpoints tested).
 
+**Current state (task 2.11):** `/demo/isolation` (`IsolationPlaygroundPage`). Both hotels as their receptionists (two
+role switches): rooms, reservations ±30 days, guests in house, each card edged in its hotel's accent (contrast-checked
+per theme). "Fetch a Harbor City Hotel reservation" calls `GET /api/reservations/{id}` with Aurora's token → 404, shown
+as request (token masked) and answer (trace id removed), and the same call as Harbor's receptionist → 200. "Run the
+query": `GET /api/demo/sandboxes/{id}/diagnostics/rls` (demo-only, `X-Demo-Token`, T6) — `hos_app`, `READ ONLY`, counts
+every tenant table from the catalog without `app.tenant_id` (0 rows) and with the visitor's hotel; the page shows the
+SQL for `reservations.reservations`, the totals and a 3-sentence RLS explanation linking ADR-0002. CI numbers:
+`frontend/apps/staff/public/tenant-isolation.json`, written by `EndpointIsolationTests` with
+`HOS_UPDATE_ISOLATION_REPORT=1` and compared on every run (stale → CI fails); the README badge reads the same file.
+
 ## 6a. Demo template seed (since 2026-12-14, ahead of 2.9)
 
 The template hotel's operational data is created by the API itself in a **separate process mode** (`dotnet HospitalityOS.Api.dll seed-demo`, the compose service `seed`):

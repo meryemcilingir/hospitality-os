@@ -104,6 +104,34 @@ public sealed class DemoSandboxTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task Rls_diagnostic_sees_no_row_without_a_tenant_and_the_visitors_hotel_with_it()
+    {
+        await EnsureTemplatesAsync();
+        using var visitor = database.Api.CreateHttpsClient();
+        var created = await visitor.PostJsonAsync("/api/demo/sandboxes", new { }, Token);
+        var id = created.Body.GetProperty("id").GetGuid();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/demo/sandboxes/{id}/diagnostics/rls");
+        request.Headers.Add("X-Demo-Token", created.Body.GetProperty("token").GetString());
+        using var response = await visitor.SendAsync(request, Token);
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        using var forged = new HttpRequestMessage(HttpMethod.Get, $"/api/demo/sandboxes/{id}/diagnostics/rls");
+        forged.Headers.Add("X-Demo-Token", "guessed");
+        using var refused = await visitor.SendAsync(forged, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var diagnostic = body.RootElement;
+        Assert.Equal("hos_app", diagnostic.GetProperty("databaseRole").GetString());
+        Assert.True(diagnostic.GetProperty("readOnly").GetBoolean());
+        Assert.Equal(0, diagnostic.GetProperty("totalWithoutTenant").GetInt64());
+        Assert.True(diagnostic.GetProperty("totalInYourHotel").GetInt64() > 0);
+        var rooms = diagnostic.GetProperty("tables").EnumerateArray().Single(table => table.GetProperty("table").GetString() == "property.rooms");
+        Assert.Equal((0L, 42L), (rooms.GetProperty("withoutTenant").GetInt64(), rooms.GetProperty("inYourHotel").GetInt64()));
+        Assert.DoesNotContain(diagnostic.GetProperty("tables").EnumerateArray(), table => table.GetProperty("table").GetString() == "identity.users");
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+    }
+
+    [Fact]
     public async Task T6_demo_endpoints_are_not_registered_when_demo_mode_is_off()
     {
         await EnsureTemplatesAsync();

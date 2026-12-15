@@ -39,6 +39,7 @@ for (const viewport of A11Y_VIEWPORTS) {
       });
 
       test('demo screens have no serious accessibility violations', async ({ page }, testInfo) => {
+        test.setTimeout(90_000);
         const check = (label: string) =>
           expectNoSeriousA11yViolations(page, testInfo, `${label} (${theme}, ${viewport.name})`);
 
@@ -47,13 +48,22 @@ for (const viewport of A11Y_VIEWPORTS) {
         await check('Demo start');
 
         await page.getByRole('button', { name: 'Start the demo' }).click();
-        await expect(page.getByTestId('demo-tour')).toBeVisible();
+        await expect(page.getByTestId('demo-tour')).toBeVisible({ timeout: 20_000 });
         await expect(
           page.locator('section[data-demo-role] iframe').first().contentFrame().getByRole('heading', { level: 1 }),
         ).toBeVisible({
           timeout: 20_000,
         });
         await check('Demo shell with tour');
+
+        await page.getByRole('button', { name: 'Skip tour' }).click();
+        await page.getByRole('link', { name: 'Isolation playground' }).click();
+        await expect(page.locator('article[data-hotel="Sibling"]').getByTestId('count-rooms')).toBeVisible({
+          timeout: 15_000,
+        });
+        await page.getByRole('button', { name: 'Run the query' }).click();
+        await expect(page.getByTestId('sql-summary')).toBeVisible();
+        await check('Tenant Isolation Playground');
       });
 
       test('front office screens have no serious accessibility violations', async ({ page }, testInfo) => {

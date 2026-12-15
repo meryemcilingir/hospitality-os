@@ -78,6 +78,29 @@ public sealed class DemoRoleSwitchTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task Role_switches_racing_a_reset_answer_200_or_404_never_500()
+    {
+        var sandbox = await CreateSandboxAsync();
+        using var visitor = database.Api.CreateHttpsClient();
+        using var reset = new HttpRequestMessage(HttpMethod.Delete, $"/api/demo/sandboxes/{sandbox.Id}");
+        reset.Headers.Add("X-Demo-Token", sandbox.Token);
+
+        var switches = Enumerable.Range(0, 12).Select(index => SwitchAsync(visitor, sandbox, index % 2 == 0 ? "Receptionist" : "Housekeeper")).ToList();
+        var deletion = visitor.SendAsync(reset, Token);
+        var answers = await Task.WhenAll(switches);
+        using var deleted = await deletion;
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.All(answers, answer => Assert.Contains(answer.Status, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound }));
+        // Whatever signed in before the reset was deleted with it: no session of the sandbox's users is left.
+        Assert.Equal(0L, await SqlHelpers.ScalarAsync<long>(
+            database.SuperuserConnectionString,
+            "SELECT count(*) FROM identity.sessions WHERE selected_tenant_id = @t",
+            Token,
+            ("t", sandbox.Hotel)));
+    }
+
+    [Fact]
     public async Task Only_the_four_demo_roles_can_be_chosen()
     {
         var sandbox = await CreateSandboxAsync();

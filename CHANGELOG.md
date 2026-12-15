@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Tenant Isolation Playground (task 2.11, `/demo/isolation`): Aurora and Harbor City Hotel side by side in their accent colours; Aurora's receptionist asks for a Harbor reservation and gets 404 (request and answer shown, token masked); read-only SQL as the application role without a tenant context sees 0 rows (`GET /api/demo/sandboxes/{id}/diagnostics/rls`, demo-only); the isolation suite's CI numbers. Guided tour step 7.
+- `frontend/apps/staff/public/tenant-isolation.json`, written and verified by the isolation suite; the README badge is generated from it.
+
+### Fixed
+- A demo role switch racing a reset answered 500; the switch and `platform.delete_demo_tenant` now lock the demo users in a fixed order (404 instead). Reset keeps the old sandbox until the new one exists.
+
+### Added
 - Demo shell (task 2.10, ADR-0007): `/demo` start page (linked from sign-in), role bar with real sign-ins (`POST /api/demo/sandboxes/{id}/switch-role`: Receptionist, Housekeeper, Technician, Manager — real tokens, real permissions), side-by-side presets "Check-out → Housekeeping" and "Out-of-order conflict", one panel with tabs on a phone, 6-step guided tour, "resets in … h … min" banner with Reset (`DELETE /api/demo/sandboxes/{id}`). Demo endpoints exist only in demo mode (T6, tested).
 
 ### Security

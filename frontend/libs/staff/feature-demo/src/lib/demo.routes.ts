@@ -8,6 +8,13 @@ import { DemoStore } from './demo.store';
  */
 export const demoRoutes: Routes = [
   {
+    path: 'demo/isolation',
+    canMatch: [() => inject(DemoStore).sandbox() !== null],
+    loadComponent: () => import('./isolation/isolation-playground.page').then((m) => m.IsolationPlaygroundPage),
+    title: 'HospitalityOS — Tenant Isolation Playground',
+  },
+  { path: 'demo/isolation', redirectTo: 'demo' },
+  {
     path: 'demo',
     canMatch: [() => inject(DemoStore).sandbox() !== null],
     loadComponent: () => import('./shell/demo-shell.page').then((m) => m.DemoShellPage),

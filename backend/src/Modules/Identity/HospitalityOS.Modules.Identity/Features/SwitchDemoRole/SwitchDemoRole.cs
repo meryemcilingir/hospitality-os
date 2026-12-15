@@ -86,7 +86,11 @@ internal sealed class SwitchDemoRoleHandler(
             return SandboxNotFound;
         }
 
-        var user = await db.Users.SingleAsync(candidate => candidate.Id == userId, cancellationToken);
+        if (await db.Users.SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken) is not { } user)
+        {
+            return SandboxNotFound;
+        }
+
         await session.ActAsUserAsync(userId, cancellationToken);
         var access = await UserAccess.LoadAsync(db, userId, cancellationToken);
         var userSession = UserSession.Start(userId, tenant, property, clock);
@@ -100,7 +104,9 @@ internal sealed class SwitchDemoRoleHandler(
 
     /// <summary>
     /// The seeded user with the role at a property of the demo tenant, read in that tenant's RLS context (set for this
-    /// one statement batch and cleared again, so the rest of the unit of work stays tenant-less).
+    /// one statement batch and cleared again, so the rest of the unit of work stays tenant-less). The user row is
+    /// key-share locked: a sandbox reset running at the same time either waits for this sign-in to commit (and then
+    /// deletes its session too) or has already deleted the user, and the switch answers 404 instead of failing.
     /// </summary>
     private async Task<(UserId User, PropertyId Property)?> FindDemoUserAsync(TenantId tenant, string roleCode, CancellationToken cancellationToken)
     {
@@ -108,8 +114,10 @@ internal sealed class SwitchDemoRoleHandler(
             """
             SELECT set_config('app.tenant_id', @tenant::text, true);
             SELECT a.user_id, a.scope_id FROM identity.role_assignments a
+            JOIN identity.users u ON u.id = a.user_id
             WHERE a.tenant_id = @tenant AND a.role_code = @role AND a.scope_type = 'Property'
-            ORDER BY a.created_at, a.id LIMIT 1;
+            ORDER BY a.created_at, a.id LIMIT 1
+            FOR KEY SHARE OF u;
             SELECT set_config('app.tenant_id', '', true);
             """,
             session.Connection,

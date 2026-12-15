@@ -900,6 +900,47 @@
       "roles": {
         "title": "Her rolü deneyin",
         "text": "Rol çubuğuyla başka biri olarak giriş yapın. Yetkiler gerçekten değişir: kat görevlisi misafirin hesabını açamaz."
+      },
+      "isolation": {
+        "title": "İki otel, tek veritabanı",
+        "text": "İzolasyon alanını açın: diğer otelin verisini okumayı deneyin ve veritabanının reddettiğini görün."
+      }
+    },
+    "isolation": {
+      "open": "İzolasyon alanı",
+      "back": "Demoya dön",
+      "title": "Tenant İzolasyon Alanı",
+      "lead": "İki otel aynı veritabanında yaşıyor. Her biri ayrı bir kiracı: ne denerseniz deneyin, biri diğerini göremez.",
+      "hotels": "İki otel",
+      "yourHotel": "Sizin oteliniz",
+      "otherHotel": "Diğer otel",
+      "rooms": "Odalar",
+      "reservations": "Rezervasyonlar",
+      "inHouse": "Konaklayan misafir",
+      "loading": "Otelin rakamları yükleniyor…",
+      "loadFailed": "Rakamlar yüklenemedi. Sayfayı yenileyin.",
+      "attempt": {
+        "title": "Diğer otelin verisini okumayı deneyin",
+        "text": "{{hotel}} resepsiyonistisiniz. API'den {{other}} otelinin bir rezervasyonunu isteyin — kimliği gerçek.",
+        "button": "{{other}} rezervasyonunu getir",
+        "outcome": "Bulunamadı: {{hotel}} için bu rezervasyon yok. {{other}} otelinin kendi resepsiyonisti aynı istekte {{ownStatus}} alıyor."
+      },
+      "request": "İstek",
+      "response": "Yanıt",
+      "sql": {
+        "title": "Tenant bağlamı olmadan SQL",
+        "text": "Uygulamanın veritabanı rolü her otel tablosundaki satırları sayar — bir kez hangi otel için çalıştığını söylemeden, bir kez sizin oteliniz için. Salt okunur.",
+        "button": "Sorguyu çalıştır",
+        "as": "{{role}} olarak, salt okunur",
+        "rows": "satır",
+        "summary": "{{tables}} otel tablosunun tamamı: tenant olmadan {{without}} satır, otelinizde {{with}}.",
+        "explain": "PostgreSQL'de her otel tablosunda satır düzeyinde güvenlik var ve tablonun sahibi için bile zorunlu. Uygulama bunu aşamayan bir rolle bağlanır ve her isteğin hangi otel için olduğunu veritabanına söyler. Otel yoksa satır da yok — koddaki unutulmuş bir filtre veri sızdıramaz.",
+        "adr": "Neden böyle kurduk (ADR-0002)"
+      },
+      "ci": {
+        "title": "Her push'ta denetleniyor",
+        "text": "İzolasyon test takımı her uç noktayı bir otel olarak diğer otelin kimlikleriyle çağırır: {{endpoints}} uç noktada {{checks}} denetim, {{leaks}} sızıntı.",
+        "link": "CI çalıştırmalarını görün"
       }
     }
   }

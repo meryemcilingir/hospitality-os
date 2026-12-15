@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@hos/shared/i18n';
 import { MatButton } from '@hos/shared/ui';
 
 /** The guided tour's steps (demo-and-simulation.md §1): what to do and where to look. */
-export const TOUR_STEPS = ['welcome', 'panels', 'checkOut', 'watch', 'conflict', 'roles'] as const;
+export const TOUR_STEPS = ['welcome', 'panels', 'checkOut', 'watch', 'conflict', 'roles', 'isolation'] as const;
 
 /**
  * The guided tour (task 2.10): a short, skippable card at the corner of the demo shell. Non-modal on purpose — the

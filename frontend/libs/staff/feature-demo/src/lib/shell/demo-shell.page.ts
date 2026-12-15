@@ -78,6 +78,9 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
       </div>
 
       <span class="flex-1"></span>
+      <a mat-button routerLink="/demo/isolation"
+        ><hos-icon name="shield" size="sm" />{{ 'demo.isolation.open' | transloco }}</a
+      >
       <button mat-button type="button" (click)="tourOpen.set(true)">
         <hos-icon name="tour" size="sm" />{{ 'demo.tour.open' | transloco }}
       </button>
@@ -170,8 +173,6 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
     @if (tourOpen()) {
       <hos-demo-tour [minutesLeft]="demo.minutesLeft()" (presetWanted)="showPreset($event)" (closed)="closeTour()" />
     }
-
-    <a class="sr-only" routerLink="/login">{{ 'demo.start.signIn' | transloco }}</a>
   `,
 })
 export class DemoShellPage implements OnInit {
