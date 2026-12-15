@@ -209,6 +209,80 @@ public sealed class HousekeepingTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task H6_new_business_date_expires_not_started_stayovers_keeps_the_one_in_progress_and_never_departures()
+    {
+        var hotel = await database.StayHotelAsync(Token);
+        var rooms = hotel.Hotel.Type("DBL").RoomIds;
+        var suite = hotel.Hotel.Type("STE").RoomIds[0];
+        var stays = new List<Guid>();
+        foreach (var room in rooms.Take(3))
+        {
+            var booking = await hotel.ArrivalAsync(room, nights: 3, cancellationToken: Token);
+            stays.Add(Id((await hotel.CheckInAsync(booking, cancellationToken: Token)).Body));
+        }
+
+        var departureStay = await CheckedOutAsync(hotel, suite, "STE");
+        using var supervisor = await database.SignInAsync(hotel.Hotel.Tenant, "HKS", Token);
+        using var housekeeper = await database.SignInAsync(hotel.Hotel.Tenant, "HK", Token);
+        var departure = Id(await DepartureTaskAsync(supervisor, suite));
+        await Eventually.UntilAsync(
+            () => SqlHelpers.ScalarAsync<long>(database.SuperuserConnectionString, "SELECT count(*) FROM housekeeping.in_house_stays WHERE tenant_id = @t", Token, ("t", hotel.Hotel.Tenant.TenantId.Value)),
+            count => count == 3,
+            Token);
+
+        // Today's stayovers (as the previous night audit would have created them): one open, one assigned, one started.
+        var open = await InsertTaskAsync(hotel, rooms[0], "Stayover", stays[0], hotel.Today);
+        var assigned = await InsertTaskAsync(hotel, rooms[1], "Stayover", stays[1], hotel.Today);
+        var started = await InsertTaskAsync(hotel, rooms[2], "Stayover", stays[2], hotel.Today);
+        Assert.Equal(HttpStatusCode.OK, (await housekeeper.PostJsonAsync($"/api/housekeeping/tasks/{assigned}/claim", new { }, Token)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await housekeeper.PostJsonAsync($"/api/housekeeping/tasks/{started}/claim", new { }, Token)).Status);
+        var cleaning = await housekeeper.PostJsonAsync($"/api/housekeeping/tasks/{started}/start", new { }, Token);
+        Assert.Equal("Cleaning", cleaning.Body.GetProperty("roomCleanliness").GetString());
+
+        var audit = await hotel.Manager.PostJsonAsync("/api/night-audits", new { }, Token);
+        Assert.True(audit.Status == HttpStatusCode.OK, audit.ToString());
+        var tomorrow = hotel.Today.AddDays(1);
+        await Eventually.UntilAsync(
+            () => SqlHelpers.ScalarAsync<long>(
+                database.SuperuserConnectionString,
+                "SELECT count(*) FROM housekeeping.cleaning_tasks WHERE tenant_id = @t AND type = 'Stayover' AND business_date = @d",
+                Token,
+                ("t", hotel.Hotel.Tenant.TenantId.Value),
+                ("d", tomorrow)),
+            count => count > 0,
+            Token);
+
+        // Not started → Expired; started → kept; the departure is untouched.
+        Assert.Equal("Expired", await TaskStatusAsync(open));
+        Assert.Equal("Expired", await TaskStatusAsync(assigned));
+        Assert.Equal("InProgress", await TaskStatusAsync(started));
+        Assert.Equal("Open", await TaskStatusAsync(departure));
+        Assert.Equal(departureStay, Find((await supervisor.GetJsonAsync("/api/housekeeping/tasks", Token)).Body, departure).GetProperty("stayId").GetGuid());
+
+        // The new day: a stayover for the two rooms nobody is cleaning, none for the room being cleaned, which stays Cleaning.
+        var tasks = await supervisor.GetJsonAsync("/api/housekeeping/tasks", Token);
+        var newStayovers = tasks.Body.EnumerateArray()
+            .Where(task => task.GetProperty("type").GetString() == "Stayover" && task.GetProperty("businessDate").GetString() == Iso(tomorrow))
+            .Select(task => task.GetProperty("roomId").GetGuid())
+            .Order()
+            .ToList();
+        Assert.Equal(rooms.Take(2).Order(), newStayovers);
+        var cleanliness = await hotel.Desk.GetJsonAsync("/api/housekeeping/rooms", Token);
+        Assert.Equal("Dirty", Find(cleanliness.Body, rooms[0], "roomId").GetProperty("state").GetString());
+        Assert.Equal("Dirty", Find(cleanliness.Body, rooms[1], "roomId").GetProperty("state").GetString());
+        Assert.Equal("Cleaning", Find(cleanliness.Body, rooms[2], "roomId").GetProperty("state").GetString());
+        Assert.Equal(
+            0,
+            await SqlHelpers.ScalarAsync<long>(
+                database.SuperuserConnectionString,
+                "SELECT count(*) FROM housekeeping.cleaning_tasks WHERE tenant_id = @t AND room_id = @r AND business_date = @d",
+                Token,
+                ("t", hotel.Hotel.Tenant.TenantId.Value),
+                ("r", rooms[2]),
+                ("d", tomorrow)));
+    }
+
+    [Fact]
     public async Task F5_room_move_makes_the_old_room_dirty_with_a_departure_clean()
     {
         var hotel = await database.StayHotelAsync(Token);
@@ -242,9 +316,9 @@ public sealed class HousekeepingTests(PostgresFixture database)
         Assert.Equal(JsonValueKind.Null, Find(rooms.Body, hotel.Hotel.Type("DBL").RoomIds[0], "roomId").GetProperty("state").ValueKind); // unknown to Housekeeping
     }
 
-    private static async Task<Guid> CheckedOutAsync(StayHotel hotel, Guid room)
+    private static async Task<Guid> CheckedOutAsync(StayHotel hotel, Guid room, string type = "DBL")
     {
-        var booking = await hotel.ArrivalAsync(room, cancellationToken: Token);
+        var booking = await hotel.ArrivalAsync(room, type: type, cancellationToken: Token);
         var stay = await hotel.CheckInAsync(booking, cancellationToken: Token);
         Assert.True(stay.Status == HttpStatusCode.Created, stay.ToString());
         var stayId = Id(stay.Body);
@@ -267,8 +341,12 @@ public sealed class HousekeepingTests(PostgresFixture database)
             ? []
             : tasks.EnumerateArray().Where(task => task.GetProperty("type").GetString() == "Departure" && task.GetProperty("roomId").GetGuid() == room);
 
-    private async Task InsertTaskAsync(StayHotel hotel, Guid room, string type, Guid stayId, DateOnly businessDate)
+    private async Task<string?> TaskStatusAsync(Guid id) =>
+        await SqlHelpers.ScalarAsync<string>(database.SuperuserConnectionString, "SELECT status FROM housekeeping.cleaning_tasks WHERE id = @id", Token, ("id", id));
+
+    private async Task<Guid> InsertTaskAsync(StayHotel hotel, Guid room, string type, Guid stayId, DateOnly businessDate)
     {
+        var id = Guid.CreateVersion7();
         await using var connection = new NpgsqlConnection(database.AppConnectionString);
         await connection.OpenAsync(Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
@@ -276,10 +354,11 @@ public sealed class HousekeepingTests(PostgresFixture database)
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO housekeeping.cleaning_tasks (id, tenant_id, property_id, room_id, type, status, priority_score, stay_id, business_date, created_at)
-            VALUES (gen_random_uuid(), @t, @p, @r, @type, 'Open', 0, @s, @d, now())
+            VALUES (@id, @t, @p, @r, @type, 'Open', 0, @s, @d, now())
             """,
             connection,
             transaction);
+        command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("t", hotel.Hotel.Tenant.TenantId.Value);
         command.Parameters.AddWithValue("p", hotel.Hotel.Tenant.PropertyId.Value);
         command.Parameters.AddWithValue("r", room);
@@ -288,6 +367,7 @@ public sealed class HousekeepingTests(PostgresFixture database)
         command.Parameters.AddWithValue("d", businessDate);
         await command.ExecuteNonQueryAsync(Token);
         await transaction.CommitAsync(Token);
+        return id;
     }
 
     private static JsonElement Find(JsonElement items, Guid id, string property = "id") =>

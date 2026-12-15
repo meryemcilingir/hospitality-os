@@ -20,11 +20,14 @@ internal enum CleaningTaskStatus
     Deferred,
     Completed,
     Cancelled,
+
+    /// <summary>H6: a stayover of an earlier business date that never started; the new date has its own.</summary>
+    Expired,
 }
 
 /// <summary>
 /// A cleaning task for one room (entities.md). Open → Assigned (supervisor or claim, H3) → InProgress → Completed;
-/// not-started tasks may be cancelled or reassigned. Departure tasks are unique per stay and room (H1), stayover tasks per
+/// not-started tasks may be cancelled or reassigned; a not-started stayover expires when the business date advances (H6). Departure tasks are unique per stay and room (H1), stayover tasks per
 /// stay and business date (database indexes).
 /// </summary>
 internal sealed class CleaningTask
@@ -146,6 +149,21 @@ internal sealed class CleaningTask
         }
 
         Status = CleaningTaskStatus.Cancelled;
+        return true;
+    }
+
+    /// <summary>
+    /// H6: a stayover of an earlier business date that has not started (<c>Open</c>/<c>Assigned</c>) is closed as
+    /// <c>Expired</c>. A started one is kept; other task types — departures above all — never expire.
+    /// </summary>
+    public bool ExpireIfNotStarted()
+    {
+        if (Type != CleaningTaskType.Stayover || Status is not (CleaningTaskStatus.Open or CleaningTaskStatus.Assigned))
+        {
+            return false;
+        }
+
+        Status = CleaningTaskStatus.Expired;
         return true;
     }
 

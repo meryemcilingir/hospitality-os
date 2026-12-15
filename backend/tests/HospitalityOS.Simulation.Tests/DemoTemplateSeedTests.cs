@@ -71,6 +71,14 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
         Assert.NotEmpty(charges);
         Assert.All(charges, charge => Assert.Equal(142m, decimal.Parse(charge.GetProperty("amount").GetProperty("amount").ToString(), CultureInfo.InvariantCulture)));
 
+        // H6 over 30 days of history: no stayover of an earlier day is left open or assigned (those that were never
+        // started expired); today's three started stayovers are in progress, their rooms Cleaning.
+        Assert.Equal(0, await StayoversAsync("business_date < @d AND status IN ('Open', 'Assigned')", today));
+        Assert.True(await StayoversAsync("business_date < @d AND status = 'Expired'", today) > 0);
+        Assert.Equal(0, await StayoversAsync("business_date < @d AND status = 'Cancelled' AND stay_id IN (SELECT stay_id FROM housekeeping.in_house_stays)", today));
+        Assert.Equal(["103", "207", "301"], await StayoverRoomsAsync("business_date = @d AND status = 'InProgress'", today));
+        Assert.Equal(["102", "204", "206"], await StayoverRoomsAsync("business_date = @d AND status = 'Open'", today));
+
         // Same day again: nothing changes.
         Assert.Equal(DemoSeedOutcome.UpToDate, await SeedDemoMode.PlayAsync(api.Services, http, Token));
         var again = await BoardAsync(reception);
@@ -82,6 +90,26 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
         var business = (await reception.GetJsonAsync("/api/business-day", Token)).Body;
         Assert.Equal(tomorrow, DateOnly.Parse(business.GetProperty("date").GetString()!, CultureInfo.InvariantCulture));
         Assert.Empty((await reception.GetJsonAsync($"/api/stays?departure={today:yyyy-MM-dd}", Token)).Body.EnumerateArray());
+
+        // H6 after the played day: no stayover of an earlier day is left open or assigned.
+        Assert.Equal(0, await StayoversAsync("business_date < @d AND status IN ('Open', 'Assigned')", tomorrow));
+    }
+
+    private const string Stayovers = "FROM housekeeping.cleaning_tasks t WHERE t.type = 'Stayover' AND t.property_id = @p AND ";
+
+    private Task<long> StayoversAsync(string condition, DateOnly date) =>
+        SqlHelpers.ScalarAsync<long>(database.SuperuserConnectionString, $"SELECT count(*) {Stayovers}{condition}", Token, ("p", DevSeed.BoutiqueHotel.Value), ("d", date));
+
+    /// <summary>Room numbers of the matching stayovers, sorted.</summary>
+    private async Task<string[]> StayoverRoomsAsync(string condition, DateOnly date)
+    {
+        var rooms = await SqlHelpers.ScalarAsync<string?>(
+            database.SuperuserConnectionString,
+            $"SELECT string_agg(r.number, ',' ORDER BY r.number) FROM property.rooms r WHERE r.id IN (SELECT t.room_id {Stayovers}{condition})",
+            Token,
+            ("p", DevSeed.BoutiqueHotel.Value),
+            ("d", date));
+        return rooms is null ? [] : rooms.Split(',');
     }
 
     /// <summary>design-tokens.md §6: 30 occupied / 12 vacant; Dirty 6, Cleaning 4, Clean 20, Inspected 12; 108 and 312

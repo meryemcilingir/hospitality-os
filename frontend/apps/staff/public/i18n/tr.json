@@ -636,7 +636,8 @@
       "InProgress": "Sürüyor",
       "Completed": "Bitti",
       "Cancelled": "İptal",
-      "Deferred": "Ertelendi"
+      "Deferred": "Ertelendi",
+      "Expired": "Süresi doldu"
     },
     "task": {
       "label": "Oda {{ room }}",

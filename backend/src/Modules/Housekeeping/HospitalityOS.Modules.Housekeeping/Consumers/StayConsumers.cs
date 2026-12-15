@@ -117,7 +117,9 @@ internal sealed class StayExtendedConsumer(HousekeepingDbContext db) : IIntegrat
 /// <summary>
 /// Stayover tasks, generated daily when the business date advances (owner, 2026-12-13): one per in-house stay that does
 /// not leave on the new date (unique per stay and date — a redelivery creates nothing). The occupied room becomes
-/// <c>Dirty</c>; stayovers of earlier dates that never started are cancelled as superseded.
+/// <c>Dirty</c>. H6 (owner, 2026-12-15): stayovers of earlier dates that never started (<c>Open</c>/<c>Assigned</c>)
+/// are closed as <c>Expired</c>; one already <c>InProgress</c> is kept, its room gets no new stayover and stays
+/// <c>Cleaning</c>. Departure tasks are not touched.
 /// </summary>
 internal sealed class BusinessDateAdvancedConsumer(HousekeepingDbContext db, Cleaning cleaning) : IIntegrationEventHandler<BusinessDateAdvanced>
 {
@@ -144,10 +146,16 @@ internal sealed class BusinessDateAdvancedConsumer(HousekeepingDbContext db, Cle
         // Arrival segments (and check-in tombstones) that ended before the new date are history; a tombstone is kept for a
         // day at least, long enough for any late room event of its line.
         await db.Arrivals.Where(arrival => arrival.PropertyId == propertyId && arrival.To < date).ExecuteDeleteAsync(cancellationToken);
-        foreach (var old in await db.Tasks.Where(task => task.PropertyId == propertyId && task.Type == CleaningTaskType.Stayover && task.BusinessDate < date).ToListAsync(cancellationToken))
+        var earlier = await db.Tasks
+            .Where(task => task.PropertyId == propertyId && task.Type == CleaningTaskType.Stayover && task.BusinessDate < date
+                && (task.Status == CleaningTaskStatus.Open || task.Status == CleaningTaskStatus.Assigned || task.Status == CleaningTaskStatus.InProgress))
+            .ToListAsync(cancellationToken);
+        foreach (var old in earlier)
         {
-            old.CancelIfNotStarted();
+            old.ExpireIfNotStarted();
         }
+
+        var beingCleaned = earlier.Where(task => task.Status == CleaningTaskStatus.InProgress).Select(task => task.RoomId).ToHashSet();
 
         var stays = await db.InHouseStays.Where(stay => stay.PropertyId == propertyId && stay.ExpectedDeparture > date).OrderBy(stay => stay.StayId).ToListAsync(cancellationToken);
         var existing = (await db.Tasks
@@ -155,7 +163,7 @@ internal sealed class BusinessDateAdvancedConsumer(HousekeepingDbContext db, Cle
                 .Select(task => task.StayId)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
-        foreach (var stay in stays.Where(stay => !existing.Contains(stay.StayId)))
+        foreach (var stay in stays.Where(stay => !existing.Contains(stay.StayId) && !beingCleaned.Contains(stay.RoomId)))
         {
             await cleaning.SetAsync(propertyId, stay.RoomId, RoomCleanlinessState.Dirty, null, cancellationToken);
             await cleaning.CreateTaskAsync(propertyId, stay.RoomId, CleaningTaskType.Stayover, stay.Vip, stay.StayId, date, null, cancellationToken);
