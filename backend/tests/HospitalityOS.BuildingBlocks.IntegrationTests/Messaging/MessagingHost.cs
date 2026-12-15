@@ -35,7 +35,7 @@ public sealed class MessagingHost(PostgresFixture database) : IAsyncLifetime
             {
                 services.Replace(ServiceDescriptor.Singleton<IClock>(Clock));
                 services.AddSingleton(Flaky);
-                services.AddSingleton(new ConsumerGate());
+                services.AddSingleton(ConsumerGate.Open());
                 services.AddRequestHandlers(typeof(MessagingHost).Assembly);
                 services.AddModuleMessaging(NoteRequested.Schema, hasOutbox: true, typeof(MessagingHost).Assembly);
             },

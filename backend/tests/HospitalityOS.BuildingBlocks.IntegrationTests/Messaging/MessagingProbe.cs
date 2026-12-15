@@ -61,6 +61,14 @@ public sealed class ConsumerGate
 
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>A gate that never holds: hosts that drive the probe outbox by hand must not hang on a left-over held note.</summary>
+    public static ConsumerGate Open()
+    {
+        var gate = new ConsumerGate();
+        gate.Release();
+        return gate;
+    }
+
     public void Release() => _released.TrySetResult();
 
     public Task WaitAsync(CancellationToken cancellationToken) => _released.Task.WaitAsync(cancellationToken);
