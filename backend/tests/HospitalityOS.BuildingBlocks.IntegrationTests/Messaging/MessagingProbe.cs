@@ -27,6 +27,72 @@ public sealed record NoteAcknowledged(Guid NoteId) : IIntegrationEvent
     public static int SchemaVersion => 1;
 }
 
+/// <summary>
+/// A probe event of a second test-only outbox, <c>messaging_probe_fast</c> (outbox only; its consumer sits in the
+/// <c>messaging_probe</c> inbox): shows that one outbox's loop does not wait for another's.
+/// </summary>
+public sealed record Pinged(Guid NoteId) : IIntegrationEvent
+{
+    public const string Schema = "messaging_probe_fast";
+
+    public static string EventType => "messaging_probe_fast.pinged";
+
+    public static int SchemaVersion => 1;
+}
+
+/// <summary>A registered outbox whose table does not exist: every pass of its loop fails.</summary>
+public static class BrokenOutbox
+{
+    public const string Schema = "messaging_probe_broken";
+}
+
+public sealed record RequestPing(Pinged Event) : ICommand<Result<Guid>>;
+
+internal sealed class RequestPingHandler(IIntegrationEventPublisher publisher) : ICommandHandler<RequestPing, Result<Guid>>
+{
+    public async Task<Result<Guid>> HandleAsync(RequestPing request, CancellationToken cancellationToken) =>
+        await publisher.PublishAsync(request.Event, cancellationToken);
+}
+
+/// <summary>Holds <see cref="GateConsumer"/> (and with it the probe outbox's loop) until released.</summary>
+public sealed class ConsumerGate
+{
+    public const string HoldText = "hold";
+
+    private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>A gate that never holds: hosts that drive the probe outbox by hand must not hang on a left-over held note.</summary>
+    public static ConsumerGate Open()
+    {
+        var gate = new ConsumerGate();
+        gate.Release();
+        return gate;
+    }
+
+    public void Release() => _released.TrySetResult();
+
+    public Task WaitAsync(CancellationToken cancellationToken) => _released.Task.WaitAsync(cancellationToken);
+}
+
+/// <summary>A slow consumer: a note with the text <see cref="ConsumerGate.HoldText"/> waits for the gate.</summary>
+internal sealed class GateConsumer(DbSession session, ConsumerGate gate) : IIntegrationEventHandler<NoteRequested>
+{
+    public async Task HandleAsync(NoteRequested integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken)
+    {
+        if (integrationEvent.Text == ConsumerGate.HoldText)
+        {
+            await gate.WaitAsync(cancellationToken);
+            await Handled.RecordAsync(session, nameof(GateConsumer), integrationEvent.NoteId, context, cancellationToken);
+        }
+    }
+}
+
+internal sealed class PingWriter(DbSession session) : IIntegrationEventHandler<Pinged>
+{
+    public Task HandleAsync(Pinged integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken) =>
+        Handled.RecordAsync(session, nameof(PingWriter), integrationEvent.NoteId, context, cancellationToken);
+}
+
 /// <summary>Publishes <see cref="NoteRequested"/> inside its unit of work; optionally fails afterwards (rule E1).</summary>
 public sealed record RequestNote(NoteRequested Event, bool FailCommand = false) : ICommand<Result<Guid>>;
 
@@ -139,6 +205,8 @@ internal static class MessagingProbeSchema
                 $"""
                 CREATE SCHEMA {NoteRequested.Schema};
                 {MessagingSql.CreateOutbox(NoteRequested.Schema)}
+                CREATE SCHEMA {Pinged.Schema};
+                {MessagingSql.CreateOutbox(Pinged.Schema)}
                 {MessagingSql.CreateInbox(NoteRequested.Schema)}
                 CREATE TABLE messaging_probe.handled (
                     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, event_id uuid NOT NULL, consumer text NOT NULL, note_id uuid NOT NULL,

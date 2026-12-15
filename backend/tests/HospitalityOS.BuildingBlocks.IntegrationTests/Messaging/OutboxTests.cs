@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Observability;
+using HospitalityOS.BuildingBlocks.Results;
 using HospitalityOS.BuildingBlocks.Tenancy;
 using HospitalityOS.IntegrationTests;
 using Microsoft.Extensions.DependencyInjection;
@@ -336,10 +337,64 @@ public sealed class OutboxNotificationTests(PostgresFixture database, ListeningM
             await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(new RequestNote(note), Token);
         }
 
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (await OutboxSql.HandledAsync(database, tenant.TenantId, note.NoteId, nameof(NoteWriter), Token) == 0)
+        await WaitUntilHandledAsync(tenant.TenantId, note.NoteId, nameof(NoteWriter), "although the poll interval is one minute");
+    }
+
+    [Fact]
+    public async Task A_failing_outbox_does_not_stop_the_other_outboxes()
+    {
+        // BrokenOutbox's loop fails on every pass (its table does not exist); it is registered before both probes.
+        var tenant = await database.CreateTenantAsync(Token);
+        var note = new NoteRequested(Guid.CreateVersion7(), "next to a broken outbox");
+        var ping = new Pinged(Guid.CreateVersion7());
+        await Task.Delay(TimeSpan.FromSeconds(1), Token);
+
+        await SendAsync(tenant, new RequestNote(note));
+        await SendAsync(tenant, new RequestPing(ping));
+
+        await WaitUntilHandledAsync(tenant.TenantId, note.NoteId, nameof(NoteWriter), "next to a failing outbox");
+        await WaitUntilHandledAsync(tenant.TenantId, ping.NoteId, nameof(PingWriter), "next to a failing outbox");
+    }
+
+    [Fact]
+    public async Task A_slow_consumer_holds_back_only_its_own_outbox()
+    {
+        var tenant = await database.CreateTenantAsync(Token);
+        var held = new NoteRequested(Guid.CreateVersion7(), ConsumerGate.HoldText);
+        var ping = new Pinged(Guid.CreateVersion7());
+        await Task.Delay(TimeSpan.FromSeconds(1), Token);
+
+        try
         {
-            Assert.True(DateTime.UtcNow < deadline, "The event was not delivered within 15 s although the poll interval is one minute.");
+            // The probe outbox's loop now waits in GateConsumer; the fast outbox's event must not wait behind it.
+            await SendAsync(tenant, new RequestNote(held));
+            await SendAsync(tenant, new RequestPing(ping));
+
+            await WaitUntilHandledAsync(tenant.TenantId, ping.NoteId, nameof(PingWriter), "while another outbox is held");
+            Assert.Equal(0, await OutboxSql.HandledAsync(database, tenant.TenantId, held.NoteId, nameof(GateConsumer), Token));
+        }
+        finally
+        {
+            host.Gate.Release();
+        }
+
+        await WaitUntilHandledAsync(tenant.TenantId, held.NoteId, nameof(GateConsumer), "after the gate opened");
+    }
+
+    private async Task SendAsync(SeededTenant tenant, ICommand<Result<Guid>> command)
+    {
+        await using var scope = host.Api.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenant.TenantId, tenant.PropertyId);
+        var result = await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(command, Token);
+        Assert.True(result.IsSuccess);
+    }
+
+    private async Task WaitUntilHandledAsync(TenantId tenantId, Guid noteId, string consumer, string context)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (await OutboxSql.HandledAsync(database, tenantId, noteId, consumer, Token) == 0)
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"{consumer} did not handle the event within 15 s {context}.");
             await Task.Delay(100, Token);
         }
     }

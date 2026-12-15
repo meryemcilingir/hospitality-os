@@ -1,7 +1,8 @@
 # Performance Measurements
 
-Measurements taken on request of the owner, **without changing code**. Each section states the setup, the numbers, where
-the time goes and a recommendation. Recommendations are not applied until the owner approves them.
+Measurements taken on request of the owner. Each section states the setup, the numbers, where the time goes and a
+recommendation. Recommendations are not applied until the owner approves them; applied ones are recorded with a
+before/after measurement.
 
 ## 1. Outbox after a night audit (2026-12-15)
 
@@ -75,6 +76,34 @@ processor being strictly serial):
    fails the batch) and needs an ADR.
 
 The batch size (100) stays.
+
+### Applied (2026-12-15, owner approved 1 and 2; 3 declined: no batch delivery)
+
+1. **F-5 measures the drain.** `f5-night-audit.spec.ts` marks the newest outbox row before the audit, waits until no
+   outbox has a `Pending`/`Processing` row and records an annotation `outbox drain` (events, first published → last
+   processed, and per outbox the longest wait), also printed to the log of every CI run. It reads the tables with
+   `psql` in the postgres container (`support/outbox.ts`); no endpoint exposes these numbers.
+2. **One loop per module outbox** (`OutboxProcessorService`, messaging-and-consistency.md §3). Proven by
+   `A_slow_consumer_holds_back_only_its_own_outbox` and `A_failing_outbox_does_not_stop_the_other_outboxes`; with the
+   old single loop both fail (break attempt).
+
+Before/after, same setup as above (fresh demo hotel, `docker compose down -v`, F-5 alone, local laptop):
+
+| | Before (one loop) | After (loop per outbox) |
+|---|---:|---:|
+| Events | 97 | 97 |
+| Drain (first published → last processed) | 2 992 ms | 2 557 ms |
+| Longest wait — billing (24) | 972 ms | **40 ms** |
+| Longest wait — frontdesk (26) | 1 250 ms | 1 205 ms |
+| Longest wait — housekeeping (34) | 1 472 ms | 1 034 ms |
+| Longest wait — reservations (13) | 507 ms | 669 ms |
+
+- Billing's charges no longer wait for the other outboxes; housekeeping's stayover events arrive ≈ 0.4 s earlier.
+- The drain cannot fall much further: the audit itself publishes for ≈ 2.3 s (its steps commit one after the other),
+  and the last events (`business-date-advanced`, the stayovers it triggers) come at its end. What is left is the
+  consumers of those last events, which run concurrently now.
+- Reservations waits a little longer (507 → 669 ms): its consumers (Insights, Housekeeping) now share the database with
+  four busy loops instead of one. Within noise of a single run; CI records the number on every run from now on.
 
 ## 2. Staff app initial bundle (2026-12-15)
 
