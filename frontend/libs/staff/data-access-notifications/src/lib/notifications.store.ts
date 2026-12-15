@@ -1,3 +1,4 @@
+import type { IconName } from '@hos/shared/design-tokens';
 import { computed, effect, inject, untracked } from '@angular/core';
 import {
   Api,
@@ -17,7 +18,7 @@ export const NOTIFICATIONS_PERMISSION = 'notifications.view';
 export const NOTIFICATION_CREATED = 'notifications.created';
 
 /** Icon per kind (design-tokens.md §3) and the translation key of its text: `notifications.kind.<kind>`. */
-export const NOTIFICATION_ICON: Readonly<Record<string, string>> = {
+export const NOTIFICATION_ICON: Readonly<Record<string, IconName>> = {
   'task-assigned': 'assignment',
   'work-order-assigned': 'handyman',
   conflict: 'error',

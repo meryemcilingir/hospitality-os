@@ -69,6 +69,20 @@ export default [
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
+      // ADR-0017: the icon font keeps only icon names written as literals; `IconName` makes the compiler check that,
+      // so it must not be cast to (a cast would let a name built at runtime through and render as missing).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: ":matches(TSAsExpression, TSTypeAssertion) > TSTypeReference[typeName.name='IconName']",
+          message: 'Write icon names as literals typed IconName; do not cast to it (ADR-0017).',
+        },
+      ],
     },
+  },
+  {
+    // Templates: `$any()` would switch off the same checks (IconName and every other input type).
+    files: ['**/*.html'],
+    rules: { '@angular-eslint/template/no-any': 'error' },
   },
 ];

@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Events: `maintenance.work-order-assigned`, `maintenance.room-out-of-service-prolonged`; additive `readyForArrival` on `housekeeping.room-cleanliness-changed`, `openPeriodId` on `maintenance.work-order-completed`. Property setting `oosWarningDays` (default 7). Realtime department groups with `housekeeping.tasks-changed` and `maintenance.work-orders-changed`.
 - Playwright F-2 (check-out to clean room, housekeeper at 360 px) and F-3 (out of order with conflict and reassignment); axe checks for every new screen.
 
+### Fixed
+- Icon names are checked by the compiler: `hos-icon` accepts only `IconName` (every icon of the installed font, generated from its glyph names), so a misspelt icon or a name built at runtime fails the build instead of rendering as missing from the subset font; casting to `IconName` and `$any()` in templates are lint errors (ADR-0017). The Reservations icon used the alias `book_online` and now uses its canonical name `mobile_ticket`.
+
 ### Security
 - Housekeeping and Maintenance check every assignee on the server through Identity: only a user with the executing permission in the same tenant and property can be assigned (422 otherwise).
 

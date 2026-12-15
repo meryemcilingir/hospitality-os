@@ -109,7 +109,8 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
   session response) follows in 2.9; Harbor City Hotel gets its own accent in the isolation playground (2.11).
 - **Fonts and icons are self-hosted** (Q16): Cormorant Garamond (brand only), IBM Plex Sans (UI), IBM Plex Mono
   (room numbers, dates, amounts, KPIs), Material Symbols Outlined (variable, FILL + wght axes; subset at build time to the icons the code uses, ADR-0017). No font CDN. Icons are
-  rendered by `<hos-icon name="…">` (decorative, `aria-hidden`, ligature through generated content so it never leaks
+  rendered by `<hos-icon name="…">`, whose `name` is typed `IconName` (canonical names of the font, so typos and
+  names built at runtime are compile errors) (decorative, `aria-hidden`, ligature through generated content so it never leaks
   into text or accessible names); every icon sits next to a text label.
 - **Root font size** stays at the browser default and the body uses `--text-base` (14px); the reason is recorded in
   design-tokens.md §5.

@@ -1,3 +1,4 @@
+import type { IconName } from '@hos/shared/design-tokens';
 import { TimelineEntryResponse } from '@hos/shared/api-client';
 import { formatDate, formatMoney } from '@hos/shared/util';
 
@@ -65,8 +66,8 @@ export function summaryKey(entry: TimelineEntryResponse): string {
   return entry.summaryKey;
 }
 
-const ICONS: Readonly<Record<string, string>> = {
-  'reservations.reservation-created': 'book_online',
+const ICONS: Readonly<Record<string, IconName>> = {
+  'reservations.reservation-created': 'mobile_ticket',
   'reservations.reservation-modified': 'edit_calendar',
   'reservations.reservation-cancelled': 'event_busy',
   'reservations.reservation-no-show': 'person_off',
@@ -88,7 +89,7 @@ const ICONS: Readonly<Record<string, string>> = {
   'maintenance.work-order-completed': 'build',
 };
 
-const STATE_ICONS: Readonly<Record<string, string>> = {
+const STATE_ICONS: Readonly<Record<string, IconName>> = {
   Dirty: 'cleaning_services',
   Cleaning: 'autorenew',
   Clean: 'check',
@@ -98,7 +99,7 @@ const STATE_ICONS: Readonly<Record<string, string>> = {
   InService: 'check_circle',
 };
 
-export function entryIcon(entry: TimelineEntryResponse): string {
+export function entryIcon(entry: TimelineEntryResponse): IconName {
   const state = entry.summaryArgs?.['state'];
   if (state && STATE_ICONS[state]) {
     return STATE_ICONS[state];

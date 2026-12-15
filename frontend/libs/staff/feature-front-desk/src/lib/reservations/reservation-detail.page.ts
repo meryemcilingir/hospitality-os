@@ -34,7 +34,7 @@ import { FrontDeskPermissions } from '../shared/permissions';
   template: `
     @if (reservation.error()) {
       <hos-empty-state
-        icon="book_online"
+        icon="mobile_ticket"
         [title]="'reservation.notFound' | transloco"
         [description]="'reservation.notFoundHint' | transloco"
       >

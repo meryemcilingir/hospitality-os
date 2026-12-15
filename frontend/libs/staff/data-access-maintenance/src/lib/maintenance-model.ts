@@ -1,3 +1,4 @@
+import type { IconName } from '@hos/shared/design-tokens';
 import { OperationalPeriodResponse, RoomConflictResponse, WorkOrderResponse } from '@hos/shared/api-client';
 
 /** Permissions of the maintenance pages (security-and-authorization.md §4). */
@@ -23,7 +24,7 @@ export const PRIORITY_TONE: Readonly<Record<string, string>> = {
   Low: 'text-hos-text-muted',
 };
 
-export const CATEGORY_ICON: Readonly<Record<string, string>> = {
+export const CATEGORY_ICON: Readonly<Record<string, IconName>> = {
   Hvac: 'mode_fan',
   Plumbing: 'plumbing',
   Electrical: 'bolt',

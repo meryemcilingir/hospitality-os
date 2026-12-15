@@ -8,3 +8,5 @@ package-lock.json
 # API contract (written by the backend) and the client generated from it (ng-openapi-gen): never formatted by hand.
 /libs/shared/api-client/src/lib/generated
 /libs/shared/api-client/openapi.json
+# Generated from the installed icon font by tools/icon-font/subset-icon-font.mjs --write-names.
+/libs/shared/design-tokens/src/lib/icon-name.generated.ts

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { TimelineEntryResponse } from '@hos/shared/api-client';
 import { LanguageService, TranslocoPipe, TranslocoService } from '@hos/shared/i18n';
-import { IconComponent, LiveHighlightDirective } from '@hos/shared/ui';
+import { IconComponent, LiveHighlightDirective, type IconName } from '@hos/shared/ui';
 import { formatDate, formatTime, isoDateIn } from '@hos/shared/util';
 import { entryIcon, isCritical, summaryKey, summaryParams } from './timeline-summary';
 
@@ -85,7 +85,7 @@ export class TimelineListComponent {
     return summaryParams(entry, this.languages.current(), (key) => this.transloco.translate(key));
   }
 
-  protected icon(entry: TimelineEntryResponse): string {
+  protected icon(entry: TimelineEntryResponse): IconName {
     return entryIcon(entry);
   }
 

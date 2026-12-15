@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { WorkOrderResponse } from '@hos/shared/api-client';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent } from '@hos/shared/ui';
+import { IconComponent, type IconName } from '@hos/shared/ui';
 import { CATEGORY_ICON, placeOf, PRIORITY_TONE } from '@hos/staff/data-access-maintenance';
 
 /** A work order in a list: where, what, how urgent (Urgent/High coloured), status; opens the mobile detail. */
@@ -49,7 +49,7 @@ import { CATEGORY_ICON, placeOf, PRIORITY_TONE } from '@hos/staff/data-access-ma
 export class WorkOrderCardComponent {
   readonly order = input.required<WorkOrderResponse>();
   protected readonly place = placeOf;
-  protected icon(category: string): string {
+  protected icon(category: string): IconName {
     return CATEGORY_ICON[category] ?? 'handyman';
   }
   protected tone(priority: string): string {

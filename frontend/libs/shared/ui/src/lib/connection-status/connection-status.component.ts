@@ -1,9 +1,10 @@
+import type { IconName } from '@hos/shared/design-tokens';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@hos/shared/i18n';
 import { ConnectionStatus } from '@hos/shared/util';
 import { IconComponent } from '../icon/icon.component';
 
-const ICONS: Readonly<Record<ConnectionStatus, string>> = {
+const ICONS: Readonly<Record<ConnectionStatus, IconName>> = {
   connected: 'sensors',
   connecting: 'sync',
   reconnecting: 'sync',

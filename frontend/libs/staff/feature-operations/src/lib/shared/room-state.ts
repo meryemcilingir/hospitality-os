@@ -1,3 +1,4 @@
+import type { IconName } from '@hos/shared/design-tokens';
 import { RoomBoardEntry } from '@hos/shared/api-client';
 
 /**
@@ -8,9 +9,9 @@ import { RoomBoardEntry } from '@hos/shared/api-client';
  * neutral stripe, a secondary icon and label). Labels are translation keys under `board.*`.
  */
 
-export const OCCUPANCY_ICON: Readonly<Record<string, string>> = { Vacant: 'bed', Occupied: 'person' };
+export const OCCUPANCY_ICON: Readonly<Record<string, IconName>> = { Vacant: 'bed', Occupied: 'person' };
 
-export const CLEANLINESS_ICON: Readonly<Record<string, string>> = {
+export const CLEANLINESS_ICON: Readonly<Record<string, IconName>> = {
   Dirty: 'cleaning_services',
   Cleaning: 'autorenew',
   Clean: 'check',
@@ -33,13 +34,13 @@ export const CLEANLINESS_STRIPE: Readonly<Record<string, string>> = {
   Inspected: 'border-s-hos-border-strong',
 };
 
-export const OPERATIONAL_ICON: Readonly<Record<string, string>> = {
+export const OPERATIONAL_ICON: Readonly<Record<string, IconName>> = {
   InService: 'check_circle',
   OutOfOrder: 'block',
   OutOfService: 'build',
 };
 
-export const PRIVACY_ICON: Readonly<Record<string, string>> = {
+export const PRIVACY_ICON: Readonly<Record<string, IconName>> = {
   None: 'remove',
   DoNotDisturb: 'do_not_disturb_on',
   MakeUpRoom: 'room_service',

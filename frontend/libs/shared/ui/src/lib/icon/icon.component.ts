@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import type { IconName } from '@hos/shared/design-tokens';
+
+export type { IconName };
 
 export type IconSize = 'xs' | 'sm' | 'md' | 'lg';
 
@@ -24,8 +27,12 @@ export type IconVariant = 'default' | 'status' | 'critical';
   template: '',
 })
 export class IconComponent {
-  /** Material Symbols name, e.g. `cleaning_services`. */
-  readonly name = input.required<string>();
+  /**
+   * Material Symbols name, e.g. `cleaning_services`. Typed as `IconName` (every icon of the font) so that a misspelt
+   * name or one built from pieces at runtime fails to compile: the build-time font subset keeps only names written as
+   * literals in the sources (ADR-0017).
+   */
+  readonly name = input.required<IconName>();
   readonly size = input<IconSize>('md');
   readonly variant = input<IconVariant>('default');
 }
