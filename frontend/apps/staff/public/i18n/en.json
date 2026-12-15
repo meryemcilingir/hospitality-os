@@ -900,6 +900,47 @@
       "roles": {
         "title": "Try any role",
         "text": "Use the role bar to sign in as someone else. Permissions really change: a housekeeper cannot open a guest's bill."
+      },
+      "isolation": {
+        "title": "Two hotels, one database",
+        "text": "Open the Isolation playground: try to read the other hotel's data and see the database refuse."
+      }
+    },
+    "isolation": {
+      "open": "Isolation playground",
+      "back": "Back to the demo",
+      "title": "Tenant Isolation Playground",
+      "lead": "Two hotels live in the same database. Each one is a separate tenant: whatever you try, one cannot see the other.",
+      "hotels": "The two hotels",
+      "yourHotel": "Your hotel",
+      "otherHotel": "The other hotel",
+      "rooms": "Rooms",
+      "reservations": "Reservations",
+      "inHouse": "Guests in house",
+      "loading": "Loading the hotel's figures…",
+      "loadFailed": "The figures could not be loaded. Reload the page.",
+      "attempt": {
+        "title": "Try to read the other hotel",
+        "text": "You are the receptionist of {{hotel}}. Ask the API for one of {{other}}'s reservations — its id is real.",
+        "button": "Fetch a {{other}} reservation",
+        "outcome": "Not found: to {{hotel}} the reservation does not exist. {{other}}'s own receptionist gets {{ownStatus}} for the same request."
+      },
+      "request": "Request",
+      "response": "Response",
+      "sql": {
+        "title": "SQL without a tenant context",
+        "text": "The application's database role counts the rows of every hotel table — once without saying which hotel it works for, once for yours. Read-only.",
+        "button": "Run the query",
+        "as": "as {{role}}, read-only",
+        "rows": "rows",
+        "summary": "All {{tables}} hotel tables: {{without}} rows without a tenant, {{with}} in your hotel.",
+        "explain": "Every hotel table has row-level security in PostgreSQL, forced even for the table's owner. The application connects with a role that cannot bypass it and tells the database which hotel each request is for. No hotel set means no row — a forgotten filter in the code cannot leak data.",
+        "adr": "Why we built it this way (ADR-0002)"
+      },
+      "ci": {
+        "title": "Checked on every push",
+        "text": "The isolation suite calls every endpoint as one hotel with the other hotel's ids: {{checks}} checks across {{endpoints}} endpoints, {{leaks}} leaks.",
+        "link": "See the CI runs"
       }
     }
   }

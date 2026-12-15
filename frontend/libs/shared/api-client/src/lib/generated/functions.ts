@@ -9,6 +9,8 @@ export type { GetDemoSandbox$Params as GetDemoSandbox$Params } from './fn/demo/g
 export { getDemoSandbox as getDemoSandbox } from './fn/demo/get-demo-sandbox';
 export type { DeleteDemoSandbox$Params as DeleteDemoSandbox$Params } from './fn/demo/delete-demo-sandbox';
 export { deleteDemoSandbox as deleteDemoSandbox } from './fn/demo/delete-demo-sandbox';
+export type { RunDemoRlsDiagnostic$Params as RunDemoRlsDiagnostic$Params } from './fn/demo/run-demo-rls-diagnostic';
+export { runDemoRlsDiagnostic as runDemoRlsDiagnostic } from './fn/demo/run-demo-rls-diagnostic';
 export type { GetRoomTypeInventory$Params as GetRoomTypeInventory$Params } from './fn/inventory/get-room-type-inventory';
 export { getRoomTypeInventory as getRoomTypeInventory } from './fn/inventory/get-room-type-inventory';
 export type { SearchAvailability$Params as SearchAvailability$Params } from './fn/availability/search-availability';

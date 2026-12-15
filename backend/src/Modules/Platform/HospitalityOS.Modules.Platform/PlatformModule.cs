@@ -34,6 +34,7 @@ public static class PlatformModule
         services.AddSingleton<TenantCloner>();
         services.AddScoped<DemoSandboxes>();
         services.AddScoped<IDemoSandboxAccess, DemoSandboxAccess>();
+        services.AddScoped<RlsDiagnostic>();
         services.AddScoped<DemoTemplates>();
         services.AddScoped<IDemoTemplates>(provider => provider.GetRequiredService<DemoTemplates>());
         services.AddHostedService<DemoSandboxCleanupService>();

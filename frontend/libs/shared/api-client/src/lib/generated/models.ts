@@ -79,6 +79,8 @@ export type { ReservationResponse } from './models/reservation-response';
 export type { ReservationSource } from './models/reservation-source';
 export type { ReservationStatus } from './models/reservation-status';
 export type { ReverseEntryBody } from './models/reverse-entry-body';
+export type { RlsDiagnosticResponse } from './models/rls-diagnostic-response';
+export type { RlsTableCount } from './models/rls-table-count';
 export type { RoomAssignmentDto } from './models/room-assignment-dto';
 export type { RoomBoardEntry } from './models/room-board-entry';
 export type { RoomBoardResponse } from './models/room-board-response';

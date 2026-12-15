@@ -32,6 +32,41 @@ public sealed class EndpointIsolationTests(PostgresFixture database, EndpointIso
         Assert.NotEmpty(report.Cases);
         Assert.Equal(endpoints.Sum(endpoint => EndpointIsolationSuite.MethodsOf(endpoint).Count), report.Cases.Count);
         Assert.Empty(report.Violations);
+        await CheckCommittedSummaryAsync(report);
+    }
+
+    /// <summary>
+    /// The committed summary (<c>frontend/apps/staff/public/tenant-isolation.json</c>, read by the isolation playground
+    /// and the README badge) must match this run; <c>HOS_UPDATE_ISOLATION_REPORT=1</c> rewrites it. CI fails when it is
+    /// stale, so the numbers shown are always the ones CI verified.
+    /// </summary>
+    private static async Task CheckCommittedSummaryAsync(IsolationReport report)
+    {
+        var path = SummaryPath();
+        var generated = report.ToSummaryJson();
+        if (Environment.GetEnvironmentVariable("HOS_UPDATE_ISOLATION_REPORT") == "1")
+        {
+            await File.WriteAllTextAsync(path, generated, Token);
+            return;
+        }
+
+        var committed = File.Exists(path) ? (await File.ReadAllTextAsync(path, Token)).Replace("\r\n", "\n", StringComparison.Ordinal) : "(missing)";
+        Assert.True(
+            committed == generated,
+            $"{path} is stale. Run HOS_UPDATE_ISOLATION_REPORT=1 dotnet test --project tests/HospitalityOS.TenantIsolationTests and commit it.\nExpected:\n{generated}\nCommitted:\n{committed}");
+    }
+
+    private static string SummaryPath()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "frontend")) && Directory.Exists(Path.Combine(directory.FullName, "backend")))
+            {
+                return Path.Combine(directory.FullName, "frontend", "apps", "staff", "public", "tenant-isolation.json");
+            }
+        }
+
+        throw new InvalidOperationException("Repository root not found.");
     }
 
     [Fact]

@@ -37,6 +37,7 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
                 "DELETE /api/demo/sandboxes/{sandboxId:guid}",
                 "DELETE /api/sessions/current",
                 "GET /api/demo/sandboxes/{sandboxId:guid}",
+                "GET /api/demo/sandboxes/{sandboxId:guid}/diagnostics/rls",
                 "GET /api/me/permissions",
                 "POST /api/demo/sandboxes/",
                 "POST /api/demo/sandboxes/{sandboxId:guid}/switch-role",

@@ -3,8 +3,9 @@ import { expect, FrameLocator, Page, test } from '@playwright/test';
 /**
  * F-11 Demo first visit (apps-pages-and-flows.md §4, tasks 2.9–2.11): the visitor opens the live demo from the sign-in
  * page, gets an own hotel in a couple of seconds, sees the "Check-out → Housekeeping" preset with three people signed
- * in as their roles, follows the guided tour, switches roles (permissions really change), tries the other preset and
- * resets the hotel.
+ * in as their roles, follows the guided tour, switches roles (permissions really change), tries the other preset,
+ * resets the hotel and visits the Tenant Isolation Playground: the other hotel's reservation is not found, SQL without a
+ * tenant context sees no row, and the CI numbers of the isolation suite are shown.
  */
 const panel = (page: Page, role: string): FrameLocator =>
   page.locator(`section[data-demo-role="${role}"] iframe`).contentFrame();
@@ -15,7 +16,7 @@ async function startDemo(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Explore a live hotel', level: 1 })).toBeVisible();
   const started = Date.now();
   await page.getByRole('button', { name: 'Start the demo' }).click();
-  await expect(page.getByTestId('demo-expiry')).toContainText(/resets in \d h \d+ min/);
+  await expect(page.getByTestId('demo-expiry')).toContainText(/resets in \d h \d+ min/, { timeout: 20_000 });
   test
     .info()
     .annotations.push({ type: 'demo start', description: `shell shown ${Date.now() - started} ms after the click` });
@@ -27,7 +28,7 @@ test('F-11 a visitor starts the demo, follows the tour, switches roles and reset
 
   // The guided tour opens on the first visit: next, back, then skip; it stays closed afterwards.
   const tour = page.getByTestId('demo-tour');
-  await expect(tour).toContainText('Step 1 of 6');
+  await expect(tour).toContainText('Step 1 of 7');
   await tour.getByRole('button', { name: 'Next' }).click();
   await expect(tour).toContainText('Three people, one hotel');
   await tour.getByRole('button', { name: 'Back' }).click();
@@ -71,11 +72,37 @@ test('F-11 a visitor starts the demo, follows the tour, switches roles and reset
   await page.getByRole('button', { name: 'Reset now' }).click();
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('hos.demo.sandbox') ?? '{}').id as string))
-    .not.toBe(before);
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('hos.demo.sandbox') ?? '{}').id as string), {
+      timeout: 20_000,
+    })
+    .toMatch(new RegExp(`^(?!${before}$)[0-9a-f-]{36}$`));
   await expect(panel(page, 'Manager').getByRole('heading', { name: 'Out of order & service', level: 1 })).toBeVisible({
     timeout: 20_000,
   });
+
+  // Tenant Isolation Playground: Aurora and Harbor side by side, each with its own figures.
+  await page.getByRole('link', { name: 'Isolation playground' }).click();
+  await expect(page.getByRole('heading', { name: 'Tenant Isolation Playground', level: 1 })).toBeVisible();
+  const aurora = page.locator('article[data-hotel="Hotel"]');
+  const harbor = page.locator('article[data-hotel="Sibling"]');
+  await expect(aurora).toContainText('Aurora Hotels');
+  await expect(harbor).toContainText('Harbor City Hotel');
+  await expect(aurora.getByTestId('count-rooms')).toHaveText('42', { timeout: 15_000 });
+  await expect(harbor.getByTestId('count-rooms')).toHaveText('24', { timeout: 15_000 });
+
+  // Aurora's receptionist asks for a Harbor reservation: 404; Harbor's own receptionist gets 200.
+  await page.getByRole('button', { name: 'Fetch a Harbor City Hotel reservation' }).click();
+  await expect(page.getByTestId('attempt-response')).toContainText('404');
+  await expect(page.getByTestId('attempt-response')).not.toContainText('traceId');
+  await expect(page.getByRole('status').filter({ hasText: 'Not found' })).toContainText('gets 200');
+
+  // SQL without a tenant context: 0 rows; in the visitor's hotel: rows.
+  await page.getByRole('button', { name: 'Run the query' }).click();
+  await expect(page.getByTestId('sql-result')).toContainText('as hos_app, read-only');
+  await expect(page.getByTestId('sql-summary')).toContainText(/: 0 rows without a tenant, [1-9]\d* in your hotel/);
+
+  // The numbers CI verified on the last push.
+  await expect(page.getByTestId('ci-summary')).toContainText(/\d+ checks across \d+ endpoints, 0 leaks/);
 });
 
 test('on a phone the demo shows one panel at a time with tabs', async ({ browser }) => {

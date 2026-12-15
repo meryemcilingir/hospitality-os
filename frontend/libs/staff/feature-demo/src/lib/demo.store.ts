@@ -95,10 +95,14 @@ export class DemoStore {
       } catch {
         // Gone already or unreachable: it expires on its own.
       }
-      this.remember(null);
     }
 
-    return this.start();
+    // Replaced only once the new sandbox exists, so the shell never sees "no sandbox" in between.
+    const started = await this.start();
+    if (!started) {
+      this.remember(null);
+    }
+    return started;
   }
 
   private remember(sandbox: DemoSandbox | null): void {

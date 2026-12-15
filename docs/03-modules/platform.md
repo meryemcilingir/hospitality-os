@@ -21,6 +21,7 @@ the injected clock.
 | Replay a failed message | Platform admin | `POST /api/outbox-messages/{id}/replay` (204/404/409) | `platform.outbox.manage` | E3 | v0.1 | Done (0.8) |
 | Create a demo sandbox | Anonymous, demo mode only (no dispatcher, `DemoSandboxes`) | `POST /api/demo/sandboxes` (201/429/503) | exemption (public demo), 3 per IP per hour | T6 | v0.1 | Done (2.9) |
 | Delete expired sandboxes | Background service, every 5 min (demo mode only) | — | — | T6 | v0.1 | Done (2.9) |
+| RLS diagnostic | Anonymous with `X-Demo-Token`, demo mode only, read-only as `hos_app` | `GET /api/demo/sandboxes/{id}/diagnostics/rls` (200/404) | exemption (public demo) | T6 | v0.1 | Done (2.11) |
 | Sandbox status / reset | Anonymous with `X-Demo-Token`, demo mode only | `GET`, `DELETE /api/demo/sandboxes/{id}` (200/204/404) | exemption (public demo) | T6 | v0.1 | Done (2.10) |
 
 Platform-wide endpoints work across tenants without a tenant context, so they are not dispatched commands (no tenant

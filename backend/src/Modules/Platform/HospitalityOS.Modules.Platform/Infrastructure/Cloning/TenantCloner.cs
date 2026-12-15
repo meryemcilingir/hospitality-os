@@ -113,6 +113,10 @@ internal sealed class TenantCloner
         return Signature(tables);
     }
 
+    /// <summary>The cloned tables (every tenant table, <c>platform.tenants</c>, the users), also for the RLS diagnostic.</summary>
+    public async Task<IReadOnlyList<CloneTable>> TablesAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, CancellationToken cancellationToken) =>
+        _tables ??= await CloneCatalog.LoadAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
+
     /// <summary>Reads the catalog ahead of the first clone (demo mode start-up), so the first visitor does not wait for it.</summary>
     public async Task WarmUpAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
     {

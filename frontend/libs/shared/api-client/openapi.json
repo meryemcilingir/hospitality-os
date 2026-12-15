@@ -431,6 +431,47 @@
         }
       }
     },
+    "/api/demo/sandboxes/{sandboxId}/diagnostics/rls": {
+      "get": {
+        "tags": [
+          "Demo"
+        ],
+        "operationId": "RunDemoRlsDiagnostic",
+        "parameters": [
+          {
+            "name": "sandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RlsDiagnosticResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions": {
       "post": {
         "tags": [
@@ -7267,6 +7308,63 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "RlsDiagnosticResponse": {
+        "required": [
+          "databaseRole",
+          "readOnly",
+          "totalWithoutTenant",
+          "totalInYourHotel",
+          "tables"
+        ],
+        "type": "object",
+        "properties": {
+          "databaseRole": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "totalWithoutTenant": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalInYourHotel": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RlsTableCount"
+            }
+          }
+        }
+      },
+      "RlsTableCount": {
+        "required": [
+          "table",
+          "sql",
+          "withoutTenant",
+          "inYourHotel"
+        ],
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "sql": {
+            "type": "string"
+          },
+          "withoutTenant": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inYourHotel": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

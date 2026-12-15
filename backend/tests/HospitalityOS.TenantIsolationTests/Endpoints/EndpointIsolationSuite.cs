@@ -35,7 +35,29 @@ internal sealed record EndpointCase(string Method, string Route, string Access, 
 
 internal sealed record IsolationReport(IReadOnlyList<EndpointCase> Cases)
 {
+    private static readonly System.Text.Json.JsonSerializerOptions _indented = new() { WriteIndented = true, NewLine = "\n" };
+
     public IEnumerable<string> Violations => Cases.SelectMany(item => item.Violations.Select(violation => $"{item}: {violation}"));
+
+    /// <summary>
+    /// The numbers the isolation playground and the README badge show (task 2.11): no timestamps, so the committed
+    /// file changes only when the endpoints or the result change.
+    /// </summary>
+    public string ToSummaryJson()
+    {
+        var routes = Cases.Select(item => item.Route).Distinct(StringComparer.Ordinal).Count();
+        var violations = Violations.Count();
+        var summary = new
+        {
+            endpointChecks = Cases.Count,
+            endpoints = routes,
+            withForeignRouteIds = Cases.Count(item => item.Foreign == ForeignReference.Route),
+            withForeignBodyIds = Cases.Count(item => item.Foreign == ForeignReference.Body),
+            violations,
+            badge = string.Create(CultureInfo.InvariantCulture, $"{Cases.Count} endpoint checks, {violations} leaks"),
+        };
+        return System.Text.Json.JsonSerializer.Serialize(summary, _indented) + "\n";
+    }
 
     public string ToMarkdown()
     {

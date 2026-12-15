@@ -85,6 +85,19 @@ internal static class DemoSandboxEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .AllowAnonymousWithoutPermission(ExemptionReason);
 
+        // GET /api/demo/sandboxes/{id}/diagnostics/rls (X-Demo-Token): the isolation playground's read-only SQL as hos_app
+        // without a tenant context (0 rows) and in the visitor's hotel (task 2.11).
+        demo.MapGet(
+                "/{sandboxId:guid}/diagnostics/rls",
+                async (Guid sandboxId, HttpContext http, IDemoSandboxAccess access, RlsDiagnostic diagnostic, CancellationToken cancellationToken) =>
+                    await access.VerifyAsync(sandboxId, http.Request.Headers[TokenHeader], cancellationToken) is { } grant
+                        ? Results.Ok(await diagnostic.RunAsync(grant.Hotel.Value, cancellationToken))
+                        : NotFound())
+            .WithName("RunDemoRlsDiagnostic")
+            .Produces<RlsDiagnosticResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .AllowAnonymousWithoutPermission(ExemptionReason);
+
         // DELETE /api/demo/sandboxes/{id} (X-Demo-Token): "Reset" — the sandbox and both hotels are deleted now; 204/404.
         demo.MapDelete(
                 "/{sandboxId:guid}",
