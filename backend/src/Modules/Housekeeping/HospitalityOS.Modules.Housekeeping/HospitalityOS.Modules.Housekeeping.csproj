@@ -14,6 +14,10 @@
     <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
     <!-- Integration events consumed from FrontDesk (contracts only; no synchronous call). -->
     <ProjectReference Include="..\..\FrontDesk\HospitalityOS.Modules.FrontDesk.Contracts\HospitalityOS.Modules.FrontDesk.Contracts.csproj" />
+    <!-- Integration events consumed from Reservations: room assignments with the ETA (arrival priority, task 2.2). -->
+    <ProjectReference Include="..\..\Reservations\HospitalityOS.Modules.Reservations.Contracts\HospitalityOS.Modules.Reservations.Contracts.csproj" />
+    <!-- Sync dependency Housekeeping → Identity (modules.md §3): is the assignee allowed to clean here, who can be assigned. -->
+    <ProjectReference Include="..\..\Identity\HospitalityOS.Modules.Identity.Contracts\HospitalityOS.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

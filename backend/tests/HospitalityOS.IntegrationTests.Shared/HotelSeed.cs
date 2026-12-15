@@ -10,6 +10,10 @@ public sealed record SeededRoomType(Guid Id, string Code, int MaxOccupancy, IRea
 public sealed record SeededHotel(SeededTenant Tenant, string Currency, string TimeZoneId, Guid FloorId, IReadOnlyList<SeededRoomType> RoomTypes)
 {
     public SeededRoomType Type(string code) => RoomTypes.Single(type => type.Code == code);
+
+    /// <summary>The seeded number of a room: 101, 102, … in room type order.</summary>
+    public string RoomNumber(Guid roomId) =>
+        (101 + RoomTypes.SelectMany(type => type.RoomIds).ToList().IndexOf(roomId)).ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 /// <summary>

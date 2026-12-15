@@ -14,7 +14,8 @@ internal sealed record PropertySettingsResponse(
     IReadOnlyList<string> Languages,
     bool InspectionRequired,
     bool RoomChargeAllowed,
-    MoneyDto ReversalLimit)
+    MoneyDto ReversalLimit,
+    int OosWarningDays)
 {
     public static PropertySettingsResponse From(PropertySettings settings) => new(
         settings.PropertyId.Value,
@@ -26,5 +27,6 @@ internal sealed record PropertySettingsResponse(
         settings.Languages,
         settings.InspectionRequired,
         settings.RoomChargeAllowed,
-        MoneyDto.From(settings.ReversalLimit));
+        MoneyDto.From(settings.ReversalLimit),
+        settings.OosWarningDays);
 }

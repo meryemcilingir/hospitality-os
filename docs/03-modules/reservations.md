@@ -35,6 +35,7 @@ All rows are tenant- and property-scoped (`tenant_id`, `property_id`, forced RLS
 | CreateReservation | Command, idempotent (E5) | `POST /api/reservations` + `Idempotency-Key` | `reservations.create` | R1, R2, R3, R9, E5 | v0.1 | ☑ |
 | GetReservation | Query | `GET /api/reservations/{id}` | `reservations.view` | R3 | v0.1 | ☑ |
 | ListReservations | Query | `GET /api/reservations?arrivalFrom&arrivalTo&departureFrom&departureTo&status` (an arrival or a departure range is required, ≤ 62 days each, ≤ 300 results; ordered by arrival, booker) | `reservations.view` | — | v0.1 | ☑ |
+| ListRoomConflicts | Query | `GET /api/reservations/room-conflicts` — active room segments from the business date on that overlap an out-of-order/out-of-service period of their room (M2): reservation, confirmation number, line, room, dates, period, `blockedBy`; **no guest data** (the out-of-order screen, task 2.4) | `rooms.set-ooo` | M2 | v0.1 | ☑ |
 | ModifyReservation | Command | `PUT /api/reservations/{id}` `{version, arrival, departure, lines[{lineId?, roomTypeId, ratePlanId, adults, children}]}` | `reservations.modify` | R1, R2, R5, R9, R10 | v0.1 | ☑ |
 | CancelReservation | Command | `POST /api/reservations/{id}/cancellation` | `reservations.cancel` | R4 | v0.1 | ☑ |
 | AssignRoom / UnassignRoom | Commands | `PUT` / `DELETE /api/reservations/{id}/lines/{lineId}/room` `{roomId, allowTypeChange}` | `reservations.assign-room` | R6, R7 | v0.1 | ☑ |

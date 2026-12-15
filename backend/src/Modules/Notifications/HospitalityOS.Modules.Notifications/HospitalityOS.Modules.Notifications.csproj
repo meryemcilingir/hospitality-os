@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Notifications module internals (task 2.7): in-app notifications from other modules' integration events. Everything
+       is internal except NotificationsModule. Sync dependencies (modules.md §3): Identity (recipients by permission) and
+       PropertySetup (room numbers); the other Contracts are referenced for their events only. -->
+
+  <ItemGroup>
+    <!-- Design-time only (`dotnet ef migrations add`); not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks.Infrastructure\HospitalityOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\HospitalityOS.Modules.Notifications.Contracts\HospitalityOS.Modules.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\HospitalityOS.Modules.Identity.Contracts\HospitalityOS.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\PropertySetup\HospitalityOS.Modules.PropertySetup.Contracts\HospitalityOS.Modules.PropertySetup.Contracts.csproj" />
+    <ProjectReference Include="..\..\Reservations\HospitalityOS.Modules.Reservations.Contracts\HospitalityOS.Modules.Reservations.Contracts.csproj" />
+    <ProjectReference Include="..\..\Housekeeping\HospitalityOS.Modules.Housekeeping.Contracts\HospitalityOS.Modules.Housekeeping.Contracts.csproj" />
+    <ProjectReference Include="..\..\Maintenance\HospitalityOS.Modules.Maintenance.Contracts\HospitalityOS.Modules.Maintenance.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HospitalityOS.Modules.Notifications.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -12,6 +12,9 @@ export const FRONT_DESK_PERMISSION = 'reservations.view';
 /** How far ahead the dashboard looks for conflicts (assigned rooms out of order or out of service). */
 export const CONFLICT_DAYS = 14;
 
+/** How far back in-house reservations are loaded: guests still in after their departure date (overstays). */
+export const OVERSTAY_DAYS = 7;
+
 /** Changes reach the lists through the board and the timeline; several in a row are loaded once. */
 const RELOAD_DEBOUNCE_MS = 400;
 
@@ -62,9 +65,11 @@ export const FrontDeskStore = signalStore(
               arrivalTo: addDays(date, CONFLICT_DAYS),
               status: 'Confirmed',
             }),
+            // In-house guests, also those whose departure date has passed (still in after the night audit): their
+            // names would be missing from the lists otherwise. The API allows 62 days per range.
             api.invoke(listReservations, {
-              departureFrom: date,
-              departureTo: addDays(date, 61),
+              departureFrom: addDays(date, -OVERSTAY_DAYS),
+              departureTo: addDays(date, 61 - OVERSTAY_DAYS),
               status: 'InHouse',
             }),
             api.invoke(listInHouseStays),

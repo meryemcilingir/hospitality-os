@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Public surface of the Notifications module: the only project other modules may reference. In v0.1 it holds the
+       realtime message type only; handover events follow in v0.2. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\HospitalityOS.BuildingBlocks\HospitalityOS.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+</Project>

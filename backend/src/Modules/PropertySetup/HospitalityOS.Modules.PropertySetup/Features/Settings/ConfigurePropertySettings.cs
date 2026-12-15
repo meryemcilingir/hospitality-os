@@ -23,7 +23,8 @@ namespace HospitalityOS.Modules.PropertySetup.Features.Settings;
 /// Configures the current property (first call) or changes its settings. The currency is fixed after the first
 /// configuration (<c>property.currency_locked</c>). Publishes <c>property.settings-changed</c> with the changed keys.
 /// </summary>
-/// <remarks><c>ReversalLimit</c>: Amount in the property currency, e.g. <c>"250.00"</c> (B6).</remarks>
+/// <remarks><c>ReversalLimit</c>: Amount in the property currency, e.g. <c>"250.00"</c> (B6). <c>OosWarningDays</c>
+/// (additive, task 2.7): days after which an open-ended out-of-service period is reported; omitted = unchanged (7 at first).</remarks>
 internal sealed record ConfigurePropertySettings(
     string TimeZoneId,
     string Currency,
@@ -33,7 +34,8 @@ internal sealed record ConfigurePropertySettings(
     IReadOnlyList<string>? Languages,
     bool InspectionRequired,
     bool RoomChargeAllowed,
-    string ReversalLimit) : ICommand<Result<PropertySettingsResponse>>;
+    string ReversalLimit,
+    int? OosWarningDays = null) : ICommand<Result<PropertySettingsResponse>>;
 
 internal sealed class ConfigurePropertySettingsValidator : AbstractValidator<ConfigurePropertySettings>
 {
@@ -48,6 +50,7 @@ internal sealed class ConfigurePropertySettingsValidator : AbstractValidator<Con
         RuleForEach(request => request.Languages).Language();
         RuleFor(request => request.Languages).TextList(PropertySettings.MaxLanguages - 1, PropertySettings.LanguageMaxLength);
         RuleFor(request => request.ReversalLimit).NonNegativeAmount();
+        RuleFor(request => request.OosWarningDays).InclusiveBetween(1, 365).When(request => request.OosWarningDays is not null);
     }
 }
 
@@ -86,6 +89,7 @@ internal sealed class ConfigurePropertySettingsHandler(
             reversalLimit);
 
         var settings = await db.Settings.SingleOrDefaultAsync(candidate => candidate.PropertyId == propertyId, cancellationToken);
+        values = values with { OosWarningDays = request.OosWarningDays ?? settings?.OosWarningDays ?? PropertySettings.DefaultOosWarningDays };
         IReadOnlyList<string> changed;
         if (settings is null)
         {

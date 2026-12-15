@@ -30,6 +30,7 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
 - **Role**: named set of permissions. System role templates ship with the product; tenants can clone and customise them (v1.0).
 - **Role assignment**: `(User, Role, ScopeType = Organization | Property, ScopeId)`.
 - **Resource-based rules**: checks on the specific resource on top of permissions — "own" tasks, amount limits, department boundaries. Implemented in feature handlers (they need the loaded resource).
+- **User ids from clients are never trusted** (owner, 2026-12-15): a command that names another user — the assignee of a cleaning task or a work order — asks Identity (`IIdentityApi.HasPermissionAsync`) whether that user holds the executing permission (`hk.tasks.execute` / `workorders.execute`) in the **current tenant and property**; otherwise 422 (`*.assignee_not_eligible`) and nothing is written. Tested with a user of another tenant, of another property of the same tenant, without the permission and with an unknown id.
 - **No privilege escalation**: a user can only grant roles whose permissions are a subset of their own effective permissions at that scope.
 - Every endpoint declares exactly one permission (or `guest.*` capability). A startup check fails if an endpoint has none.
 
@@ -122,6 +123,7 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
 | reports.financial | — | ● | ● | ◐⁹ | — | — | — | — | — | — | — | — |
 | audit.view | ◐¹⁰ | ● | ● | — | — | — | — | — | — | — | — | — |
 | handover.write / view | — | — | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| notifications.view (own, task 2.7) | — | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 
 **Notes**
 1. Department supervisors invite/deactivate only users of their own department and assign only less-privileged roles.

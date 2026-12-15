@@ -131,6 +131,19 @@ internal sealed class BusinessDateAdvancedConsumer(HousekeepingDbContext db, Cle
         }
 
         var date = integrationEvent.NewBusinessDate;
+        var copy = await db.BusinessDates.SingleOrDefaultAsync(row => row.PropertyId == propertyId, cancellationToken);
+        if (copy is null)
+        {
+            db.BusinessDates.Add(HousekeepingBusinessDate.Create(context.TenantId, propertyId, date));
+        }
+        else
+        {
+            copy.MoveTo(date);
+        }
+
+        // Arrival segments (and check-in tombstones) that ended before the new date are history; a tombstone is kept for a
+        // day at least, long enough for any late room event of its line.
+        await db.Arrivals.Where(arrival => arrival.PropertyId == propertyId && arrival.To < date).ExecuteDeleteAsync(cancellationToken);
         foreach (var old in await db.Tasks.Where(task => task.PropertyId == propertyId && task.Type == CleaningTaskType.Stayover && task.BusinessDate < date).ToListAsync(cancellationToken))
         {
             old.CancelIfNotStarted();

@@ -50,6 +50,16 @@ internal sealed class OperationalPeriod
 
     public bool IsReturned => ReturnedAt is not null;
 
+    /// <summary>When the "out of service for a long time" warning was raised (once per period, task 2.7).</summary>
+    public DateTimeOffset? ProlongedWarnedAt { get; private set; }
+
+    /// <summary>Open-ended out-of-service for at least <paramref name="thresholdDays"/> days on <paramref name="today"/>, not warned yet.</summary>
+    public bool IsProlonged(DateOnly today, int thresholdDays) =>
+        State == RoomOperationalState.OutOfService && To is null && !IsReturned && ProlongedWarnedAt is null
+        && today.DayNumber - From.DayNumber >= thresholdDays;
+
+    public void MarkProlongedWarned(DateTimeOffset now) => ProlongedWarnedAt = now;
+
     public static OperationalPeriod Start(
         TenantId tenantId,
         PropertyId propertyId,

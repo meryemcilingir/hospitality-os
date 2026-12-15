@@ -5,8 +5,7 @@ namespace HospitalityOS.BuildingBlocks.Realtime;
 
 /// <summary>
 /// SignalR group names (realtime.md §3). Built on the server only — from token claims when a connection joins, from the
-/// tenant context when a message is sent (T3). Department and stay groups follow with Housekeeping/Maintenance and the
-/// guest hub.
+/// tenant context when a message is sent (T3). Department groups since tasks 2.2/2.4; stay groups follow with the guest hub.
 /// </summary>
 public static class RealtimeGroups
 {
@@ -15,4 +14,18 @@ public static class RealtimeGroups
     public static string Board(TenantId tenantId, PropertyId propertyId) => $"{Property(tenantId, propertyId)}:board";
 
     public static string User(TenantId tenantId, PropertyId propertyId, UserId userId) => $"{Property(tenantId, propertyId)}:u:{userId}";
+
+    /// <summary>Staff of a department (realtime.md §3): who executes or assigns its tasks.</summary>
+    public static string Department(TenantId tenantId, PropertyId propertyId, Department department) =>
+        $"{Property(tenantId, propertyId)}:d:{department.ToString().ToLowerInvariant()}";
+}
+
+/// <summary>Departments with a realtime group (tasks 2.2, 2.4).</summary>
+public enum Department
+{
+    /// <summary>Holders of <c>hk.tasks.execute</c> or <c>hk.tasks.assign</c>.</summary>
+    Housekeeping,
+
+    /// <summary>Holders of <c>workorders.execute</c> or <c>workorders.assign</c>.</summary>
+    Maintenance,
 }

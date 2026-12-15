@@ -29,7 +29,7 @@ internal static class SystemRoleTemplates
     public const string Runner = "SRV";
 
     private static readonly string[] _everyPropertyStaff =
-        [P.WorkOrders.Create, P.Requests.Create, P.Handover.Write, P.Handover.View];
+        [P.WorkOrders.Create, P.Requests.Create, P.Handover.Write, P.Handover.View, P.Notifications.View];
 
     private static readonly string[] _reservationsAll =
         [P.Reservations.View, P.Reservations.Create, P.Reservations.Modify, P.Reservations.Cancel, P.Reservations.AssignRoom];
@@ -45,7 +45,7 @@ internal static class SystemRoleTemplates
             P.Organization.PropertiesManage, P.Staff.Invite, P.Staff.Manage, P.Roles.Manage, P.PropertySetup.Manage, P.Rates.Manage,
             P.Reservations.View, P.Folio.View, P.Guests.View, P.Guests.Export, P.Guests.Erase, P.Housekeeping.BoardView,
             P.Sla.PoliciesManage, P.Concierge.Configure, P.Concierge.LogsView, P.Automations.Manage, P.Automations.DryRun,
-            P.Timeline.View, P.Reports.Operational, P.Reports.Financial, P.Audit.View),
+            P.Timeline.View, P.Reports.Operational, P.Reports.Financial, P.Audit.View, P.Notifications.View),
         Template(
             GeneralManager,
             "General Manager",

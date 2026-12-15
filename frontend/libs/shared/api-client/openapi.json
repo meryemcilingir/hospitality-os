@@ -2067,6 +2067,39 @@
         }
       }
     },
+    "/api/reservations/room-conflicts": {
+      "get": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "ListRoomConflicts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomConflictResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reservations/{id}/cancellation": {
       "post": {
         "tags": [
@@ -3488,6 +3521,39 @@
         }
       }
     },
+    "/api/housekeeping/tasks/assignees": {
+      "get": {
+        "tags": [
+          "Housekeeping"
+        ],
+        "operationId": "ListCleaningAssignees",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssigneeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/housekeeping/tasks/{id}/claim": {
       "post": {
         "tags": [
@@ -3953,6 +4019,90 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-orders/assignees": {
+      "get": {
+        "tags": [
+          "Work orders"
+        ],
+        "operationId": "ListWorkOrderAssignees",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderAssigneeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-orders/{id}": {
+      "get": {
+        "tags": [
+          "Work orders"
+        ],
+        "operationId": "GetWorkOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4489,6 +4639,103 @@
           }
         }
       }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ListMyNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "MarkNotificationRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "MarkAllNotificationsRead",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4502,6 +4749,22 @@
           "assigneeId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "AssigneeResponse": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
           }
         }
       },
@@ -4844,6 +5107,8 @@
           "status",
           "assigneeId",
           "priorityScore",
+          "arrivalToday",
+          "expectedArrivalTime",
           "dueBy",
           "stayId",
           "businessDate",
@@ -4886,6 +5151,16 @@
           "priorityScore": {
             "type": "integer",
             "format": "int32"
+          },
+          "arrivalToday": {
+            "type": "boolean"
+          },
+          "expectedArrivalTime": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           },
           "dueBy": {
             "type": [
@@ -5010,6 +5285,13 @@
           },
           "reversalLimit": {
             "type": "string"
+          },
+          "oosWarningDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5928,6 +6210,72 @@
           }
         }
       },
+      "NotificationResponse": {
+        "required": [
+          "id",
+          "kind",
+          "severity",
+          "parameters",
+          "link",
+          "createdAt",
+          "readAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "NotificationsResponse": {
+        "required": [
+          "unread",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponse"
+            }
+          }
+        }
+      },
       "OperationalPeriodResponse": {
         "required": [
           "id",
@@ -5939,7 +6287,10 @@
           "reason",
           "workOrderId",
           "createdAt",
-          "returnedAt"
+          "returnedAt",
+          "workOrderCompleted",
+          "prolonged",
+          "days"
         ],
         "type": "object",
         "properties": {
@@ -5991,6 +6342,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "workOrderCompleted": {
+            "type": "boolean"
+          },
+          "prolonged": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6083,7 +6444,8 @@
           "languages",
           "inspectionRequired",
           "roomChargeAllowed",
-          "reversalLimit"
+          "reversalLimit",
+          "oosWarningDays"
         ],
         "type": "object",
         "properties": {
@@ -6122,6 +6484,10 @@
           },
           "reversalLimit": {
             "$ref": "#/components/schemas/MoneyDto"
+          },
+          "oosWarningDays": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6863,6 +7229,58 @@
           null
         ]
       },
+      "RoomConflictResponse": {
+        "required": [
+          "reservationId",
+          "confirmationNumber",
+          "lineId",
+          "roomId",
+          "roomNumber",
+          "from",
+          "to",
+          "periodId",
+          "blockedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmationNumber": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blockedBy": {
+            "type": "string"
+          }
+        }
+      },
       "RoomOperationalState": {
         "enum": [
           "InService",
@@ -7594,6 +8012,22 @@
           }
         }
       },
+      "WorkOrderAssigneeResponse": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
       "WorkOrderCategory": {
         "enum": [
           "Hvac",
@@ -7777,6 +8211,9 @@
     },
     {
       "name": "Insights"
+    },
+    {
+      "name": "Notifications"
     }
   ]
 }

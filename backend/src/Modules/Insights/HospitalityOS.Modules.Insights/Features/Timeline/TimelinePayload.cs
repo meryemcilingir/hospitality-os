@@ -86,13 +86,17 @@ internal static class TimelinePayload
             nameof(CleaningTaskCompleted.TaskId), nameof(CleaningTaskCompleted.RoomId), nameof(CleaningTaskCompleted.DurationMinutes),
             nameof(CleaningTaskCompleted.SourceRequestId),
         ],
-        [typeof(RoomCleanlinessChanged)] = [nameof(RoomCleanlinessChanged.RoomId), nameof(RoomCleanlinessChanged.State)],
+        [typeof(RoomCleanlinessChanged)] = [nameof(RoomCleanlinessChanged.RoomId), nameof(RoomCleanlinessChanged.State), nameof(RoomCleanlinessChanged.ReadyForArrival)],
         [typeof(WorkOrderCreated)] =
         [
             nameof(WorkOrderCreated.WorkOrderId), nameof(WorkOrderCreated.RoomId), nameof(WorkOrderCreated.Category), nameof(WorkOrderCreated.Priority),
             nameof(WorkOrderCreated.SourceRequestId),
         ],
-        [typeof(WorkOrderCompleted)] = [nameof(WorkOrderCompleted.WorkOrderId), nameof(WorkOrderCompleted.RoomId), nameof(WorkOrderCompleted.SourceRequestId)],
+        [typeof(WorkOrderCompleted)] =
+        [
+            nameof(WorkOrderCompleted.WorkOrderId), nameof(WorkOrderCompleted.RoomId), nameof(WorkOrderCompleted.SourceRequestId),
+            nameof(WorkOrderCompleted.OpenPeriodId),
+        ],
         [typeof(RoomOperationalStatusChanged)] =
         [
             nameof(RoomOperationalStatusChanged.PeriodId), nameof(RoomOperationalStatusChanged.RoomId), nameof(RoomOperationalStatusChanged.State),

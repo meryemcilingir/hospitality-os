@@ -30,9 +30,11 @@ import {
 } from '@hos/shared/ui';
 import { formatDate, formatTime } from '@hos/shared/util';
 import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
+import { NOTIFICATIONS_PERMISSION, NotificationsStore } from '@hos/staff/data-access-notifications';
 import { BusinessDayStore, RoomBoardStore, TimelineStore } from '@hos/staff/data-access-operations';
 import { map } from 'rxjs';
 import { LANGUAGE_LABELS } from '../language-switcher/language-switcher.component';
+import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { visibleNavigation } from './navigation';
 
 /** From this width the sidebar is always visible; below it opens as an overlay from the menu button. */
@@ -48,9 +50,10 @@ const WIDE = '(min-width: 1024px)';
 @Component({
   selector: 'hos-shell-layout',
   // One live copy per session, shared by the header and the operations pages (they reload when the property changes).
-  providers: [BusinessDayStore, RoomBoardStore, TimelineStore, FrontDeskStore],
+  providers: [BusinessDayStore, RoomBoardStore, TimelineStore, FrontDeskStore, NotificationsStore],
   imports: [
     NgTemplateOutlet,
+    NotificationBellComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -144,6 +147,9 @@ const WIDE = '(min-width: 1024px)';
       }
 
       <hos-connection-status [status]="realtime.status()" [compact]="true" />
+      @if (hasBell()) {
+        <hos-notification-bell />
+      }
       <hos-theme-toggle />
 
       <button
@@ -278,6 +284,10 @@ export class ShellLayoutComponent {
     { initialValue: true },
   );
   protected readonly navOpen = signal(false);
+  /** The bell needs a property (notifications are per property) and `notifications.view`. */
+  protected readonly hasBell = computed(
+    () => this.auth.currentProperty() !== null && this.auth.permissionSet().has(NOTIFICATIONS_PERMISSION),
+  );
   protected readonly navigation = computed(() =>
     visibleNavigation(this.auth.permissionSet(), this.auth.currentProperty() !== null),
   );

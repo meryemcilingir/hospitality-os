@@ -50,7 +50,9 @@
   "nav": {
     "sections": {
       "operations": "Operasyon",
-      "frontDesk": "Ön büro"
+      "frontDesk": "Ön büro",
+      "housekeeping": "Kat hizmetleri",
+      "maintenance": "Teknik servis"
     },
     "commandCenter": "Komuta Merkezi",
     "roomBoard": "Oda Panosu",
@@ -58,7 +60,11 @@
     "frontDesk": "Ön Büro",
     "reservations": "Rezervasyonlar",
     "availability": "Müsaitlik",
-    "nightAudit": "Gece Denetimi"
+    "nightAudit": "Gece Denetimi",
+    "myTasks": "Görevlerim",
+    "housekeepingTasks": "Görevler ve kontrol",
+    "workOrders": "İş emirleri",
+    "roomBlocks": "Arızalı ve kapalı odalar"
   },
   "common": {
     "retry": "Tekrar dene",
@@ -615,6 +621,202 @@
       "Pending": "bekliyor",
       "Completed": "tamam",
       "Failed": "başarısız"
+    }
+  },
+  "housekeeping": {
+    "type": {
+      "Departure": "Çıkış temizliği",
+      "Stayover": "Konaklama temizliği",
+      "TouchUp": "Rötuş",
+      "Request": "Misafir talebi"
+    },
+    "status": {
+      "Open": "Açık",
+      "Assigned": "Atandı",
+      "InProgress": "Sürüyor",
+      "Completed": "Bitti",
+      "Cancelled": "İptal",
+      "Deferred": "Ertelendi"
+    },
+    "task": {
+      "label": "Oda {{ room }}",
+      "arrivalAt": "Varış {{ eta }}",
+      "arrivalToday": "Bugün varış",
+      "notes": "Not"
+    },
+    "myTasks": {
+      "title": "Görevlerim",
+      "current": "Sürüyor",
+      "assigned": "Bana atananlar",
+      "claimable": "Açık — birini al",
+      "empty": "Şu anda görevin yok",
+      "emptyHint": "Misafir çıkış yapınca yeni görevler burada görünür.",
+      "error": "Görevler yüklenemedi. Bağlantıyı kontrol edip tekrar dene."
+    },
+    "tasks": {
+      "title": "Görevler ve kontrol",
+      "open": "Atanacaklar",
+      "active": "Atanan ve süren",
+      "inspection": "Kontrol bekleyen",
+      "noneOpen": "Her görevin bir sorumlusu var.",
+      "noneActive": "Şu anda temizlik yapan yok.",
+      "noneInspection": "Kontrol bekleyen oda yok.",
+      "assignTo": "Oda {{ room }} için kat görevlisi",
+      "unknownAssignee": "Eski çalışan",
+      "error": "Görevler yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin."
+    },
+    "actions": {
+      "claim": "Oda {{ room }} benim",
+      "start": "Oda {{ room }}: başla",
+      "complete": "Oda {{ room }} temiz"
+    },
+    "inspection": {
+      "pass": "Oda {{ room }} uygun",
+      "fail": "Rötuş gerekli",
+      "failTitle": "Oda {{ room }} rötuş istiyor",
+      "notes": "Neyin yeniden yapılması gerekiyor?",
+      "notesHint": "Kat görevlisi bunu rötuş görevinde görür."
+    },
+    "done": {
+      "claim": "Oda {{ room }} artık senin.",
+      "start": "Oda {{ room }}: temizlik başladı.",
+      "complete": "Oda {{ room }} temiz.",
+      "assign": "Oda {{ room }} atandı.",
+      "passed": "Oda {{ room }} kontrol edildi — hazır.",
+      "failed": "Oda {{ room }} rötuşa gönderildi."
+    },
+    "errors": {
+      "general": "Olmadı. Sayfayı yenileyip tekrar deneyin.",
+      "housekeeping.task_already_claimed": "Bu odayı başkası önce aldı.",
+      "housekeeping.not_your_task": "Bu oda artık başka birine atanmış.",
+      "housekeeping.task_not_assignable": "Temizlik başladı; artık başkasına atanamaz.",
+      "housekeeping.invalid_task_transition": "Bu adım artık mümkün değil; liste yenilendi.",
+      "housekeeping.invalid_cleanliness_transition": "Oda bu adım için uygun durumda değil.",
+      "housekeeping.not_inspectable": "Yalnızca temizlenmiş oda kontrol edilebilir.",
+      "housekeeping.already_inspected": "Bu oda zaten kontrol edildi.",
+      "housekeeping.assignee_not_eligible": "Bu kişiye bu otelde temizlik görevi verilemez.",
+      "housekeeping.concurrent_change": "Oda aynı anda değişti. Tekrar deneyin."
+    }
+  },
+  "maintenance": {
+    "category": {
+      "Hvac": "Isıtma ve klima",
+      "Plumbing": "Tesisat",
+      "Electrical": "Elektrik",
+      "Furniture": "Mobilya",
+      "Other": "Diğer"
+    },
+    "priority": {
+      "Urgent": "Acil",
+      "High": "Yüksek",
+      "Normal": "Normal",
+      "Low": "Düşük"
+    },
+    "status": {
+      "Open": "Açık",
+      "Assigned": "Atandı",
+      "InProgress": "Sürüyor",
+      "Completed": "Bitti",
+      "Cancelled": "İptal",
+      "OnHold": "Beklemede"
+    },
+    "workOrders": {
+      "title": "İş emirleri",
+      "view": "Hangi iş emirleri",
+      "mine": "Benimkiler",
+      "all": "Tüm açıklar",
+      "assignTo": "Teknisyen",
+      "empty": "Açık iş emri yok",
+      "emptyHint": "Bildirilen arızalar burada görünür.",
+      "error": "İş emirleri yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin."
+    },
+    "actions": {
+      "start": "İşe başla",
+      "complete": "İş bitti"
+    },
+    "detail": {
+      "status": "Durum",
+      "reported": "Bildirildi",
+      "started": "Başladı",
+      "notFound": "Bu iş emri senin değil ya da artık yok.",
+      "completedHint": "Bitti. Odanın ne zaman hizmete döneceğine süpervizör karar verir."
+    },
+    "report": {
+      "open": "Arıza bildir",
+      "title": "Arıza bildir",
+      "room": "Oda",
+      "category": "Arıza türü",
+      "priority": "Öncelik",
+      "description": "Sorun ne?",
+      "submit": "Bildir"
+    },
+    "blocks": {
+      "title": "Arızalı ve kapalı odalar",
+      "startOpen": "Odayı kapat",
+      "startTitle": "Odayı kapat",
+      "state": "Kapatma türü",
+      "stateHint": {
+        "OutOfOrder": "Satılamaz: bu gecelerde envanter düşer. Bitiş tarihi gerekir.",
+        "OutOfService": "Satılabilir ama yeni misafir yerleştirilemez. Açık uçlu kalabilir."
+      },
+      "from": "Başlangıç",
+      "to": "Bitiş (hariç)",
+      "toHint": "Hizmete dönene kadar kapalı kalacaksa boş bırakın.",
+      "reason": "Neden",
+      "start": "Odayı kapat",
+      "openEnded": "hizmete dönene kadar",
+      "return": "Oda {{ room }} hizmete dönsün",
+      "workDone": "İş emri bitti — oda hizmete dönsün mü?",
+      "prolonged": "{{ days }} gündür bitiş tarihi olmadan hizmet dışı.",
+      "affected": "Etkilenen rezervasyonlar",
+      "affectedCount": "Bu odaya atanmış {{ count }} rezervasyon",
+      "affectedHint": "Ön büroya bildirildi; bu misafirleri başka odaya taşıyacak.",
+      "empty": "Tüm odalar hizmette",
+      "emptyHint": "Onarım için kapatılan odalar etkiledikleri rezervasyonlarla burada görünür.",
+      "error": "Kapalı odalar yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin."
+    },
+    "done": {
+      "start": "İşe başlandı.",
+      "complete": "İş bitti.",
+      "assign": "İş emri atandı.",
+      "report": "Arıza bildirildi.",
+      "block": "Oda kapatıldı.",
+      "return": "Oda {{ room }} yeniden hizmette."
+    },
+    "errors": {
+      "general": "Olmadı. Sayfayı yenileyip tekrar deneyin.",
+      "maintenance.not_your_work_order": "Bu iş emri başka birine atanmış.",
+      "maintenance.work_order_not_assignable": "Bu iş emri artık başkasına atanamaz.",
+      "maintenance.invalid_work_order_transition": "Bu adım artık mümkün değil; liste yenilendi.",
+      "maintenance.assignee_not_eligible": "Bu kişiye bu otelde iş emri verilemez.",
+      "maintenance.period_overlaps": "Oda bu gecelerin bir kısmında zaten kapalı.",
+      "maintenance.period_in_past": "Kapatma bugünden önce başlayamaz.",
+      "maintenance.already_returned": "Oda zaten hizmete döndü.",
+      "maintenance.room_not_found": "Bu oda bu otelde yok.",
+      "maintenance.concurrent_change": "İş emri aynı anda değişti. Tekrar deneyin.",
+      "request.validation_failed": "Bazı bilgiler eksik ya da geçersiz."
+    }
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "bell": "Bildirimler",
+    "bellUnread": "Bildirimler, {{ count }} okunmamış",
+    "arrived": "Yeni bildirim. {{ count }} okunmamış.",
+    "markAll": "Tümünü okundu say",
+    "empty": "Yeni bir şey yok.",
+    "unread": "(okunmadı)",
+    "kind": {
+      "task-assigned": "Oda {{ room }} sana atandı",
+      "work-order-assigned": "Oda {{ room }} için iş emri sana atandı",
+      "conflict": {
+        "RoomOutOfOrder": "Oda {{ room }} arızalı — {{ date }} tarihinden itibaren {{ count }} rezervasyona başka oda gerekiyor",
+        "RoomOutOfService": "Oda {{ room }} hizmet dışı — {{ date }} tarihinden itibaren {{ count }} rezervasyon bu odada giriş yapamaz",
+        "PhysicalCountReduced": "Satılabilir oda azaldı — {{ date }} tarihinden itibaren {{ count }} rezervasyon ilgi bekliyor",
+        "other": "{{ count }} rezervasyona başka oda gerekiyor"
+      },
+      "room-ready": "Oda {{ room }} bugünkü varış için hazır",
+      "return-to-service": "Oda {{ room }} için iş bitti — hizmete dönsün mü?",
+      "oos-prolonged": "Oda {{ room }} {{ days }} gündür hizmet dışı"
     }
   }
 }

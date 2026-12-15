@@ -61,6 +61,16 @@ internal sealed partial class OperationsHub(
             await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Board(tenantId, property), Context.ConnectionAborted);
         }
 
+        if (granted.Contains(Permissions.Housekeeping.TasksExecute) || granted.Contains(Permissions.Housekeeping.TasksAssign))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Department(tenantId, property, Department.Housekeeping), Context.ConnectionAborted);
+        }
+
+        if (granted.Contains(Permissions.WorkOrders.Execute) || granted.Contains(Permissions.WorkOrders.Assign))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Department(tenantId, property, Department.Maintenance), Context.ConnectionAborted);
+        }
+
         await base.OnConnectedAsync();
     }
 

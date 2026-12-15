@@ -1,0 +1,19 @@
+{
+  "name": "staff-data-access-notifications",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/staff/data-access-notifications/src",
+  "prefix": "hos",
+  "projectType": "library",
+  "tags": ["scope:staff", "type:data-access"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "libs/staff/data-access-notifications/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

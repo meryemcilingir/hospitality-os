@@ -1,0 +1,88 @@
+using HospitalityOS.BuildingBlocks.Security;
+using HospitalityOS.BuildingBlocks.Tenancy;
+
+namespace HospitalityOS.Modules.Notifications.Domain;
+
+/// <summary>Kinds of v0.1 notifications (task 2.7). The text is an i18n key on the client: <c>notifications.kind.&lt;kind&gt;</c>.</summary>
+internal static class NotificationKinds
+{
+    /// <summary>A cleaning task was assigned to the recipient (or a touch-up after a failed inspection).</summary>
+    public const string TaskAssigned = "task-assigned";
+
+    /// <summary>A work order was assigned to the recipient.</summary>
+    public const string WorkOrderAssigned = "work-order-assigned";
+
+    /// <summary>An out-of-order/out-of-service period or lost inventory conflicts with reservations (M2) — front desk.</summary>
+    public const string Conflict = "conflict";
+
+    /// <summary>A room is ready for the guest expected in it today — front desk.</summary>
+    public const string RoomReady = "room-ready";
+
+    /// <summary>The work order linked to a blocked room is done; return the room to service? — maintenance supervisors.</summary>
+    public const string ReturnToService = "return-to-service";
+
+    /// <summary>A room has been out of service, without an end, for the property's threshold or longer — supervisors.</summary>
+    public const string OutOfServiceProlonged = "oos-prolonged";
+}
+
+/// <summary>
+/// One in-app notification for one staff member (entities.md: Notification). Carries no personal data: the client builds
+/// the text from <see cref="Kind"/> and <see cref="Parameters"/> (room number, dates, counts) in the user's language.
+/// </summary>
+internal sealed class Notification
+{
+    private Notification()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public TenantId TenantId { get; private set; }
+
+    public PropertyId PropertyId { get; private set; }
+
+    public UserId RecipientId { get; private set; }
+
+    public string Kind { get; private set; } = string.Empty;
+
+    /// <summary><c>critical</c>, <c>warning</c> or <c>info</c> (colour = meaning in the panel).</summary>
+    public string Severity { get; private set; } = string.Empty;
+
+    public Dictionary<string, string> Parameters { get; private set; } = [];
+
+    /// <summary>Staff app route the notification opens, e.g. <c>/reservations/{id}</c>.</summary>
+    public string? Link { get; private set; }
+
+    /// <summary>The integration event it came from (one notification per event and recipient).</summary>
+    public Guid SourceEventId { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset? ReadAt { get; private set; }
+
+    public static Notification Create(
+        TenantId tenantId,
+        PropertyId propertyId,
+        UserId recipientId,
+        string kind,
+        string severity,
+        Dictionary<string, string> parameters,
+        string? link,
+        Guid sourceEventId,
+        DateTimeOffset now) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(now),
+            TenantId = tenantId,
+            PropertyId = propertyId,
+            RecipientId = recipientId,
+            Kind = kind,
+            Severity = severity,
+            Parameters = parameters,
+            Link = link,
+            SourceEventId = sourceEventId,
+            CreatedAt = now,
+        };
+
+    public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
+}

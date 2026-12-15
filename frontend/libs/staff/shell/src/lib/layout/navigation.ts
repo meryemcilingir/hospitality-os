@@ -9,6 +9,8 @@ export interface NavItem {
   readonly icon: string;
   /** Permission required to see the item (the route guard and the API enforce it again). */
   readonly permission?: string;
+  /** Alternatively: any one of these permissions (pages shared by executing staff and their supervisors). */
+  readonly anyOf?: readonly string[];
   /** Match the path exactly (for the root page). */
   readonly exact?: boolean;
   /** The page shows one property's data: hidden at organisation level (no property selected). */
@@ -74,6 +76,44 @@ export const NAVIGATION: readonly NavSection[] = [
       },
     ],
   },
+  {
+    label: 'nav.sections.housekeeping',
+    items: [
+      {
+        path: '/housekeeping/my-tasks',
+        label: 'nav.myTasks',
+        icon: 'assignment',
+        permission: 'hk.tasks.execute',
+        requiresProperty: true,
+      },
+      {
+        path: '/housekeeping/tasks',
+        label: 'nav.housekeepingTasks',
+        icon: 'cleaning_services',
+        permission: 'hk.tasks.assign',
+        requiresProperty: true,
+      },
+    ],
+  },
+  {
+    label: 'nav.sections.maintenance',
+    items: [
+      {
+        path: '/maintenance/work-orders',
+        label: 'nav.workOrders',
+        icon: 'handyman',
+        anyOf: ['workorders.execute', 'workorders.assign'],
+        requiresProperty: true,
+      },
+      {
+        path: '/maintenance/rooms',
+        label: 'nav.roomBlocks',
+        icon: 'block',
+        permission: 'rooms.set-ooo',
+        requiresProperty: true,
+      },
+    ],
+  },
 ];
 
 /** The sections and items a user with `permissions` may see in the context; empty sections are dropped. */
@@ -86,7 +126,10 @@ export function visibleNavigation(
     .map((section) => ({
       ...section,
       items: section.items.filter(
-        (item) => (!item.permission || permissions.has(item.permission)) && (!item.requiresProperty || hasProperty),
+        (item) =>
+          (!item.permission || permissions.has(item.permission)) &&
+          (!item.anyOf || item.anyOf.some((permission) => permissions.has(permission))) &&
+          (!item.requiresProperty || hasProperty),
       ),
     }))
     .filter((section) => section.items.length > 0);

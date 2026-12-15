@@ -5,12 +5,14 @@ import { CleaningTaskStatus } from '../models/cleaning-task-status';
 import { CleaningTaskType } from '../models/cleaning-task-type';
 import { RoomCleanlinessState } from '../models/room-cleanliness-state';
 export interface CleaningTaskResponse {
+  arrivalToday: boolean;
   assigneeId: (string | null);
   awaitingInspection: boolean;
   businessDate: string;
   completedAt: (string | null);
   createdAt: string;
   dueBy: (string | null);
+  expectedArrivalTime: (string | null);
   id: string;
   notes: (string | null);
   priorityScore: number;

@@ -21,6 +21,10 @@ internal sealed class HousekeepingDbContext(DbContextOptions<HousekeepingDbConte
 
     public DbSet<InHouseStay> InHouseStays => Set<InHouseStay>();
 
+    public DbSet<ExpectedArrival> Arrivals => Set<ExpectedArrival>();
+
+    public DbSet<HousekeepingBusinessDate> BusinessDates => Set<HousekeepingBusinessDate>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -37,6 +41,8 @@ internal sealed class HousekeepingDbContext(DbContextOptions<HousekeepingDbConte
         modelBuilder.Entity<CleaningTask>().HasQueryFilter(task => task.TenantId == CurrentTenantId);
         modelBuilder.Entity<Inspection>().HasQueryFilter(inspection => inspection.TenantId == CurrentTenantId);
         modelBuilder.Entity<InHouseStay>().HasQueryFilter(stay => stay.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ExpectedArrival>().HasQueryFilter(arrival => arrival.TenantId == CurrentTenantId);
+        modelBuilder.Entity<HousekeepingBusinessDate>().HasQueryFilter(date => date.TenantId == CurrentTenantId);
     }
 
     private sealed class RoomIdConverter() : ValueConverter<RoomId, Guid>(id => id.Value, value => new RoomId(value));

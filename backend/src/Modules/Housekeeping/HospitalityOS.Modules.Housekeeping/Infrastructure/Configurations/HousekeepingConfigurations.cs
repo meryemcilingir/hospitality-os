@@ -71,3 +71,24 @@ internal sealed class InHouseStayConfiguration : IEntityTypeConfiguration<InHous
         builder.HasIndex(stay => new { stay.TenantId, stay.PropertyId });
     }
 }
+
+internal sealed class ExpectedArrivalConfiguration : IEntityTypeConfiguration<ExpectedArrival>
+{
+    public void Configure(EntityTypeBuilder<ExpectedArrival> builder)
+    {
+        builder.ToTable("expected_arrivals");
+        builder.HasKey(arrival => new { arrival.TenantId, arrival.LineId });
+        builder.Property(arrival => arrival.From).HasColumnName("from_date");
+        builder.Property(arrival => arrival.To).HasColumnName("to_date");
+        builder.HasIndex(arrival => new { arrival.TenantId, arrival.PropertyId, arrival.RoomId });
+    }
+}
+
+internal sealed class HousekeepingBusinessDateConfiguration : IEntityTypeConfiguration<HousekeepingBusinessDate>
+{
+    public void Configure(EntityTypeBuilder<HousekeepingBusinessDate> builder)
+    {
+        builder.ToTable("business_dates");
+        builder.HasKey(date => new { date.TenantId, date.PropertyId });
+    }
+}

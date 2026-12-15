@@ -50,7 +50,9 @@
   "nav": {
     "sections": {
       "operations": "Operations",
-      "frontDesk": "Front desk"
+      "frontDesk": "Front desk",
+      "housekeeping": "Housekeeping",
+      "maintenance": "Maintenance"
     },
     "commandCenter": "Command Center",
     "roomBoard": "Room Board",
@@ -58,7 +60,11 @@
     "frontDesk": "Front Desk",
     "reservations": "Reservations",
     "availability": "Availability",
-    "nightAudit": "Night Audit"
+    "nightAudit": "Night Audit",
+    "myTasks": "My tasks",
+    "housekeepingTasks": "Tasks & inspection",
+    "workOrders": "Work orders",
+    "roomBlocks": "Out of order & service"
   },
   "common": {
     "retry": "Try again",
@@ -615,6 +621,202 @@
       "Pending": "waiting",
       "Completed": "done",
       "Failed": "failed"
+    }
+  },
+  "housekeeping": {
+    "type": {
+      "Departure": "Departure clean",
+      "Stayover": "Stayover clean",
+      "TouchUp": "Touch-up",
+      "Request": "Guest request"
+    },
+    "status": {
+      "Open": "Open",
+      "Assigned": "Assigned",
+      "InProgress": "In progress",
+      "Completed": "Done",
+      "Cancelled": "Cancelled",
+      "Deferred": "Deferred"
+    },
+    "task": {
+      "label": "Room {{ room }}",
+      "arrivalAt": "Arrival {{ eta }}",
+      "arrivalToday": "Arrival today",
+      "notes": "Note"
+    },
+    "myTasks": {
+      "title": "My tasks",
+      "current": "In progress",
+      "assigned": "Assigned to me",
+      "claimable": "Open — take one",
+      "empty": "No tasks for you right now",
+      "emptyHint": "New departures appear here as soon as guests check out.",
+      "error": "Your tasks could not be loaded. Check the connection and try again."
+    },
+    "tasks": {
+      "title": "Tasks & inspection",
+      "open": "To assign",
+      "active": "Assigned & in progress",
+      "inspection": "Awaiting inspection",
+      "noneOpen": "Every task has a housekeeper.",
+      "noneActive": "Nobody is cleaning right now.",
+      "noneInspection": "No room is waiting for inspection.",
+      "assignTo": "Housekeeper for room {{ room }}",
+      "unknownAssignee": "Former colleague",
+      "error": "The tasks could not be loaded. Check the connection and try again."
+    },
+    "actions": {
+      "claim": "Take room {{ room }}",
+      "start": "Start room {{ room }}",
+      "complete": "Room {{ room }} is clean"
+    },
+    "inspection": {
+      "pass": "Room {{ room }} passes",
+      "fail": "Needs touch-up",
+      "failTitle": "Room {{ room }} needs a touch-up",
+      "notes": "What needs redoing?",
+      "notesHint": "The housekeeper sees this on the touch-up task."
+    },
+    "done": {
+      "claim": "Room {{ room }} is yours.",
+      "start": "Room {{ room }}: cleaning started.",
+      "complete": "Room {{ room }} is clean.",
+      "assign": "Room {{ room }} assigned.",
+      "passed": "Room {{ room }} inspected — ready.",
+      "failed": "Room {{ room }} sent back for a touch-up."
+    },
+    "errors": {
+      "general": "That did not work. Reload and try again.",
+      "housekeeping.task_already_claimed": "Someone else took this room first.",
+      "housekeeping.not_your_task": "This room is assigned to someone else now.",
+      "housekeeping.task_not_assignable": "Cleaning has already started; it can no longer be reassigned.",
+      "housekeeping.invalid_task_transition": "This step is no longer possible; the list has been refreshed.",
+      "housekeeping.invalid_cleanliness_transition": "The room is not in a state for this step.",
+      "housekeeping.not_inspectable": "Only a cleaned room can be inspected.",
+      "housekeeping.already_inspected": "This room has already been inspected.",
+      "housekeeping.assignee_not_eligible": "This person cannot be given cleaning tasks in this hotel.",
+      "housekeeping.concurrent_change": "The room changed at the same moment. Try again."
+    }
+  },
+  "maintenance": {
+    "category": {
+      "Hvac": "Heating & air",
+      "Plumbing": "Plumbing",
+      "Electrical": "Electrical",
+      "Furniture": "Furniture",
+      "Other": "Other"
+    },
+    "priority": {
+      "Urgent": "Urgent",
+      "High": "High",
+      "Normal": "Normal",
+      "Low": "Low"
+    },
+    "status": {
+      "Open": "Open",
+      "Assigned": "Assigned",
+      "InProgress": "In progress",
+      "Completed": "Done",
+      "Cancelled": "Cancelled",
+      "OnHold": "On hold"
+    },
+    "workOrders": {
+      "title": "Work orders",
+      "view": "Which work orders",
+      "mine": "Mine",
+      "all": "All open",
+      "assignTo": "Technician",
+      "empty": "No open work orders",
+      "emptyHint": "Reported problems appear here.",
+      "error": "The work orders could not be loaded. Check the connection and try again."
+    },
+    "actions": {
+      "start": "Start work",
+      "complete": "Work is done"
+    },
+    "detail": {
+      "status": "Status",
+      "reported": "Reported",
+      "started": "Started",
+      "notFound": "This work order is not yours or no longer exists.",
+      "completedHint": "Done. A supervisor decides when the room returns to service."
+    },
+    "report": {
+      "open": "Report a problem",
+      "title": "Report a problem",
+      "room": "Room",
+      "category": "Kind of problem",
+      "priority": "Priority",
+      "description": "What is wrong?",
+      "submit": "Report"
+    },
+    "blocks": {
+      "title": "Out of order & service",
+      "startOpen": "Block a room",
+      "startTitle": "Block a room",
+      "state": "Kind of block",
+      "stateHint": {
+        "OutOfOrder": "Cannot be sold: inventory drops for these nights. Needs an end date.",
+        "OutOfService": "Still sellable, but no new guests can be placed. May stay open."
+      },
+      "from": "From",
+      "to": "Until (exclusive)",
+      "toHint": "Leave empty to keep it out of service until returned.",
+      "reason": "Reason",
+      "start": "Block room",
+      "openEnded": "until returned",
+      "return": "Return room {{ room }} to service",
+      "workDone": "The work order is done — return the room to service?",
+      "prolonged": "Out of service for {{ days }} days without an end date.",
+      "affected": "Affected reservations",
+      "affectedCount": "{{ count }} reservation(s) assigned to this room",
+      "affectedHint": "The front desk has been notified and reassigns these guests.",
+      "empty": "Every room is in service",
+      "emptyHint": "Rooms blocked for repairs appear here with the reservations they affect.",
+      "error": "The blocked rooms could not be loaded. Check the connection and try again."
+    },
+    "done": {
+      "start": "Work started.",
+      "complete": "Work done.",
+      "assign": "Work order assigned.",
+      "report": "Problem reported.",
+      "block": "Room blocked.",
+      "return": "Room {{ room }} is back in service."
+    },
+    "errors": {
+      "general": "That did not work. Reload and try again.",
+      "maintenance.not_your_work_order": "This work order is assigned to someone else.",
+      "maintenance.work_order_not_assignable": "This work order can no longer be reassigned.",
+      "maintenance.invalid_work_order_transition": "This step is no longer possible; the list has been refreshed.",
+      "maintenance.assignee_not_eligible": "This person cannot be given work orders in this hotel.",
+      "maintenance.period_overlaps": "The room is already blocked for some of these nights.",
+      "maintenance.period_in_past": "A block cannot start before today.",
+      "maintenance.already_returned": "The room is already back in service.",
+      "maintenance.room_not_found": "This room does not exist in this hotel.",
+      "maintenance.concurrent_change": "The work order changed at the same moment. Try again.",
+      "request.validation_failed": "Some details are missing or not valid."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {{ count }} unread",
+    "arrived": "New notification. {{ count }} unread.",
+    "markAll": "Mark all as read",
+    "empty": "Nothing new.",
+    "unread": "(unread)",
+    "kind": {
+      "task-assigned": "Room {{ room }} assigned to you",
+      "work-order-assigned": "Work order for room {{ room }} assigned to you",
+      "conflict": {
+        "RoomOutOfOrder": "Room {{ room }} is out of order — {{ count }} reservation(s) from {{ date }} need another room",
+        "RoomOutOfService": "Room {{ room }} is out of service — {{ count }} reservation(s) from {{ date }} cannot check in there",
+        "PhysicalCountReduced": "Fewer rooms to sell — {{ count }} reservation(s) from {{ date }} need attention",
+        "other": "{{ count }} reservation(s) need another room"
+      },
+      "room-ready": "Room {{ room }} is ready for today's arrival",
+      "return-to-service": "Work on room {{ room }} is done — return it to service?",
+      "oos-prolonged": "Room {{ room }} has been out of service for {{ days }} days"
     }
   }
 }

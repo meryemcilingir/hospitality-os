@@ -1,0 +1,19 @@
+{
+  "name": "staff-feature-housekeeping",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/staff/feature-housekeeping/src",
+  "prefix": "hos",
+  "projectType": "library",
+  "tags": ["scope:staff", "type:feature"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "staff:build:development",
+        "tsConfig": "libs/staff/feature-housekeeping/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}
