@@ -6,3 +6,4 @@
 **/test-results
 **/playwright-report
 **/*.md
+libs/shared/design-tokens/src/generated

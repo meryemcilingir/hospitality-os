@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- Staff app start-up: initial JavaScript 604 → 396 kB (SignalR loads after sign-in; Material form-field defaults moved to the lazy app route) and the icon font 1.1 MB → 24 kB (subset to the icons in use at build time, ADR-0017). CI fails the build above 500 kB initial JS or 100 kB icon font.
 - Outbox delivery runs one loop per module outbox: a slow consumer or a failing outbox holds back only its own module's events. After a night audit Billing's charges are delivered within 40 ms instead of ≈ 1 s (performance-measurements.md §1). F-5 records the outbox drain time on every E2E run.
 - Stayover cleaning (H6): when the business date advances, yesterday's stayovers that never started are closed as `Expired` (new task status, additive) and the new day's stayover opens; a stayover already in progress is kept, its room stays `Cleaning` and gets no second stayover. Departure cleans never expire.
 

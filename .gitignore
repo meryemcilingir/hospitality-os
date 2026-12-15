@@ -85,3 +85,6 @@ playwright/.cache/
 
 # ---------- Personal notes (not part of the repo) ----------
 notes/
+
+# ---------- Generated icon font (frontend/tools/icon-font, built before every build/serve) ----------
+frontend/libs/shared/design-tokens/src/generated/

@@ -43,6 +43,8 @@ test('F-3 out of order: the block lists the affected reservation, the front desk
   await supervisor.goto('/maintenance/rooms');
   await supervisor.getByRole('button', { name: 'Block a room' }).click();
   const dialog = supervisor.getByRole('dialog');
+  // Dialog content sees the component library's defaults (provided on the lazy app route, not in the root config).
+  await expect(dialog.locator('mat-form-field').first()).toHaveClass(/mat-form-field-appearance-outline/);
   await dialog.getByRole('radio', { name: 'Out of order' }).check();
   await dialog.getByRole('combobox', { name: 'Room' }).click();
   await supervisor.getByRole('option', { name: room.number, exact: true }).click();

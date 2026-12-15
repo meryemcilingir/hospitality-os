@@ -1,6 +1,6 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { ConnectionStatus } from '@hos/shared/util';
-import { HubConnection } from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
 import { HUB_CONNECTION_FACTORY } from './hub-connection-factory';
 import { REALTIME_MESSAGE_METHOD, RealtimeEnvelope } from './realtime-message';
 import { REALTIME_OPTIONS, RESTART_DELAYS_MS } from './realtime-options';
@@ -25,6 +25,8 @@ export class RealtimeConnection {
   private readonly handlers = new Map<string, Set<Handler>>();
   private readonly reconnectedCallbacks = new Set<() => void>();
   private connection: HubConnection | null = null;
+  /** A connection is being created (the SignalR client may still be loading). */
+  private creating = false;
   private wanted = false;
   private restartAttempt = 0;
   private restartTimer: ReturnType<typeof setTimeout> | undefined;
@@ -38,11 +40,29 @@ export class RealtimeConnection {
   /** Connects (idempotent) and keeps reconnecting until {@link stop}. */
   async start(): Promise<void> {
     this.wanted = true;
-    if (this.connection) {
+    if (this.connection || this.creating) {
       return;
     }
 
-    const connection = this.createConnection(this.options);
+    this.creating = true;
+    let connection: HubConnection;
+    try {
+      connection = await this.createConnection(this.options);
+    } catch {
+      // The client could not be loaded (offline, new deployment): try again like a failed start.
+      if (this.wanted) {
+        this.scheduleRestart();
+      }
+      return;
+    } finally {
+      this.creating = false;
+    }
+
+    // Stopped, or started by someone else, while the client loaded.
+    if (!this.wanted || this.connection) {
+      return;
+    }
+
     this.connection = connection;
     for (const method of this.handlers.keys()) {
       connection.on(method, (...args: unknown[]) => this.dispatch(method, args));
