@@ -47,6 +47,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddScoped<DbSession>();
         services.TryAddScoped<TenantTransactionInterceptor>();
         services.TryAddScoped<AuditSaveChangesInterceptor>();
+        services.TryAddScoped<HospitalityOS.BuildingBlocks.Auditing.ISecurityEventLog, SecurityEventLog>();
         services.TryAddScoped<IdempotencyKey>();
         services.TryAddScoped<IdempotencyStore>();
         services.TryAddScoped<CorrelationContext>();

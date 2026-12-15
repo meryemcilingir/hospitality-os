@@ -1,10 +1,12 @@
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.Modules.Platform.Contracts;
+using HospitalityOS.Modules.Platform.Features.DemoSandboxes;
 using HospitalityOS.Modules.Platform.Features.OutboxMessages;
 using HospitalityOS.Modules.Platform.Features.PropertyRegistry;
 using HospitalityOS.Modules.Platform.Features.TenantDirectory;
 using HospitalityOS.Modules.Platform.Infrastructure;
+using HospitalityOS.Modules.Platform.Infrastructure.Cloning;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,6 +28,14 @@ public static class PlatformModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<IPropertyRegistry, PropertyRegistry>();
         services.AddScoped<ITenantDirectory, TenantDirectory>();
+
+        // Demo sandboxes (task 2.9, ADR-0006, ADR-0018): endpoints and clean-up only when Demo:Enabled (T6).
+        services.AddOptions<DemoOptions>().BindConfiguration(DemoOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<TenantCloner>();
+        services.AddScoped<DemoSandboxes>();
+        services.AddScoped<DemoTemplates>();
+        services.AddScoped<IDemoTemplates>(provider => provider.GetRequiredService<DemoTemplates>());
+        services.AddHostedService<DemoSandboxCleanupService>();
         return services
             .AddModuleDbContext<PlatformDbContext>(PlatformDbContext.Schema)
             .AddRequestHandlers(typeof(PlatformModule).Assembly);
@@ -39,6 +49,7 @@ public static class PlatformModule
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         OutboxMessageEndpoints.Map(endpoints);
+        DemoSandboxEndpoints.Map(endpoints);
         return endpoints;
     }
 }

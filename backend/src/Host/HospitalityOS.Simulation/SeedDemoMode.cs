@@ -1,5 +1,7 @@
 using HospitalityOS.BuildingBlocks.Infrastructure.Messaging;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
+using HospitalityOS.BuildingBlocks.Tenancy;
+using HospitalityOS.Modules.Platform.Contracts;
 using HospitalityOS.Simulation.DemoTemplate;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -61,6 +63,8 @@ public static partial class SeedDemoMode
         }
 
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        // Simulated staff sign in far more often than people; the limits protect a serving API, not this process.
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimiting:Enabled"] = "false" });
         builder.Services.AddVirtualClock(new VirtualClock());
         return true;
     }
@@ -99,17 +103,62 @@ public static partial class SeedDemoMode
     }
 
     /// <summary>
-    /// Plays the demo template against an API reachable through <paramref name="http"/> (also used by the tests). The
-    /// client must not keep cookies: several users act through it, each with its own refresh cookie.
+    /// Plays both demo hotels against an API reachable through <paramref name="http"/> (also used by the tests) and
+    /// freezes them as the demo templates the sandboxes are cloned from (task 2.9). The client must not keep cookies:
+    /// several users act through it, each with its own refresh cookie.
+    /// <list type="bullet">
+    /// <item>Aurora: the template is frozen only right after a fresh seed (<see cref="DemoSeedOutcome.Created"/>), the one
+    /// moment the hotel shows the exact picture of the design brief; a database seeded before task 2.9 needs
+    /// <c>docker compose down -v</c> once.</item>
+    /// <item>Harbor City Hotel: frozen whenever its template is missing (no scripted picture).</item>
+    /// </list>
     /// </summary>
-    public static Task<DemoSeedOutcome> PlayAsync(IServiceProvider services, HttpClient http, CancellationToken cancellationToken)
+    public static async Task<DemoSeedResult> PlayAsync(IServiceProvider services, HttpClient http, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(services);
         var clock = services.GetRequiredService<VirtualClock>();
         var loggers = services.GetRequiredService<ILoggerFactory>();
-        var api = new SimulationApi(http, clock, "aurora-demo-template");
-        var operations = new HotelOperations(api, new OutboxQuiescence(services.GetRequiredService<IOutboxAdministration>()), loggers.CreateLogger<HotelOperations>());
-        return new DemoTemplateSeeder(operations, loggers.CreateLogger<DemoTemplateSeeder>()).RunAsync(cancellationToken);
+        var logger = loggers.CreateLogger(typeof(SeedDemoMode));
+        var quiet = new OutboxQuiescence(services.GetRequiredService<IOutboxAdministration>());
+
+        var auroraOperations = new HotelOperations(new SimulationApi(http, clock, "aurora-demo-template"), quiet, loggers.CreateLogger<HotelOperations>(), AuroraTemplate.Profile);
+        var aurora = await new DemoTemplateSeeder(auroraOperations, loggers.CreateLogger<DemoTemplateSeeder>()).RunAsync(cancellationToken).ConfigureAwait(false);
+
+        var harborOperations = new HotelOperations(new SimulationApi(http, clock, "harbor-demo-template"), quiet, loggers.CreateLogger<HotelOperations>(), HarborTemplate.Profile);
+        var harbor = await new HarborTemplateSeeder(harborOperations, loggers.CreateLogger<HarborTemplateSeeder>()).RunAsync(cancellationToken).ConfigureAwait(false);
+
+        await using var scope = services.CreateAsyncScope();
+        var templates = scope.ServiceProvider.GetRequiredService<IDemoTemplates>();
+        var frozen = new List<string>();
+        if (!await templates.ExistsAsync(AuroraTemplate.TemplateKey, cancellationToken).ConfigureAwait(false))
+        {
+            if (aurora == DemoSeedOutcome.Created)
+            {
+                await FreezeAsync(templates, AuroraTemplate.TemplateKey, AuroraTemplate.TenantId, AuroraTemplate.TimeZoneId, logger, cancellationToken).ConfigureAwait(false);
+                frozen.Add(AuroraTemplate.TemplateKey);
+            }
+            else
+            {
+                LogTemplateNotFrozen(logger, AuroraTemplate.TemplateKey);
+            }
+        }
+
+        if (!await templates.ExistsAsync(HarborTemplate.TemplateKey, cancellationToken).ConfigureAwait(false))
+        {
+            await FreezeAsync(templates, HarborTemplate.TemplateKey, HarborTemplate.TenantId, HarborTemplate.TimeZoneId, logger, cancellationToken).ConfigureAwait(false);
+            frozen.Add(HarborTemplate.TemplateKey);
+        }
+
+        return new DemoSeedResult(aurora, harbor, frozen);
+    }
+
+    private static async Task FreezeAsync(IDemoTemplates templates, string key, Guid tenant, string timeZoneId, ILogger logger, CancellationToken cancellationToken)
+    {
+        var snapshot = await templates.SnapshotAsync(key, new TenantId(tenant), timeZoneId, cancellationToken).ConfigureAwait(false);
+        if (snapshot is not null)
+        {
+            LogTemplateFrozen(logger, key, snapshot.TemplateDay, snapshot.Rows, (long)snapshot.Elapsed.TotalMilliseconds);
+        }
     }
 
     /// <summary>Runs a psql seed script (meta-commands skipped) as the application role.</summary>
@@ -127,8 +176,14 @@ public static partial class SeedDemoMode
     [LoggerMessage(Level = LogLevel.Information, Message = "Base seed loaded from {Path}")]
     private static partial void LogBaseSeed(ILogger logger, string path);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Demo template seeded: {Outcome}")]
-    private static partial void LogOutcome(ILogger logger, DemoSeedOutcome outcome);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo hotels seeded: {Outcome}")]
+    private static partial void LogOutcome(ILogger logger, DemoSeedResult outcome);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo template {Key} frozen for {Day}: {Rows} rows in {ElapsedMs} ms")]
+    private static partial void LogTemplateFrozen(ILogger logger, string key, DateOnly day, long rows, long elapsedMs);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Demo template {Key} is missing and the hotel was seeded on an earlier day: run `docker compose down -v` once so the next seed freezes the exact picture")]
+    private static partial void LogTemplateNotFrozen(ILogger logger, string key);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Demo template seed failed")]
     private static partial void LogFailed(ILogger logger, Exception exception);

@@ -15,7 +15,7 @@ export function sessionResponse(overrides: Partial<SessionResponse> = {}, now = 
     tenantId: 't-1',
     propertyId: 'p-1',
     roleAssignments: [{ tenantId: 't-1', roleCode: 'REC', scopeType: 'Property', scopeId: 'p-1' }],
-    tenants: [{ id: 't-1', name: 'Aurora Hotels', properties: [{ id: 'p-1', name: 'Aurora Istanbul' }] }],
+    tenants: [{ id: 't-1', name: 'Aurora Hotels', properties: [{ id: 'p-1', name: 'Aurora Istanbul' }], accent: null }],
     ...overrides,
   };
 }

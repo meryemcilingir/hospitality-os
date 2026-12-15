@@ -42,7 +42,7 @@ internal sealed class TenantDirectory(PlatformDbContext db, DbSession session) :
 
         var rows = await db.Database
             .SqlQuery<DirectoryRow>(
-                $"SELECT kind, id, tenant_id, name FROM platform.directory_names({tenantIds}, {orgTenantIds}, {propertyIds})")
+                $"SELECT kind, id, tenant_id, name, accent_light, accent_dark FROM platform.directory_names({tenantIds}, {orgTenantIds}, {propertyIds})")
             .ToListAsync(cancellationToken);
 
         return
@@ -60,12 +60,14 @@ internal sealed class TenantDirectory(PlatformDbContext db, DbSession session) :
                             .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
                             .ThenBy(row => row.Id)
                             .Select(property => new DirectoryProperty(new PropertyId(property.Id), property.Name)),
-                    ])),
+                    ],
+                    tenant.AccentLight,
+                    tenant.AccentDark)),
         ];
     }
 
     /// <summary>One row of <c>platform.directory_names</c>.</summary>
-    internal sealed record DirectoryRow(string Kind, Guid Id, Guid TenantId, string Name)
+    internal sealed record DirectoryRow(string Kind, Guid Id, Guid TenantId, string Name, string? AccentLight, string? AccentDark)
     {
         public const string TenantKind = "tenant";
         public const string PropertyKind = "property";

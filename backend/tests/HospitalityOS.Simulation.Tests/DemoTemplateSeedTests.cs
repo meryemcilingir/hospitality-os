@@ -29,7 +29,9 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
         var outcome = await SeedDemoMode.PlayAsync(api.Services, http, Token);
         TestContext.Current.TestOutputHelper?.WriteLine($"Demo template seeded in {watch.Elapsed.TotalSeconds:F1} s");
 
-        Assert.Equal(DemoSeedOutcome.Created, outcome);
+        Assert.Equal(DemoSeedOutcome.Created, outcome.Aurora);
+        Assert.Equal(DemoSeedOutcome.Created, outcome.Harbor);
+        Assert.Equal([AuroraTemplate.TemplateKey, HarborTemplate.TemplateKey], outcome.FrozenTemplates);
         using var reception = await database.SignInSeedUserAsync(DevSeed.ReceptionistEmail, DevSeed.BoutiqueHotel, Token);
         var board = await BoardAsync(reception);
         Assert.Equal(today, board.BusinessDate);
@@ -79,21 +81,114 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
         Assert.Equal(["103", "207", "301"], await StayoverRoomsAsync("business_date = @d AND status = 'InProgress'", today));
         Assert.Equal(["102", "204", "206"], await StayoverRoomsAsync("business_date = @d AND status = 'Open'", today));
 
+        // A sandbox: both hotels cloned in under 2 s, Aurora shows the exact picture on today's dates; the template is untouched.
+        var templateRows = await TenantRowsAsync(await TemplateTenantAsync(AuroraTemplate.TemplateKey));
+        await AssertSandboxAsync(api, clock, today);
+        Assert.Equal(templateRows, await TenantRowsAsync(await TemplateTenantAsync(AuroraTemplate.TemplateKey)));
+
         // Same day again: nothing changes.
-        Assert.Equal(DemoSeedOutcome.UpToDate, await SeedDemoMode.PlayAsync(api.Services, http, Token));
+        var again0 = await SeedDemoMode.PlayAsync(api.Services, http, Token);
+        Assert.Equal((DemoSeedOutcome.UpToDate, DemoSeedOutcome.UpToDate), (again0.Aurora, again0.Harbor));
+        Assert.Empty(again0.FrozenTemplates);
         var again = await BoardAsync(reception);
         Assert.Equal(board.Sequence, again.Sequence);
 
         // A day later: the missing day is played and audited; the hotel is at the new business date.
         realTime.Shift(TimeSpan.FromDays(1));
-        Assert.Equal(DemoSeedOutcome.RolledForward, await SeedDemoMode.PlayAsync(api.Services, http, Token));
+        var rolled = await SeedDemoMode.PlayAsync(api.Services, http, Token);
+        Assert.Equal((DemoSeedOutcome.RolledForward, DemoSeedOutcome.RolledForward), (rolled.Aurora, rolled.Harbor));
+        Assert.Empty(rolled.FrozenTemplates);
         var business = (await reception.GetJsonAsync("/api/business-day", Token)).Body;
         Assert.Equal(tomorrow, DateOnly.Parse(business.GetProperty("date").GetString()!, CultureInfo.InvariantCulture));
         Assert.Empty((await reception.GetJsonAsync($"/api/stays?departure={today:yyyy-MM-dd}", Token)).Body.EnumerateArray());
 
         // H6 after the played day: no stayover of an earlier day is left open or assigned.
         Assert.Equal(0, await StayoversAsync("business_date < @d AND status IN ('Open', 'Assigned')", tomorrow));
+
+        // The dev hotel has moved on, the template has not: a sandbox made a day later still shows the exact picture,
+        // on that day's dates (task 2.9: the design brief's picture is guaranteed in every sandbox).
+        await AssertSandboxAsync(api, clock, tomorrow);
     }
+
+    /// <summary>
+    /// Creates a sandbox through the API and checks it: created in under 2 s (ADR-0006), Aurora's business date is
+    /// <paramref name="today"/> with the design brief's picture, today's arrivals and tomorrow's conflict; Harbor City
+    /// Hotel is a different hotel in its own tenant, with its own accent colour, and neither sees the other's data.
+    /// </summary>
+    private async Task AssertSandboxAsync(ApiFactory api, VirtualClock clock, DateOnly today)
+    {
+        using var visitor = api.CreateHttpsClient();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var created = await visitor.PostJsonAsync("/api/demo/sandboxes", new { }, Token);
+        watch.Stop();
+        Assert.Equal(System.Net.HttpStatusCode.Created, created.Status);
+        TestContext.Current.TestOutputHelper?.WriteLine($"Sandbox created in {watch.ElapsedMilliseconds} ms ({created.Headers.GetValues("Server-Timing").Single()})");
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"Creating a sandbox took {watch.ElapsedMilliseconds} ms (budget 2 s).");
+
+        var hotel = created.Body.GetProperty("hotel");
+        var sibling = created.Body.GetProperty("sibling");
+        Assert.Equal("Aurora Hotels", hotel.GetProperty("name").GetString());
+        Assert.Equal("Harbor City Hotel", sibling.GetProperty("name").GetString());
+        Assert.NotEqual(hotel.GetProperty("accentLight").GetString(), sibling.GetProperty("accentLight").GetString());
+
+        var auroraTenant = hotel.GetProperty("tenantId").GetGuid();
+        using var reception = await SandboxClientAsync(api, clock, auroraTenant, "reception", "Aurora Boutique Hotel");
+        var board = await BoardAsync(reception);
+        Assert.Equal(today, board.BusinessDate);
+        AssertDesignBriefPicture(Picture(board.Rooms));
+        var arrivals = (await reception.GetJsonAsync($"/api/reservations?arrivalFrom={today:yyyy-MM-dd}&arrivalTo={today:yyyy-MM-dd}&status=Confirmed", Token)).Body.EnumerateArray().ToList();
+        Assert.Equal(8, arrivals.Count);
+        Assert.Contains(arrivals, reservation => reservation.GetProperty("booker").GetProperty("lastName").GetString() == "Foster");
+        var tomorrow = today.AddDays(1);
+        var nextDay = (await reception.GetJsonAsync($"/api/reservations?arrivalFrom={tomorrow:yyyy-MM-dd}&arrivalTo={tomorrow:yyyy-MM-dd}", Token)).Body.EnumerateArray();
+        Assert.Contains(nextDay, reservation => reservation.GetProperty("booker").GetProperty("lastName").GetString() == "Price"
+                                                && reservation.GetProperty("lines")[0].GetProperty("rooms")[0].GetProperty("blockedBy").GetString() == "OutOfOrder");
+
+        var harborTenant = sibling.GetProperty("tenantId").GetGuid();
+        using var harbor = await SandboxClientAsync(api, clock, harborTenant, "reception", "Harbor City Hotel");
+        var harborBoard = await BoardAsync(harbor);
+        Assert.Equal(24, harborBoard.Rooms.Count);
+        Assert.Contains(harborBoard.Rooms, room => room.Occupancy == "Occupied");
+
+        // Isolation: Aurora's receptionist cannot read a Harbor reservation (404, as if it did not exist).
+        var harborReservations = (await harbor.GetJsonAsync($"/api/reservations?arrivalFrom={today.AddDays(-10):yyyy-MM-dd}&arrivalTo={today.AddDays(14):yyyy-MM-dd}", Token)).Body.EnumerateArray().ToList();
+        Assert.NotEmpty(harborReservations);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await reception.GetJsonAsync($"/api/reservations/{harborReservations[0].GetProperty("id").GetGuid()}", Token)).Status);
+    }
+
+    /// <summary>A client with a test token of the sandbox user whose e-mail starts with <paramref name="mailbox"/>.</summary>
+    private async Task<HttpClient> SandboxClientAsync(ApiFactory api, VirtualClock clock, Guid tenant, string mailbox, string property)
+    {
+        var user = await SqlHelpers.ScalarAsync<Guid>(
+            database.SuperuserConnectionString,
+            "SELECT u.id FROM identity.users u JOIN identity.memberships m ON m.user_id = u.id WHERE m.tenant_id = @t AND u.email LIKE @mailbox",
+            Token,
+            ("t", tenant),
+            ("mailbox", mailbox + "+%"));
+        var propertyId = await SqlHelpers.ScalarAsync<Guid>(
+            database.SuperuserConnectionString, "SELECT id FROM platform.properties WHERE tenant_id = @t AND name = @name", Token, ("t", tenant), ("name", property));
+        // Signed at the API's (virtual) time: after the day shift a token of real time would look expired.
+        return api.CreateHttpsClient().WithBearer(TestTokens.IssueAt(
+            api,
+            clock.UtcNow,
+            (HospitalityOS.BuildingBlocks.Infrastructure.Security.AuthClaimTypes.Subject, user.ToString()),
+            (HospitalityOS.BuildingBlocks.Infrastructure.Tenancy.TenantClaimTypes.TenantId, tenant.ToString()),
+            (HospitalityOS.BuildingBlocks.Infrastructure.Tenancy.TenantClaimTypes.PropertyId, propertyId.ToString())));
+    }
+
+    private Task<Guid> TemplateTenantAsync(string key) =>
+        SqlHelpers.ScalarAsync<Guid>(database.SuperuserConnectionString, "SELECT template_tenant_id FROM platform.demo_templates WHERE key = @k", Token, ("k", key));
+
+    /// <summary>Rows of a tenant in a few of the largest tables (a template must not change when it is cloned).</summary>
+    private Task<long> TenantRowsAsync(Guid tenant) =>
+        SqlHelpers.ScalarAsync<long>(
+            database.SuperuserConnectionString,
+            """
+            SELECT (SELECT count(*) FROM insights.timeline_entries WHERE tenant_id = @t) + (SELECT count(*) FROM billing.folio_entries WHERE tenant_id = @t)
+                 + (SELECT count(*) FROM reservations.reservations WHERE tenant_id = @t) + (SELECT count(*) FROM housekeeping.cleaning_tasks WHERE tenant_id = @t)
+            """,
+            Token,
+            ("t", tenant));
 
     private const string Stayovers = "FROM housekeeping.cleaning_tasks t WHERE t.type = 'Stayover' AND t.property_id = @p AND ";
 

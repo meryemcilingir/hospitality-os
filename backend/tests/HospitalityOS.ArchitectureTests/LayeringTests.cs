@@ -46,6 +46,18 @@ public sealed class LayeringTests
         ArchitectureAssert.Passes(result, "HospitalityOS.BuildingBlocks holds abstractions only; EF Core and HTTP live in BuildingBlocks.Infrastructure.");
     }
 
+    [Fact]
+    public void Only_the_platform_module_uses_the_platform_role()
+    {
+        var others = Solution.Modules.Where(module => module.Name != "Platform").SelectMany(module => new[] { module.Internals, module.Contracts });
+
+        var result = Types.InAssemblies(others)
+            .ShouldNot().HaveDependencyOn("HospitalityOS.BuildingBlocks.Infrastructure.Messaging.PlatformDataSource")
+            .GetResult();
+
+        ArchitectureAssert.Passes(result, "hos_platform (BYPASSRLS) is platform infrastructure: besides the building blocks only the Platform module's demo registry uses it (ADR-0018).");
+    }
+
     [Theory]
     [MemberData(nameof(Solution.ModuleNames), MemberType = typeof(Solution))]
     public void Domain_does_not_depend_on_persistence_or_web(string name)

@@ -1,3 +1,4 @@
+using HospitalityOS.BuildingBlocks.Auditing;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Results;
@@ -23,6 +24,7 @@ internal sealed partial class RefreshSessionHandler(
     IdentityDbContext db,
     DbSession session,
     SessionIssuer issuer,
+    ISecurityEventLog securityEvents,
     IClock clock,
     ILogger<RefreshSessionHandler> logger)
     : ICommandHandler<RefreshSession, Result<SessionOutcome<SignedIn>>>
@@ -52,6 +54,8 @@ internal sealed partial class RefreshSessionHandler(
             userSession.Revoke(SessionRevocationReasons.RefreshTokenReused, now);
             await db.SaveChangesAsync(cancellationToken);
             LogReuse(logger, userSession.Id, userSession.UserId.Value);
+            await securityEvents.RecordAsync(
+                new SecurityEvent(SecurityEventKinds.RefreshTokenReused, userSession.UserId.Value, userSession.SelectedTenantId?.Value, "session_revoked"), cancellationToken);
             return SessionOutcome<SignedIn>.Rejected(IdentityErrors.RefreshTokenReused);
         }
 

@@ -25,17 +25,20 @@ public sealed record CreatedReservation(Guid Id, Guid LineId);
 /// wait for the outbox; otherwise call <see cref="SettleAsync"/> where a step reads what consumers write (cleaning tasks
 /// after check-outs, the board at the end).
 /// </summary>
-public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence quiet, ILogger logger)
+public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence quiet, ILogger logger, HotelProfile hotel)
 {
-    private static readonly SimulationActor _reception = AuroraTemplate.Receptionist;
+    private readonly SimulationActor _reception = hotel.Receptionist;
 
     public SimulationApi Api => api;
+
+    /// <summary>The hotel these operations act in.</summary>
+    public HotelProfile Hotel => hotel;
 
     /// <summary>Waits until every integration event so far has been handled by its consumers.</summary>
     public Task SettleAsync(CancellationToken cancellationToken) => quiet.WaitAsync(cancellationToken);
 
     /// <summary>Moves virtual time to a local date and time of the property (never backwards).</summary>
-    public void At(DateOnly date, TimeOnly time) => api.Clock.AdvanceTo(AuroraTemplate.At(date, time));
+    public void At(DateOnly date, TimeOnly time) => api.Clock.AdvanceTo(hotel.At(date, time));
 
     public async Task<DateOnly> BusinessDateAsync(CancellationToken cancellationToken)
     {
@@ -62,7 +65,7 @@ public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence 
                 vipLevel = booking.VipLevel,
             },
             notes = (string?)null,
-            lines = new[] { new { roomTypeId = AuroraTemplate.RoomTypes[booking.RoomType], ratePlanId = booking.RatePlanId, adults = booking.Adults, children = booking.Children } },
+            lines = new[] { new { roomTypeId = hotel.RoomTypes[booking.RoomType], ratePlanId = booking.RatePlanId, adults = booking.Adults, children = booking.Children } },
             expectedArrivalTime = booking.ExpectedArrivalTime,
         };
         var response = await api.PostAsync(_reception, "/api/reservations", body, stepKey, cancellationToken);
@@ -190,7 +193,7 @@ public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence 
     public async Task HousekeepingAsync(Func<JsonElement, CleaningTarget> target, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var tasks = await SimulationApi.RequireAsync(api.GetAsync(AuroraTemplate.HousekeepingSupervisor, "/api/housekeeping/tasks", cancellationToken), "Listing cleaning tasks");
+        var tasks = await SimulationApi.RequireAsync(api.GetAsync(hotel.HousekeepingSupervisor, "/api/housekeeping/tasks", cancellationToken), "Listing cleaning tasks");
         foreach (var task in tasks.EnumerateArray().ToList())
         {
             await AdvanceTaskAsync(task, target(task), cancellationToken);
@@ -209,25 +212,25 @@ public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence 
 
         if (status == "Open")
         {
-            status = await StepAsync(AuroraTemplate.Housekeeper, $"/api/housekeeping/tasks/{id}/claim", null, "Claiming a cleaning task", cancellationToken);
+            status = await StepAsync(hotel.Housekeeper, $"/api/housekeeping/tasks/{id}/claim", null, "Claiming a cleaning task", cancellationToken);
         }
 
         if (status == "Assigned")
         {
-            status = await StepAsync(AuroraTemplate.Housekeeper, $"/api/housekeeping/tasks/{id}/start", null, "Starting a cleaning task", cancellationToken);
+            status = await StepAsync(hotel.Housekeeper, $"/api/housekeeping/tasks/{id}/start", null, "Starting a cleaning task", cancellationToken);
         }
 
         if (target >= CleaningTarget.Completed && status == "InProgress")
         {
             var completed = await SimulationApi.RequireAsync(
-                api.PostAsync(AuroraTemplate.Housekeeper, $"/api/housekeeping/tasks/{id}/completion", null, null, cancellationToken), "Completing a cleaning task");
+                api.PostAsync(hotel.Housekeeper, $"/api/housekeeping/tasks/{id}/completion", null, null, cancellationToken), "Completing a cleaning task");
             status = completed.GetProperty("status").GetString();
             awaiting = completed.GetProperty("awaitingInspection").GetBoolean();
         }
 
         if (target == CleaningTarget.Inspected && status == "Completed" && awaiting)
         {
-            await StepAsync(AuroraTemplate.HousekeepingSupervisor, $"/api/housekeeping/tasks/{id}/inspection", new { result = "Passed", notes = (string?)null }, "Inspecting a room", cancellationToken);
+            await StepAsync(hotel.HousekeepingSupervisor, $"/api/housekeeping/tasks/{id}/inspection", new { result = "Passed", notes = (string?)null }, "Inspecting a room", cancellationToken);
         }
     }
 
@@ -235,10 +238,10 @@ public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence 
     public async Task StartPeriodAsync(PlannedPeriod period, string stepKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(period);
-        var roomId = AuroraTemplate.RoomId(period.Room);
+        var roomId = hotel.RoomId(period.Room);
         var order = await SimulationApi.RequireAsync(
             api.PostAsync(
-                AuroraTemplate.MaintenanceSupervisor,
+                hotel.MaintenanceSupervisor,
                 "/api/work-orders",
                 new { roomId, location = (string?)null, category = period.Category, priority = "High", description = period.Reason },
                 stepKey + "/work-order",
@@ -246,7 +249,7 @@ public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence 
             "Reporting a work order");
         await SimulationApi.RequireAsync(
             api.PostAsync(
-                AuroraTemplate.MaintenanceSupervisor,
+                hotel.MaintenanceSupervisor,
                 "/api/maintenance/periods",
                 new { roomId, state = period.State, from = period.StartOn, to = period.Until, reason = period.Reason, workOrderId = order.GetProperty("id").GetGuid() },
                 stepKey,
@@ -258,7 +261,7 @@ public sealed partial class HotelOperations(SimulationApi api, OutboxQuiescence 
     /// <summary>The front office manager runs the night audit of the current business date (F8–F10).</summary>
     public async Task NightAuditAsync(string stepKey, CancellationToken cancellationToken)
     {
-        var run = await SimulationApi.RequireAsync(api.PostAsync(AuroraTemplate.FrontOfficeManager, "/api/night-audits", null, stepKey, cancellationToken), "Night audit");
+        var run = await SimulationApi.RequireAsync(api.PostAsync(hotel.FrontOfficeManager, "/api/night-audits", null, stepKey, cancellationToken), "Night audit");
         await quiet.WaitAsync(cancellationToken);
         if (run.GetProperty("status").GetString() != "Completed")
         {

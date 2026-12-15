@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Demo sandboxes (task 2.9, ADR-0006, ADR-0018): `POST /api/demo/sandboxes` clones the frozen demo templates — the template hotel and its sibling **Harbor City Hotel** (new demo tenant: 24 rooms, London, GBP, a week of history) — into two new demo tenants with every date moved to today, in 0.8–1.0 s (measured in the compose stack); every sandbox shows the design brief's exact picture. 3 h lifetime, clean-up every 5 minutes, at most 50 active sandboxes (the oldest goes), 3 new sandboxes per IP and hour. Demo endpoints exist only with `Demo:Enabled` (rule T6, tested).
+- Tenant accent colours: `platform.tenants.accent_light/accent_dark`, in the session response (`tenants[].accent`, additive) and applied by the staff app through the contrast-checked accent mechanism; Aurora bronze, Harbor blue.
+- Demo users `technician@aurora.test` (TEC) and `manager@aurora.test` (GM) for the role switch.
+
+### Security
+- Rate limiting per client IP: login 10/min, refresh 30/min, new demo sandboxes 3/h (429 `rate_limit.exceeded` with `Retry-After`); the client address comes from `X-Forwarded-For` only from configured proxies.
+- `audit.security_events`: login succeeded/failed (reason code, never the e-mail of an unknown account), refresh-token reuse, demo sandbox created/deleted — insert-only for the application role.
+
 ### Changed
 - Staff app start-up: initial JavaScript 604 → 396 kB (SignalR loads after sign-in; Material form-field defaults moved to the lazy app route) and the icon font 1.1 MB → 24 kB (subset to the icons in use at build time, ADR-0017). CI fails the build above 500 kB initial JS or 100 kB icon font.
 - Outbox delivery runs one loop per module outbox: a slow consumer or a failing outbox holds back only its own module's events. After a night audit Billing's charges are delivered within 40 ms instead of ≈ 1 s (performance-measurements.md §1). F-5 records the outbox drain time on every E2E run.

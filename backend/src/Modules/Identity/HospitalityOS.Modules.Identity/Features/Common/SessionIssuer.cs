@@ -49,7 +49,8 @@ internal sealed class SessionIssuer(
                 .. tenants.Select(tenant => new SessionTenant(
                     tenant.Id.Value,
                     tenant.Name,
-                    [.. tenant.Properties.Select(property => new SessionProperty(property.Id.Value, property.Name))])),
+                    [.. tenant.Properties.Select(property => new SessionProperty(property.Id.Value, property.Name))],
+                    tenant.AccentLight is { } light ? new SessionAccent(light, tenant.AccentDark) : null)),
             ]);
     }
 }

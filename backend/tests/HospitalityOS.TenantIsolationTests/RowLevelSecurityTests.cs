@@ -93,7 +93,21 @@ public sealed class RowLevelSecurityTests(PostgresFixture database)
         await database.CreateTenantAsync(Token);
         await using var connection = new NpgsqlConnection(database.AppConnectionString);
         await connection.OpenAsync(Token);
-        var tables = (await RlsCatalog.TenantScopedTablesAsync(connection, null, Token)).Concat(RlsCatalog.TenantKeyedTables).ToList();
+        var all = (await RlsCatalog.TenantScopedTablesAsync(connection, null, Token)).Concat(RlsCatalog.TenantKeyedTables).ToList();
+
+        // Tables the application role may not read at all see nothing either; pinned, so a new one is a reviewed change.
+        // audit.security_events (task 2.9) is insert-only: its policy also admits rows without a tenant (failed logins).
+        var unreadable = new List<string>();
+        foreach (var table in all)
+        {
+            if (!await connection.ScalarAsync<bool>($"SELECT has_table_privilege(current_user, '{table}', 'SELECT')", null, Token))
+            {
+                unreadable.Add(table);
+            }
+        }
+
+        Assert.Equal(["audit.security_events"], unreadable);
+        var tables = all.Except(unreadable).ToList();
 
         // Never set on this connection (NULL), and after a transaction-local value has ended ('').
         foreach (var table in tables)

@@ -23,8 +23,11 @@ public interface ITenantDirectory
         CancellationToken cancellationToken);
 }
 
-/// <summary>An active tenant and the properties of it that were asked for.</summary>
-public sealed record DirectoryTenant(TenantId Id, string Name, IReadOnlyList<DirectoryProperty> Properties);
+/// <summary>
+/// An active tenant and the properties of it that were asked for, with the tenant's accent colours (<c>#RRGGBB</c> for the
+/// light and dark theme, either may be absent; task 2.9).
+/// </summary>
+public sealed record DirectoryTenant(TenantId Id, string Name, IReadOnlyList<DirectoryProperty> Properties, string? AccentLight = null, string? AccentDark = null);
 
 /// <summary>An active property.</summary>
 public sealed record DirectoryProperty(PropertyId Id, string Name);

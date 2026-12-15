@@ -14,15 +14,15 @@ The demo is a product feature, not an afterthought: it is what a reviewer sees f
 
 | Aspect | Design |
 |---|---|
-| Creation | `POST /api/demo/sandboxes` (anonymous, rate-limited per IP, CAPTCHA-free) |
-| Mechanism | Clone template tenant "Aurora Boutique Hotel" with id remapping, in one transaction, using set-based SQL (`INSERT … SELECT` with a mapping table) — not EF entity-by-entity |
-| Dates | Template data is stored relative to "day 0"; on clone, dates shift so that today is a realistic operating day (arrivals, departures, in-house guests) |
+| Creation | `POST /api/demo/sandboxes` (anonymous, rate-limited per IP, CAPTCHA-free); answers the sandbox id, the demo token (once), the expiry and both hotels with their accent colours (task 2.9) |
+| Mechanism | Clone the **frozen** template tenants (ADR-0018) with set-based SQL — catalog-driven, staged in the source tenant's RLS context and written in the target's (as `hos_app`), ids remapped by a random per-clone uuid prefix, one transaction per tenant, both hotels in parallel, from the template rows staged when it was frozen. Measured 0.8–1.0 s |
+| Dates | Every date and instant (also ISO dates inside text and JSON) moves by *today − template day*: each sandbox shows the seed day's exact picture (design-tokens.md §6) on today's dates |
 | Flags | `Tenant.IsDemo = true`, `DemoExpiresAt = now + 3 h` |
 | Limits | Max 50 active sandboxes globally (oldest idle evicted), 3 per IP per hour |
 | AI | `SimulatedAiProvider` forced |
 | Email | Captured (Mailpit) or disabled; never sent externally |
-| Cleanup | `DemoSandboxCleanupService` deletes expired tenants (platform role, batched) |
-| Second hotel | Each sandbox also gets a sibling demo tenant "Harbor City Hotel" for the isolation playground |
+| Cleanup | `DemoSandboxCleanupService` every 5 min: the registry (`hos_platform`) lists expired sandboxes, `platform.delete_demo_tenant` (definer, refuses non-demo tenants and templates) deletes each tenant and its users |
+| Second hotel | Each sandbox also gets a sibling demo tenant "Harbor City Hotel" (own template: 24 rooms, London, GBP, a week of history, its own accent colour) for the isolation playground |
 
 ## 3. Demo authentication (ADR-0007)
 
@@ -57,6 +57,13 @@ The template hotel's operational data is created by the API itself in a **separa
 | Fresh hotel | Business day starts 30 days ago; every day: check-outs with card payment, bookings, cleaning and inspection, room assignment and check-ins, OOO/OOS, night audit (FDM); today: up to 14:52 (compressed into the part of today already past) |
 | Later day | The missing days are played with the same routine (deterministic new bookings per date) and audited; nothing is deleted. Same day again: nothing |
 | Picture | 30 occupied / 12 vacant; Dirty 6, Cleaning 4, Clean 20, Inspected 12; 108, 312 OOO, 213 OOS; 6 departures; 8 arrivals (3 unassigned; Amelia Foster in 208 at 15:20); 108's conflict with Lucas Price tomorrow — verified by `DemoTemplateSeedTests`. DND/MUR are not seeded: the privacy dimension arrives with 3.3 (v0.2) |
+
+**Since task 2.9:** the seed also plays Harbor City Hotel (`HarborTemplateSeeder`, 7 routine days plus today's morning;
+`HotelOperations` works for any `HotelProfile`) and then **freezes** both hotels as demo templates
+(`IDemoTemplates.SnapshotAsync`): Aurora only right after a fresh seed (the one moment of the exact picture), Harbor
+whenever its template is missing. A database seeded before task 2.9 needs `docker compose down -v` once. The template
+hotel gained a technician (`technician@aurora.test`, TEC) and a general manager (`manager@aurora.test`, GM) for the
+role switch.
 
 The simulator below reuses `VirtualClock`, `SimulationApi`, `OutboxQuiescence` and `HotelOperations`.
 

@@ -1,5 +1,4 @@
-// Composition root. Remaining middleware (rate limiting) is added in later tasks; the order
-// below follows docs/01-architecture/architecture-overview.md §4. Modules are registered in dependency order
+// Composition root. The middleware order below follows docs/01-architecture/architecture-overview.md §4. Modules are registered in dependency order
 // (docs/01-architecture/modules.md §3).
 using HospitalityOS.Api.Health;
 using HospitalityOS.Api.Observability;
@@ -57,6 +56,8 @@ try
     // Fallback policy: authenticated (else 401) with a tenant context (else 403 tenant.context_missing); endpoints
     // declare a permission (403 auth.permission_denied) or an explicit exemption.
     builder.Services.AddHospitalityAuthorization();
+    // Per-IP limits of login, refresh and new demo sandboxes (task 2.9) and the client IP behind the configured proxy.
+    builder.Services.AddHospitalityRateLimiting(builder.Configuration);
     // SignalR OperationsHub and IRealtimeNotifier (task 0.11): groups from server-side claims only (T3).
     builder.Services.AddRealtime();
     // OpenAPI document: the contract the frontend client is generated from (task 0.12a, Q5).
@@ -82,6 +83,8 @@ try
     // Development and tests only (Database:MigrateOnStartup), with the migration role hos_migrator.
     await app.MigrateDatabaseIfConfiguredAsync();
 
+    // The client's address from the trusted proxy (ForwardedHeaders:KnownProxies/KnownNetworks), before anything reads it.
+    app.UseHospitalityForwardedHeaders();
     // Correlation is outermost so the request summary and every log below carry CorrelationId.
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseRequestLogging();
@@ -92,6 +95,8 @@ try
     // Tenant from the tid/pid claims; missing → empty context → refused by the fallback policy below.
     app.UseTenantContext();
     app.UseAuthorization();
+    // Named per-IP policies on the anonymous endpoints (login, refresh, demo sandboxes); 429 with Retry-After.
+    app.UseRateLimiter();
     // Idempotency-Key header → scoped key for IIdempotentCommand (rule E5); malformed → 400.
     app.UseIdempotencyKey();
 

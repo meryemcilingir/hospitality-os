@@ -11,6 +11,8 @@ export type { ListFailedOutboxMessages$Params as ListFailedOutboxMessages$Params
 export { listFailedOutboxMessages as listFailedOutboxMessages } from './fn/outbox/list-failed-outbox-messages';
 export type { ReplayOutboxMessage$Params as ReplayOutboxMessage$Params } from './fn/outbox/replay-outbox-message';
 export { replayOutboxMessage as replayOutboxMessage } from './fn/outbox/replay-outbox-message';
+export type { CreateDemoSandbox$Params as CreateDemoSandbox$Params } from './fn/demo/create-demo-sandbox';
+export { createDemoSandbox as createDemoSandbox } from './fn/demo/create-demo-sandbox';
 export type { Login$Params as Login$Params } from './fn/sessions/login';
 export { login as login } from './fn/sessions/login';
 export type { RefreshSession$Params as RefreshSession$Params } from './fn/sessions/refresh-session';

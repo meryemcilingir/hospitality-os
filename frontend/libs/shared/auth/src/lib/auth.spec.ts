@@ -163,6 +163,7 @@ describe('AuthStore and authInterceptor', () => {
               { id: 'p-1', name: 'Aurora Istanbul' },
               { id: 'p-2', name: 'Aurora Bodrum' },
             ],
+            accent: null,
           },
         ],
       }),

@@ -1,0 +1,28 @@
+namespace HospitalityOS.BuildingBlocks.Auditing;
+
+/// <summary>
+/// Security events that happen outside a tenant's unit of work — sign-in, refresh-token reuse, demo sandboxes
+/// (security-and-authorization.md §7, task 2.9). Written to <c>audit.security_events</c>: append-only, insert-only for
+/// the application role, with the client's IP, user agent and correlation id. No e-mail address or other personal data
+/// beyond the user id is stored.
+/// </summary>
+public interface ISecurityEventLog
+{
+    /// <summary>Records <paramref name="securityEvent"/> on its own connection, independent of the caller's transaction.</summary>
+    Task RecordAsync(SecurityEvent securityEvent, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// One security event. <paramref name="Kind"/> is one of <see cref="SecurityEventKinds"/>; <paramref name="Outcome"/> a
+/// short machine-readable reason (e.g. <c>wrong_password</c>), never free text from the request.
+/// </summary>
+public sealed record SecurityEvent(string Kind, Guid? UserId = null, Guid? TenantId = null, string? Outcome = null);
+
+public static class SecurityEventKinds
+{
+    public const string LoginSucceeded = "login.succeeded";
+    public const string LoginFailed = "login.failed";
+    public const string RefreshTokenReused = "session.refresh_token_reused";
+    public const string DemoSandboxCreated = "demo.sandbox_created";
+    public const string DemoSandboxDeleted = "demo.sandbox_deleted";
+}
