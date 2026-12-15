@@ -1,4 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
+import { outboxDrain, outboxMark, outboxPending } from './support/outbox';
 import { addDays, apiSession, businessDate, calendarDate, signIn, users } from './support/staff';
 
 interface Folio {
@@ -18,6 +19,7 @@ test('F-5 the night audit closes the day, posts room charges once and cannot run
   await signIn(page, users.frontOffice);
   await page.getByRole('navigation').getByRole('link', { name: 'Night Audit' }).click();
   await expect(page.getByRole('heading', { name: 'Night Audit', level: 1 })).toBeVisible();
+  const mark = outboxMark();
   await page.getByRole('button', { name: 'Run night audit' }).click();
 
   // Every step completed, the day is closed and the header shows the next business date.
@@ -26,6 +28,16 @@ test('F-5 the night audit closes the day, posts room charges once and cannot run
   await expect(page.getByTestId('audit-steps').locator('[data-status="Completed"]')).toHaveCount(5);
   await expect(page.getByTestId('audit-completed')).toBeVisible();
   expect(await businessDate(api)).toBe(addDays(audited, 1));
+
+  // Measurement (performance-measurements.md §1): how long the outboxes take to deliver the audit's events.
+  await expect.poll(outboxPending, { timeout: 60_000, intervals: [250] }).toBe(0);
+  const drain = outboxDrain(mark);
+  const slowest = drain.outboxes.map((outbox) => `${outbox.outbox} ${outbox.events}/${outbox.maxWaitMs} ms`).join(', ');
+  test.info().annotations.push({
+    type: 'outbox drain',
+    description: `${drain.events} events drained in ${drain.drainMs} ms (per outbox events/max wait: ${slowest})`,
+  });
+  console.log(`Night audit: ${drain.events} events drained in ${drain.drainMs} ms (${slowest})`);
 
   // The in-house guest's folio has exactly one room charge for the audited date (B3).
   // Billing posts it from the audit's event, so it may arrive a moment later.

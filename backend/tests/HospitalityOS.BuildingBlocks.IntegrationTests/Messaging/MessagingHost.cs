@@ -10,7 +10,7 @@ namespace HospitalityOS.BuildingBlocks.IntegrationTests.Messaging;
 
 /// <summary>
 /// The API with the probe messaging module, a fake clock and the background processor switched off: tests drive
-/// <see cref="OutboxProcessor.ProcessBatchAsync"/> themselves (several in parallel when needed). Small batches and
+/// <see cref="OutboxProcessor.ProcessBatchAsync(CancellationToken)"/> themselves (several in parallel when needed). Small batches and
 /// three attempts keep failure scenarios short.
 /// </summary>
 public sealed class MessagingHost(PostgresFixture database) : IAsyncLifetime
@@ -35,6 +35,7 @@ public sealed class MessagingHost(PostgresFixture database) : IAsyncLifetime
             {
                 services.Replace(ServiceDescriptor.Singleton<IClock>(Clock));
                 services.AddSingleton(Flaky);
+                services.AddSingleton(new ConsumerGate());
                 services.AddRequestHandlers(typeof(MessagingHost).Assembly);
                 services.AddModuleMessaging(NoteRequested.Schema, hasOutbox: true, typeof(MessagingHost).Assembly);
             },
@@ -51,10 +52,16 @@ public sealed class MessagingHost(PostgresFixture database) : IAsyncLifetime
     public ValueTask DisposeAsync() => Api.DisposeAsync();
 }
 
-/// <summary>Same probe module with the background processor on and a one-minute poll: only NOTIFY can make it fast.</summary>
+/// <summary>
+/// Same probe module with the background processor on and a one-minute poll: only NOTIFY can make it fast. Two more
+/// outboxes: <see cref="BrokenOutbox"/> (registered before the probe; its loop always fails) and
+/// <see cref="Pinged.Schema"/> (registered last: a single loop over all outboxes would reach it only after the others).
+/// </summary>
 public sealed class ListeningMessagingHost(PostgresFixture database) : IAsyncLifetime
 {
     public ApiFactory Api { get; private set; } = null!;
+
+    public ConsumerGate Gate { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -64,8 +71,11 @@ public sealed class ListeningMessagingHost(PostgresFixture database) : IAsyncLif
             configureServices: services =>
             {
                 services.AddSingleton(new FlakyState());
+                services.AddSingleton(Gate);
                 services.AddRequestHandlers(typeof(ListeningMessagingHost).Assembly);
+                services.AddModuleMessaging(BrokenOutbox.Schema, hasOutbox: true, consumerAssembly: null);
                 services.AddModuleMessaging(NoteRequested.Schema, hasOutbox: true, typeof(ListeningMessagingHost).Assembly);
+                services.AddModuleMessaging(Pinged.Schema, hasOutbox: true, consumerAssembly: null);
             },
             settings: new Dictionary<string, string>
             {
@@ -75,5 +85,9 @@ public sealed class ListeningMessagingHost(PostgresFixture database) : IAsyncLif
         await Api.StartAsync();
     }
 
-    public ValueTask DisposeAsync() => Api.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        Gate.Release();
+        return Api.DisposeAsync();
+    }
 }

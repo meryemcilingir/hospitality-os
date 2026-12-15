@@ -83,7 +83,14 @@ Table per module schema: `outbox_messages`
 - Outcome: all consumers succeeded or skipped → `Processed` (`processed_at`); otherwise `Pending` again at
   `now + min(1 s × 2^(attempt−1), 10 min)` + up to 20 % jitter with `last_error`; after `MaxAttempts` (10) → `Failed` (E3).
   Successful consumers are not re-run on a retry (inbox).
-- `OutboxProcessorService` (background) drains, then waits on `LISTEN hos_outbox` up to `PollInterval` (5 s).
+- `OutboxProcessorService` (background) runs **one loop per module outbox** (since 2026-12-15, performance-measurements.md
+  §1): each loop drains its own outbox, then waits for a notification naming its schema (one `LISTEN hos_outbox`
+  connection fans the `pg_notify` payload out to the loops) or up to `PollInterval` (5 s). A slow consumer or a
+  failing outbox therefore holds back only its own module's events; a loop that throws logs, waits `PollInterval` and
+  restarts, the others go on. Order within an outbox is unchanged (one loop, `sequence` order); there was and is no
+  order across outboxes. Consumers of one module can now run concurrently for events of different outboxes: they
+  already had to tolerate this (a second API instance, retries), and optimistic-concurrency conflicts end in a retry.
+  Messages are still delivered one at a time (no batch delivery).
   Settings: `Messaging:Outbox` (`Enabled`, `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `BaseBackoff`,
   `MaxBackoff`, `MaxLag`).
 - Failed events: `GET /api/outbox-messages` (failed, oldest first) and `POST /api/outbox-messages/{id}/replay`
@@ -150,3 +157,4 @@ The consumer's work and the inbox insert happen in **one transaction**; a duplic
 | Consumer throws permanently | `Failed`, visible, replayable; other consumers unaffected | Poison message test |
 | Same event delivered twice | Second delivery skipped by inbox | Duplicate delivery test |
 | Two processors running | `SKIP LOCKED` prevents double processing | Parallel processor test |
+| One module's consumer is slow or its outbox fails | Only that outbox waits; the other outboxes are delivered | `A_slow_consumer_holds_back_only_its_own_outbox`, `A_failing_outbox_does_not_stop_the_other_outboxes` |
