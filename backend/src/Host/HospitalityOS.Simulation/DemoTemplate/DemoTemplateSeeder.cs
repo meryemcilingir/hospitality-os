@@ -100,8 +100,8 @@ public sealed partial class DemoTemplateSeeder(HotelOperations operations, ILogg
 
         operations.At(day, new TimeOnly(10, 0));
         await operations.SettleAsync(cancellationToken);
-        // Departure cleans every day (rooms must be ready for arrivals); stayovers only in the last days — older ones are
-        // cancelled as superseded by the next night audit, as in a hotel that skipped them (keeps the seed fast).
+        // Departure cleans every day (rooms must be ready for arrivals); stayovers only in the last days — older ones
+        // expire at the next night audit (H6), as in a hotel that skipped them (keeps the seed fast).
         var stayovers = day >= plan.Today.AddDays(-StayoverDays);
         await operations.HousekeepingAsync(
             task =>

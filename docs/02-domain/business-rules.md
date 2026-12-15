@@ -62,6 +62,7 @@ Single source of truth for behaviour. Other docs and test names reference these 
 - **H3** A housekeeper can start/complete only tasks assigned to them; supervisors can reassign. Claiming an unassigned task is atomic (first wins).
 - **H4** DND defers stayover cleaning (`Deferred`, not failed). DND for more than the property threshold (default 2 consecutive days) creates a welfare-check signal for the supervisor.
 - **H5** Priority score is deterministic from inputs: arrival today with ETA, VIP level, early check-in request, room type demand, task age. Recomputed on relevant events.
+- **H6** When the business date advances, the previous days' stayover tasks that never started (`Open`/`Assigned`) are closed as `Expired` and the new day's stayover is opened. A stayover already `InProgress` is kept: its room gets no new stayover for the new date and stays `Cleaning`. Departure tasks never expire (owner, 2026-12-15).
 
 ## S — Guest services, SLA and recovery
 - **S1** Every request receives an SLA policy at creation; `DueAt` is computed in property local time.

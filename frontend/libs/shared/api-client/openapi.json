@@ -5226,7 +5226,8 @@
           "InProgress",
           "Deferred",
           "Completed",
-          "Cancelled"
+          "Cancelled",
+          "Expired"
         ]
       },
       "CleaningTaskType": {

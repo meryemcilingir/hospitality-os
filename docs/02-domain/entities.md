@@ -68,7 +68,7 @@ Stay 1—1 Folio (v1); Folio 1—N FolioEntry.
 
 ## Housekeeping
 - RoomCleanliness (RoomId, State: Dirty/Cleaning/Clean/Inspected, UpdatedAt, UpdatedBy) — **dimension 2**
-- **CleaningTask** (RoomId, Type: Departure/Stayover/TouchUp/Request, Status: Open/Assigned/InProgress/Deferred/Completed/Cancelled, AssigneeId?, PriorityScore, DueBy, SourceRequestId?, Notes)
+- **CleaningTask** (RoomId, Type: Departure/Stayover/TouchUp/Request, Status: Open/Assigned/InProgress/Deferred/Completed/Cancelled/Expired (H6), AssigneeId?, PriorityScore, DueBy, SourceRequestId?, Notes)
 - Inspection (CleaningTaskId, InspectorId, Result: Passed/Failed, Notes)
 
 ## Maintenance

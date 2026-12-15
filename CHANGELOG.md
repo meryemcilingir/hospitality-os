@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 - Outbox delivery runs one loop per module outbox: a slow consumer or a failing outbox holds back only its own module's events. After a night audit Billing's charges are delivered within 40 ms instead of ≈ 1 s (performance-measurements.md §1). F-5 records the outbox drain time on every E2E run.
+- Stayover cleaning (H6): when the business date advances, yesterday's stayovers that never started are closed as `Expired` (new task status, additive) and the new day's stayover opens; a stayover already in progress is kept, its room stays `Cleaning` and gets no second stayover. Departure cleans never expire.
 
 ### Added
 - Housekeeping screens (task 2.2): **My tasks** for the housekeeper's phone (priority order with today's arrival ETA, one large button to take, start and complete) and **Tasks & inspection** for supervisors (assign, pass/fail with notes for the touch-up). Task lists rank a room expecting a guest today first (+30), earliest ETA first; `arrivalToday` and `expectedArrivalTime` on cleaning tasks (additive).

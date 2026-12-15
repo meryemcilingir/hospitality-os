@@ -636,7 +636,8 @@
       "InProgress": "In progress",
       "Completed": "Done",
       "Cancelled": "Cancelled",
-      "Deferred": "Deferred"
+      "Deferred": "Deferred",
+      "Expired": "Expired"
     },
     "task": {
       "label": "Room {{ room }}",

@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
 
 /**
- * Reads the module outboxes of the Docker Compose stack's database (test-only measurement, performance-measurements.md
- * §1). Runs `psql` inside the postgres container as the bootstrap superuser, so it sees every tenant's rows; the API is
- * not involved and no endpoint exposes these numbers.
+ * Reads the Docker Compose stack's database for checks no endpoint exposes (the module outboxes, performance-measurements.md
+ * §1; the history of cleaning tasks, H6). Runs `psql` inside the postgres container as the bootstrap superuser, so it
+ * sees every tenant's rows; the API is not involved. Returns one string per row, columns separated by `|`.
  */
-function psql(sql: string): string[] {
+export function psql(sql: string): string[] {
   const output = execFileSync(
     'docker',
     [
