@@ -22,6 +22,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0014](0014-maintenance-jobs-on-platform-role.md) | Scheduled maintenance runs as the platform role, partitions through a definer function | Accepted |
 | [0015](0015-angular-material-instead-of-primeng.md) | Angular Material + CDK instead of PrimeNG (PrimeNG 22 licence change) | Accepted |
 | [0016](0016-stay-lifecycle-operations-are-atomic.md) | Stay lifecycle operations (check-in, walk-in, extension, room move, check-out) are atomic | Accepted |
+| [0017](0017-icon-font-subset-at-build-time.md) | Subset the icon font at build time with HarfBuzz | Accepted |
 
 ## Template
 

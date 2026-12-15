@@ -16,7 +16,6 @@ import {
 import { provideTheme } from '@hos/shared/design-tokens';
 import { provideI18n } from '@hos/shared/i18n';
 import { REALTIME_OPTIONS } from '@hos/shared/realtime';
-import { provideUi } from '@hos/shared/ui';
 import { staffShellRoutes } from '@hos/staff/shell';
 
 export const appConfig: ApplicationConfig = {
@@ -30,7 +29,6 @@ export const appConfig: ApplicationConfig = {
     ),
     provideRouter(staffShellRoutes, withComponentInputBinding()),
     provideI18n({ availableLanguages: ['en', 'tr'], defaultLanguage: 'en', storageKey: 'hos.staff.language' }),
-    provideUi(),
     provideTheme({ storageKey: 'hos.staff.theme' }),
     provideAuth(),
     {

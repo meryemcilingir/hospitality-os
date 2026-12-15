@@ -6,6 +6,14 @@
   "sourceRoot": "apps/staff/src",
   "tags": ["scope:staff", "type:app"],
   "targets": {
+    "icon-font": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/icon-font/subset-icon-font.mjs",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "build": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath}"],
@@ -31,8 +39,8 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "500kb",
-              "maximumError": "1mb"
+              "maximumWarning": "450kb",
+              "maximumError": "500kb"
             },
             {
               "type": "anyComponentStyle",
@@ -47,7 +55,8 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      }
+      },
+      "dependsOn": ["^build", "icon-font"]
     },
     "serve": {
       "continuous": true,
@@ -67,7 +76,8 @@
         "development": {
           "buildTarget": "staff:build:development"
         }
-      }
+      },
+      "dependsOn": ["icon-font"]
     },
     "serve-static": {
       "continuous": true,

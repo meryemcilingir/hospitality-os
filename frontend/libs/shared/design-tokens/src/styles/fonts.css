@@ -23,8 +23,10 @@
 @import '@fontsource/ibm-plex-mono/latin-ext-600.css';
 
 /*
- * Material Symbols Outlined, variable font with the FILL and wght axes (1.1 MB instead of 4 MB for all four axes):
- * enough for outlined (FILL 0) and critical filled (FILL 1) icons at weights 400/500. Declared here instead of
+ * Material Symbols Outlined, variable font with the FILL and wght axes: enough for outlined (FILL 0) and critical
+ * filled (FILL 1) icons at weights 400/500. The file is generated before every build and dev server
+ * (tools/icon-font/subset-icon-font.mjs, Nx target `icon-font`): only the icons the code uses, ≈ 25 kB instead of the
+ * full 1.1 MB; the build fails above 100 kB. Declared here instead of
  * importing the package CSS to use `font-display: block`: icons are ligatures, and `swap` would flash their names
  * ("cleaning_services") as text while the font loads.
  */
@@ -33,6 +35,5 @@
   font-style: normal;
   font-display: block;
   font-weight: 100 700;
-  src: url('@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-fill-normal.woff2')
-    format('woff2-variations');
+  src: url('../generated/material-symbols-outlined.woff2') format('woff2-variations');
 }

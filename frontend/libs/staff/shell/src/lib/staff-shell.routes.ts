@@ -1,32 +1,9 @@
 import { Routes } from '@angular/router';
-import { anonymousGuard, authGuard, contextSelectedGuard } from '@hos/shared/auth';
-import { frontDeskRoutes } from '@hos/staff/feature-front-desk';
-import { housekeepingRoutes } from '@hos/staff/feature-housekeeping';
-import { maintenanceRoutes } from '@hos/staff/feature-maintenance';
-import { operationsRoutes } from '@hos/staff/feature-operations';
 
 /**
- * Top-level routes of the staff app. Feature pages are lazy children of the layout (operations: 2.5, 2.6; front desk:
- * 1.13; housekeeping: 2.2; maintenance: 2.4).
+ * Top-level routes of the staff app: everything is one lazy chunk ({@link staffAppRoutes}), so the root config and the
+ * initial bundle stay free of the component library (performance-measurements.md §2).
  */
 export const staffShellRoutes: Routes = [
-  {
-    path: 'login',
-    canActivate: [anonymousGuard],
-    loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
-    title: 'HospitalityOS',
-  },
-  {
-    path: 'select-property',
-    canActivate: [authGuard],
-    loadComponent: () => import('./select-property/select-property.page').then((m) => m.SelectPropertyPage),
-    title: 'HospitalityOS',
-  },
-  {
-    path: '',
-    canActivate: [authGuard, contextSelectedGuard],
-    loadComponent: () => import('./layout/shell-layout.component').then((m) => m.ShellLayoutComponent),
-    children: [...operationsRoutes, ...frontDeskRoutes, ...housekeepingRoutes, ...maintenanceRoutes],
-  },
-  { path: '**', redirectTo: '' },
+  { path: '', loadChildren: () => import('./staff-app.routes').then((m) => m.staffAppRoutes) },
 ];

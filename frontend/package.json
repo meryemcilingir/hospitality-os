@@ -38,6 +38,7 @@
     "eslint": "^10.0.0",
     "eslint-config-prettier": "^10.0.0",
     "eslint-plugin-playwright": "^1.6.2",
+    "harfbuzzjs": "^1.6.4",
     "jsdom": "^31.2.0",
     "ng-openapi-gen": "~1.1.0",
     "nx": "24.1.1",
@@ -47,7 +48,8 @@
     "tslib": "^2.3.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.58.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wawoff2": "^2.0.1"
   },
   "dependencies": {
     "@angular/cdk": "~22.2.0",

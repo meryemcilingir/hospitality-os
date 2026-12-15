@@ -156,3 +156,32 @@ What is in it (bytes per package in the output, from the metafile):
   not touch the JS budget but is the largest saving for a phone on hotel Wi-Fi.
 
 Transloco, the router and Angular core stay; together with `common`, `rxjs` and `platform-browser` they are the floor (≈ 370 kB raw).
+
+### Applied (2026-12-15, owner approved 1–3)
+
+| | Before | After |
+|---|---:|---:|
+| Initial JS (raw) | 603.7 kB¹ | **395.6 kB** |
+| Initial JS (transfer) | — | **100.9 kB** |
+| Icon font | 1 120 kB | **24.3 kB** (97 icons) |
+
+¹ main at the time of the change, from its CI build (tasks 2.2/2.4/2.7 had added ≈ 9 kB since the measurement above).
+
+1. **Form-field defaults off the root config.** `provideUi()` (form-field defaults plus the dialog services, so dialog
+   content sees them) is provided on the app's one lazy top-level route; the root config no longer imports
+   `@angular/material`. F-3 checks that a dialog's form field has the outline appearance.
+2. **SignalR on demand.** `HUB_CONNECTION_FACTORY` imports `@microsoft/signalr` dynamically; `RealtimeConnection.start()`
+   tolerates a stop while the client loads and retries a failed load like a failed start (unit tests).
+3. **Icon font subset at build time** (ADR-0017): Nx target `staff:icon-font` before every build and dev server scans
+   the sources for icon names and writes a HarfBuzz subset; fails above 100 kB.
+
+**Budgets enforced in CI:** initial JS error at 500 kB (warning 450 kB) in `apps/staff/project.json`; the icon font
+step fails the build above 100 kB. Break attempt: `provideUi()` back in the root config → 619.4 kB, build fails with
+"bundle initial exceeded maximum budget".
+
+### CI note on §1 (2026-12-15)
+
+The first CI runs with the drain measurement (2 vCPU runner, F-1…F-4 before F-5) report ≈ 7–8 s for ≈ 100 events, the
+longest waits in housekeeping (6.6 s) or frontdesk (7.5 s) depending on the run, while billing stays at ≈ 25–40 ms.
+With one loop per outbox the drain is now bound by the slowest single module and by runner CPU, not by the order of
+the outboxes. To be watched in later runs before any further change.

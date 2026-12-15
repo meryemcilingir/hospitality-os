@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HubConnection } from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
 import { RealtimeConnection } from './realtime-connection';
 import { HUB_CONNECTION_FACTORY } from './hub-connection-factory';
 import { REALTIME_OPTIONS, RESTART_DELAYS_MS } from './realtime-options';
@@ -48,7 +48,7 @@ describe('RealtimeConnection', () => {
             const hub = new FakeHub();
             hub.startResult = nextStart();
             hubs.push(hub);
-            return hub as unknown as HubConnection;
+            return Promise.resolve(hub as unknown as HubConnection);
           },
         },
       ],
@@ -130,5 +130,50 @@ describe('RealtimeConnection', () => {
     expect(hubs).toHaveLength(2);
     expect(realtime.status()).toBe('connected');
     expect(received).toEqual([1]);
+  });
+
+  it('stop_while_the_signalr_client_loads_never_connects', async () => {
+    let loaded!: () => void;
+    const loading = new Promise<void>((resolve) => (loaded = resolve));
+    const hub = new FakeHub();
+    TestBed.overrideProvider(HUB_CONNECTION_FACTORY, {
+      useValue: async () => {
+        await loading;
+        return hub as unknown as HubConnection;
+      },
+    });
+    const realtime = TestBed.inject(RealtimeConnection);
+
+    const started = realtime.start();
+    void realtime.start(); // a second start while loading creates nothing more
+    await realtime.stop();
+    loaded();
+    await started;
+
+    expect(hub.start).not.toHaveBeenCalled();
+    expect(realtime.status()).toBe('disconnected');
+  });
+
+  it('a_failed_client_load_is_retried_like_a_failed_start', async () => {
+    let attempts = 0;
+    const hub = new FakeHub();
+    hub.startResult = Promise.resolve();
+    TestBed.overrideProvider(HUB_CONNECTION_FACTORY, {
+      useValue: async () => {
+        attempts++;
+        if (attempts === 1) {
+          throw new Error('chunk failed to load');
+        }
+        return hub as unknown as HubConnection;
+      },
+    });
+    const realtime = TestBed.inject(RealtimeConnection);
+
+    await realtime.start();
+    expect(realtime.status()).toBe('reconnecting');
+    await vi.advanceTimersByTimeAsync(RESTART_DELAYS_MS[0] ?? 0);
+
+    expect(attempts).toBe(2);
+    expect(realtime.status()).toBe('connected');
   });
 });
