@@ -30,12 +30,29 @@ The demo is a product feature, not an afterthought: it is what a reviewer sees f
 - `POST /api/demo/sandboxes/{id}/switch-role { role: "Receptionist" }` returns a **real staff JWT** for the seeded demo user with that role in that sandbox (and a guest access token for the guest role).
 - The endpoint is registered only when `Demo:Enabled = true` and refuses any tenant with `IsDemo = false` (T6). A test asserts both.
 - Result: reviewers exercise the **real** authentication and permission system; switching to Housekeeper genuinely hides folio data.
+- **Current state (task 2.10):** `POST /api/demo/sandboxes/{id}/switch-role` (Identity) with the demo token in the
+  `X-Demo-Token` header and `{ role: Receptionist|Housekeeper|Technician|Manager, hotel: Hotel|Sibling }`. Platform
+  (`IDemoSandboxAccess`) checks the token (SHA-256, constant time), the expiry and that both tenants are demo tenants;
+  Identity then signs in as the seeded user with that role (REC, HK, TEC, GM) through the normal session path —
+  a session row and an access token, **no refresh token**: several roles are open at once in one browser and the
+  refresh cookie is shared by all its windows, so a panel renews by switching again. Unknown sandbox, wrong token and
+  expiry all answer 404 (`demo.sandbox_not_found`), checked before the body. `GET /api/demo/sandboxes/{id}` (expiry
+  and hotels) and `DELETE /api/demo/sandboxes/{id}` (reset) take the same header. Guests (v0.2) are not in the role bar yet.
 
 ## 4. Multi-panel view
 
 - Demo shell renders up to 3 panels; each panel is an `<iframe>` of the staff or guest app with its own token (same origin, separate storage partition via a `panelId` query param that namespaces local state).
 - Presets: "Check-out → housekeeping" and "Out-of-order conflict" (v0.1), "Room service flow" and "Guest request with SLA" (v0.2), "AI concierge order" (v0.3).
 - Panels are responsive: on mobile, the shell shows one panel with a tab bar.
+- **Current state (task 2.10):** `/demo` in the staff app (`libs/staff/feature-demo`): start page (also linked from
+  the sign-in page), then the shell — role bar (one role alone), presets "Check-out → Housekeeping" (receptionist front
+  desk, housekeeper phone at 400 px, manager room board) and "Out-of-order conflict" (manager blocks a room, receptionist
+  sees the conflict, technician's work orders), expiry banner ("resets in 2 h 51 min") with "Reset now" (confirm),
+  a 6-step skippable tour (non-modal, remembered in the browser). A panel is the staff app in an iframe opened with
+  `?demoPanel=<Role>:Hotel`; on its first load the app moves that into `window.name`, which survives navigation inside
+  the frame, and its `AuthStore` takes its session from the role switch instead of the refresh cookie. The sandbox (id,
+  token, expiry, hotels) is kept in `localStorage`. nginx allows same-origin framing only (`X-Frame-Options: SAMEORIGIN`,
+  `frame-ancestors 'self'`).
 
 ## 5. Tenant Isolation Playground
 

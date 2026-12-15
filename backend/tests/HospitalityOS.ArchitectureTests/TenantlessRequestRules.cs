@@ -16,6 +16,7 @@ internal static class TenantlessRequestRules
         "HospitalityOS.Modules.Identity.Features.RefreshSession.RefreshSession",
         "HospitalityOS.Modules.Identity.Features.Logout.Logout",
         "HospitalityOS.Modules.Identity.Features.SelectProperty.SelectProperty",
+        "HospitalityOS.Modules.Identity.Features.SwitchDemoRole.SwitchDemoRole",
     };
 
     /// <summary>Concrete types in <paramref name="assemblies"/> that implement the marker.</summary>

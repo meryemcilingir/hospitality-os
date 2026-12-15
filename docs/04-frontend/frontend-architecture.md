@@ -30,7 +30,7 @@ libs/
 │   ├── shell/              layout, navigation by role, property switcher, notification bell
 │   ├── feature-front-desk/ feature-reservations/ feature-housekeeping/ feature-maintenance/
 │   ├── feature-kitchen/    feature-service/ feature-management/ feature-settings/
-│   ├── feature-demo/       demo shell, role switcher, multi-panel, isolation playground, simulator controls
+│   ├── feature-demo/       demo shell, role switcher, multi-panel, isolation playground, simulator controls (2.10: start page, shell, tour)
 │   └── data-access-*/      feature stores per domain
 └── guest/
     ├── shell/

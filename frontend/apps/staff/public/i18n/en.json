@@ -11,7 +11,9 @@
       "auth.invalid_credentials": "Email or password is incorrect.",
       "auth.no_active_membership": "Your account has no active hotel access. Ask your manager.",
       "generic": "Sign-in failed. Please try again."
-    }
+    },
+    "demoPrompt": "Just looking around?",
+    "demoLink": "Open the live demo"
   },
   "selectProperty": {
     "title": "Choose a property",
@@ -818,6 +820,87 @@
       "room-ready": "Room {{ room }} is ready for today's arrival",
       "return-to-service": "Work on room {{ room }} is done — return it to service?",
       "oos-prolonged": "Room {{ room }} has been out of service for {{ days }} days"
+    }
+  },
+  "demo": {
+    "start": {
+      "title": "Explore a live hotel",
+      "lead": "Get your own copy of a 42-room boutique hotel in the middle of its day. Nobody else sees what you change.",
+      "point1": "Rooms in every state: guests arriving and leaving, rooms being cleaned, two rooms out of order.",
+      "point2": "Sign in as the receptionist, the housekeeper, the technician or the manager, side by side.",
+      "point3": "Your hotel stays for three hours, then it resets.",
+      "button": "Start the demo",
+      "preparing": "Preparing your hotel…",
+      "staff": "Hotel staff?",
+      "signIn": "Sign in",
+      "errors": {
+        "limited": "Several demo hotels were started from your network in the last hour. Please try again later.",
+        "unavailable": "The demo hotel is not available right now. Please try again in a few minutes.",
+        "generic": "The demo could not start. Please try again."
+      }
+    },
+    "roleBar": "Sign in as",
+    "presetBar": "Side by side",
+    "panels": "Demo panels",
+    "roles": {
+      "Receptionist": "Receptionist",
+      "Housekeeper": "Housekeeper",
+      "Technician": "Technician",
+      "Manager": "Manager"
+    },
+    "presets": {
+      "checkoutHousekeeping": "Check-out → Housekeeping",
+      "oooConflict": "Out-of-order conflict"
+    },
+    "hints": {
+      "checkOut": "Check out a departing guest.",
+      "phone": "The housekeeper's phone: tasks appear live.",
+      "board": "The room board updates as rooms change.",
+      "block": "Take a room out of order.",
+      "conflict": "The arrival in that room becomes a conflict.",
+      "workOrders": "The work order lands with maintenance.",
+      "receptionist": "Arrivals, departures and reservations.",
+      "housekeeper": "Today's cleaning, one tap per step.",
+      "technician": "Work orders to fix.",
+      "manager": "The whole hotel at a glance."
+    },
+    "resetsIn": "This demo hotel resets in {{hours}} h {{minutes}} min.",
+    "expired": "This demo hotel has been reset.",
+    "reset": "Reset now",
+    "resetConfirm": "Start again with a fresh hotel?",
+    "resetYes": "Reset",
+    "resetNo": "Cancel",
+    "tour": {
+      "open": "Tour",
+      "progress": "Step {{step}} of {{total}}",
+      "skip": "Skip tour",
+      "back": "Back",
+      "next": "Next",
+      "done": "Done",
+      "welcome": {
+        "title": "Welcome to your hotel",
+        "text": "This hotel is yours for the next {{minutes}} minutes: real data, real permissions, nobody else in it."
+      },
+      "panels": {
+        "title": "Three people, one hotel",
+        "text": "Each panel is a different person, signed in with their own role. What one does, the others see live."
+      },
+      "checkOut": {
+        "title": "Check a guest out",
+        "text": "In the receptionist's panel, open a departure and check the guest out."
+      },
+      "watch": {
+        "title": "Watch the hotel react",
+        "text": "The room turns dirty on the board and a cleaning task appears on the housekeeper's phone, without reloading."
+      },
+      "conflict": {
+        "title": "Take a room out of order",
+        "text": "The manager blocks a room for repairs; a guest booked into it shows up as a conflict at the front desk."
+      },
+      "roles": {
+        "title": "Try any role",
+        "text": "Use the role bar to sign in as someone else. Permissions really change: a housekeeper cannot open a guest's bill."
+      }
     }
   }
 }

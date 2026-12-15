@@ -112,6 +112,23 @@ internal sealed partial class DemoSandboxes(
         return cloned;
     }
 
+    /// <summary>The names and accent colours of an open sandbox's two hotels, each read in its own tenant context.</summary>
+    public async Task<(ClonedTenant Hotel, ClonedTenant Sibling)> DescribeAsync(Guid hotel, Guid sibling, CancellationToken cancellationToken) =>
+        (await DescribeTenantAsync(hotel, cancellationToken).ConfigureAwait(false), await DescribeTenantAsync(sibling, cancellationToken).ConfigureAwait(false));
+
+    private async Task<ClonedTenant> DescribeTenantAsync(Guid tenant, CancellationToken cancellationToken)
+    {
+        await using var connection = await app.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            "SELECT set_config('app.tenant_id', @t::text, true); SELECT name, accent_light, accent_dark FROM platform.tenants WHERE id = @t;", connection, transaction);
+        command.Parameters.AddWithValue("t", tenant);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
+        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        return new ClonedTenant(tenant, reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), 0, TimeSpan.Zero);
+    }
+
     /// <summary>Deletes every sandbox whose time is up. Returns how many were deleted.</summary>
     public async Task<int> DeleteExpiredAsync(CancellationToken cancellationToken)
     {

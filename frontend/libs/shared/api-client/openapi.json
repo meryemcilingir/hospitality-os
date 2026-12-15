@@ -6,6 +6,77 @@
     "version": "v1"
   },
   "paths": {
+    "/api/demo/sandboxes/{sandboxId}/switch-role": {
+      "post": {
+        "tags": [
+          "Demo"
+        ],
+        "operationId": "SwitchDemoRole",
+        "parameters": [
+          {
+            "name": "sandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchDemoRoleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/room-type-inventory": {
       "get": {
         "tags": [
@@ -276,6 +347,79 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/sandboxes/{sandboxId}": {
+      "get": {
+        "tags": [
+          "Demo"
+        ],
+        "operationId": "GetDemoSandbox",
+        "parameters": [
+          {
+            "name": "sandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSandboxStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Demo"
+        ],
+        "operationId": "DeleteDemoSandbox",
+        "parameters": [
+          {
+            "name": "sandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5645,6 +5789,31 @@
           }
         }
       },
+      "DemoSandboxStatusResponse": {
+        "required": [
+          "id",
+          "expiresAt",
+          "hotel",
+          "sibling"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hotel": {
+            "$ref": "#/components/schemas/DemoHotelResponse"
+          },
+          "sibling": {
+            "$ref": "#/components/schemas/DemoHotelResponse"
+          }
+        }
+      },
       "EntryType": {
         "enum": [
           "Charge",
@@ -7978,6 +8147,24 @@
           "CheckedOut"
         ]
       },
+      "SwitchDemoRoleBody": {
+        "required": [
+          "role",
+          "hotel"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "hotel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TimelineEntryResponse": {
         "required": [
           "sequence",
@@ -8302,6 +8489,9 @@
   },
   "tags": [
     {
+      "name": "Demo"
+    },
+    {
       "name": "Inventory"
     },
     {
@@ -8312,9 +8502,6 @@
     },
     {
       "name": "Outbox"
-    },
-    {
-      "name": "Demo"
     },
     {
       "name": "Sessions"

@@ -53,12 +53,19 @@ internal sealed record IsolationSeed(SeededTenant A, SeededUser UserA, SeededTen
     }
 
     /// <summary>
+    /// A demo sandbox that is not A's (task 2.10): its routes need the sandbox's demo token, which A's session does not
+    /// carry, so they must answer 404. Set by the suite once the sandbox exists.
+    /// </summary>
+    public Guid DemoSandbox { get; set; } = Guid.CreateVersion7();
+
+    /// <summary>
     /// B's resource for a route parameter, by name or — for <c>{id}</c> — by the resource segment before it.
     /// A new tenant resource with its own route parameter must be added here; until then the suite fails for it.
     /// </summary>
     public string? ForeignId(string parameter, string? resource) => (parameter.ToUpperInvariant(), resource?.ToUpperInvariant()) switch
     {
         ("TENANTID", _) or ("ID", "TENANTS") => B.TenantId.ToString(),
+        ("SANDBOXID", _) => DemoSandbox.ToString(),
         ("PROPERTYID", _) or ("ID", "PROPERTIES") => B.PropertyId.ToString(),
         ("USERID", _) or ("ID", "USERS") => UserB.UserId.ToString(),
         ("FLOORID", _) or ("ID", "FLOORS") => HotelB.FloorId.ToString(),

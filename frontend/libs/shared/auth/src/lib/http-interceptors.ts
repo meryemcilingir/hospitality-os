@@ -6,7 +6,7 @@ import { AuthStore } from './auth.store';
 /** Marks a request that was already retried after a refresh, so a second 401 is final. */
 const RETRIED_AFTER_REFRESH = new HttpContextToken<boolean>(() => false);
 
-/** Session endpoints authenticate with the refresh cookie and must never trigger a refresh themselves. */
+/** Session endpoints authenticate with the refresh cookie (demo endpoints with the demo token) and never trigger a refresh. */
 const NO_REFRESH_PATHS = ['/api/sessions', '/api/sessions/current', '/api/sessions/current/refresh'];
 
 function pathOf(url: string): string | null {
@@ -37,7 +37,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthStore);
   const path = pathOf(request.url);
   const outgoing = withToken(request, auth.accessToken());
-  if (path !== null && NO_REFRESH_PATHS.includes(path)) {
+  if (path !== null && (NO_REFRESH_PATHS.includes(path) || path.startsWith('/api/demo/'))) {
     return next(outgoing);
   }
 

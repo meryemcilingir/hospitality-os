@@ -33,6 +33,7 @@ public static class PlatformModule
         services.AddOptions<DemoOptions>().BindConfiguration(DemoOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<TenantCloner>();
         services.AddScoped<DemoSandboxes>();
+        services.AddScoped<IDemoSandboxAccess, DemoSandboxAccess>();
         services.AddScoped<DemoTemplates>();
         services.AddScoped<IDemoTemplates>(provider => provider.GetRequiredService<DemoTemplates>());
         services.AddHostedService<DemoSandboxCleanupService>();

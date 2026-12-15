@@ -186,3 +186,6 @@ failed, refresh-token reuse, demo sandbox created and deleted. Append-only and w
 no SELECT, UPDATE, DELETE); forced RLS whose policy also admits rows without a tenant when no tenant context is set; read
 by `hos_platform` (the platform admin screen comes later). No e-mail address is stored for unknown accounts.
 Impersonation and exports get their events when those features exist.
+
+**Framing (task 2.10):** the staff app may be framed by its own origin only (`X-Frame-Options: SAMEORIGIN`,
+`Content-Security-Policy: frame-ancestors 'self'`): the demo shell shows it in panels; no other site can frame it.

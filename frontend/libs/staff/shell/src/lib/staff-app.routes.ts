@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { anonymousGuard, authGuard, contextSelectedGuard } from '@hos/shared/auth';
 import { provideUi } from '@hos/shared/ui';
+import { demoRoutes } from '@hos/staff/feature-demo';
 import { frontDeskRoutes } from '@hos/staff/feature-front-desk';
 import { housekeepingRoutes } from '@hos/staff/feature-housekeeping';
 import { maintenanceRoutes } from '@hos/staff/feature-maintenance';
@@ -22,6 +23,8 @@ export const staffAppRoutes: Routes = [
         loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
         title: 'HospitalityOS',
       },
+      // The public demo (tasks 2.10, 2.11): no staff session, its own full-screen shell.
+      ...demoRoutes,
       {
         path: 'select-property',
         canActivate: [authGuard],
