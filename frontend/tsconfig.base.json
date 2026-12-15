@@ -34,6 +34,7 @@
       "@hos/staff/data-access-notifications": ["./libs/staff/data-access-notifications/src/index.ts"],
       "@hos/staff/data-access-operations": ["./libs/staff/data-access-operations/src/index.ts"],
       "@hos/staff/feature-front-desk": ["./libs/staff/feature-front-desk/src/index.ts"],
+      "@hos/staff/feature-demo": ["./libs/staff/feature-demo/src/index.ts"],
       "@hos/staff/feature-housekeeping": ["./libs/staff/feature-housekeeping/src/index.ts"],
       "@hos/staff/feature-maintenance": ["./libs/staff/feature-maintenance/src/index.ts"],
       "@hos/staff/feature-operations": ["./libs/staff/feature-operations/src/index.ts"],

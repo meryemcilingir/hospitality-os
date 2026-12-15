@@ -1,4 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
 import {
   Api,
@@ -10,6 +11,8 @@ import {
   SessionResponse,
 } from '@hos/shared/api-client';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import { firstValueFrom } from 'rxjs';
+import { DemoPanel, readDemoSandbox, resolveDemoPanel } from './demo-sandbox';
 
 /** `unknown` until the startup refresh attempt has answered; then `anonymous` or `authenticated`. */
 export type AuthStatus = 'unknown' | 'anonymous' | 'authenticated';
@@ -34,6 +37,10 @@ const initialState: AuthState = { status: 'unknown', session: null, permissions:
  * sends to `/api/sessions/current/*`; the access token is kept in memory and refreshed ahead of expiry, on a 401
  * (via the interceptor) and once at startup to restore a session after a reload. Concurrent refreshes share one
  * request: the API treats a second use of a refresh token as theft and revokes the session.
+ *
+ * Inside the demo shell (an iframe named as a demo panel, task 2.10) the session comes from the demo role switch
+ * instead: a real access token for the panel's role, renewed by switching again with the sandbox's demo token. Panels
+ * never use the refresh cookie, which all windows of the origin share.
  */
 export const AuthStore = signalStore(
   { providedIn: 'root' },
@@ -78,6 +85,9 @@ export const AuthStore = signalStore(
   })),
   withMethods((store) => {
     const api = inject(Api);
+    const http = inject(HttpClient);
+    const window = inject(DOCUMENT).defaultView;
+    const demoPanel: DemoPanel | null = resolveDemoPanel(window);
     let refreshing: Promise<boolean> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -103,14 +113,35 @@ export const AuthStore = signalStore(
       }
     };
 
+    /** A demo panel's session: the role switch with the sandbox's token (no sandbox → no session). */
+    const switchDemoRole = async (panel: DemoPanel): Promise<SessionResponse> => {
+      const sandbox = readDemoSandbox(window?.localStorage);
+      if (!sandbox) {
+        throw new HttpErrorResponse({ status: 401 });
+      }
+      return firstValueFrom(
+        http.post<SessionResponse>(
+          `/api/demo/sandboxes/${sandbox.id}/switch-role`,
+          { role: panel.role, hotel: panel.hotel },
+          { headers: { 'X-Demo-Token': sandbox.token } },
+        ),
+      );
+    };
+
     const refresh = (): Promise<boolean> => {
       refreshing ??= (async () => {
         try {
-          await apply(await api.invoke(refreshSession));
+          await apply(demoPanel ? await switchDemoRole(demoPanel) : await api.invoke(refreshSession));
           return true;
         } catch (error) {
-          // 401: the session is gone (expired, revoked, reused). Anything else (network) keeps the current token.
-          if (!(error instanceof HttpErrorResponse) || error.status === 401 || store.status() === 'unknown') {
+          // 401: the session is gone (expired, revoked, reused); 404: the demo sandbox is gone. Anything else (network)
+          // keeps the current token.
+          if (
+            !(error instanceof HttpErrorResponse) ||
+            error.status === 401 ||
+            error.status === 404 ||
+            store.status() === 'unknown'
+          ) {
             clear();
           }
           return false;
@@ -134,6 +165,9 @@ export const AuthStore = signalStore(
     };
 
     return {
+      /** The demo panel this window is (inside the demo shell), or `null`. */
+      demoPanel: (): DemoPanel | null => demoPanel,
+
       /** Startup: a refresh with the cookie restores the session after a reload; no cookie → anonymous. */
       async restore(): Promise<void> {
         if (store.status() === 'unknown') {
@@ -155,6 +189,10 @@ export const AuthStore = signalStore(
 
       /** Ends the session on the server (cookie cleared there) and forgets it here, even when the call fails. */
       async logout(): Promise<void> {
+        if (demoPanel) {
+          clear();
+          return;
+        }
         try {
           await api.invoke(logoutOperation);
         } catch {

@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Demo shell (task 2.10, ADR-0007): `/demo` start page (linked from sign-in), role bar with real sign-ins (`POST /api/demo/sandboxes/{id}/switch-role`: Receptionist, Housekeeper, Technician, Manager — real tokens, real permissions), side-by-side presets "Check-out → Housekeeping" and "Out-of-order conflict", one panel with tabs on a phone, 6-step guided tour, "resets in … h … min" banner with Reset (`DELETE /api/demo/sandboxes/{id}`). Demo endpoints exist only in demo mode (T6, tested).
+
+### Security
+- The staff app can be framed by its own origin only (`SAMEORIGIN`, `frame-ancestors 'self'`), for the demo panels.
+
+### Added
 - Demo sandboxes (task 2.9, ADR-0006, ADR-0018): `POST /api/demo/sandboxes` clones the frozen demo templates — the template hotel and its sibling **Harbor City Hotel** (new demo tenant: 24 rooms, London, GBP, a week of history) — into two new demo tenants with every date moved to today, in 0.8–1.0 s (measured in the compose stack); every sandbox shows the design brief's exact picture. 3 h lifetime, clean-up every 5 minutes, at most 50 active sandboxes (the oldest goes), 3 new sandboxes per IP and hour. Demo endpoints exist only with `Demo:Enabled` (rule T6, tested).
 - Tenant accent colours: `platform.tenants.accent_light/accent_dark`, in the session response (`tenants[].accent`, additive) and applied by the staff app through the contrast-checked accent mechanism; Aurora bronze, Harbor blue.
 - Demo users `technician@aurora.test` (TEC) and `manager@aurora.test` (GM) for the role switch.

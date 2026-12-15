@@ -25,4 +25,5 @@ public static class SecurityEventKinds
     public const string RefreshTokenReused = "session.refresh_token_reused";
     public const string DemoSandboxCreated = "demo.sandbox_created";
     public const string DemoSandboxDeleted = "demo.sandbox_deleted";
+    public const string DemoRoleSwitched = "demo.role_switched";
 }

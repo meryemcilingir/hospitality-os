@@ -27,13 +27,13 @@ import {
   MatSidenavContainer,
   MatSidenavContent,
   ThemeToggleComponent,
+  LANGUAGE_LABELS,
 } from '@hos/shared/ui';
 import { formatDate, formatTime } from '@hos/shared/util';
 import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
 import { NOTIFICATIONS_PERMISSION, NotificationsStore } from '@hos/staff/data-access-notifications';
 import { BusinessDayStore, RoomBoardStore, TimelineStore } from '@hos/staff/data-access-operations';
 import { map } from 'rxjs';
-import { LANGUAGE_LABELS } from '../language-switcher/language-switcher.component';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { visibleNavigation } from './navigation';
 

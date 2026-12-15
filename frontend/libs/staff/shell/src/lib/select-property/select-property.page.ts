@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent, MatButton, MatCard, MatProgressBar } from '@hos/shared/ui';
-import { PublicFrameComponent } from '../public-frame/public-frame.component';
+import { IconComponent, MatButton, MatCard, MatProgressBar, PublicFrameComponent } from '@hos/shared/ui';
 
 interface PropertyChoice {
   readonly tenantId: string;

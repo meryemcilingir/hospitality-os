@@ -5,3 +5,5 @@ export * from './lib/material';
 export * from './lib/provide-ui';
 export * from './lib/theme-toggle/theme-toggle.component';
 export * from './lib/live-highlight/live-highlight.directive';
+export * from './lib/language-switcher/language-switcher.component';
+export * from './lib/public-frame/public-frame.component';

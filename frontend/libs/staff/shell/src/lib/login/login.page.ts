@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
 import { FormGroupDirective, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
 import {
@@ -13,9 +13,9 @@ import {
   MatInput,
   MatLabel,
   MatProgressBar,
+  PublicFrameComponent,
 } from '@hos/shared/ui';
 import { problemCode } from '@hos/shared/util';
-import { PublicFrameComponent } from '../public-frame/public-frame.component';
 
 /** Error codes of `POST /api/sessions` with their own message; anything else is a generic failure. */
 const KNOWN_ERRORS = ['auth.invalid_credentials', 'auth.no_active_membership'];
@@ -24,6 +24,7 @@ const KNOWN_ERRORS = ['auth.invalid_credentials', 'auth.no_active_membership'];
   selector: 'hos-login-page',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     TranslocoPipe,
     MatCard,
     MatCardContent,
@@ -78,6 +79,9 @@ const KNOWN_ERRORS = ['auth.invalid_credentials', 'auth.no_active_membership'];
                 {{ 'login.submit' | transloco }}
               </button>
             </form>
+            <p class="mt-6 mb-0 border-t border-hos-divider pt-4 text-center text-hos-sm text-hos-text-secondary">
+              {{ 'login.demoPrompt' | transloco }} <a routerLink="/demo">{{ 'login.demoLink' | transloco }}</a>
+            </p>
           </div>
         </mat-card-content>
       </mat-card>

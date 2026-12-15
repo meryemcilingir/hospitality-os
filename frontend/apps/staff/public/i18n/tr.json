@@ -11,7 +11,9 @@
       "auth.invalid_credentials": "E-posta veya parola hatalı.",
       "auth.no_active_membership": "Hesabınızın etkin bir otel erişimi yok. Yöneticinize başvurun.",
       "generic": "Giriş yapılamadı. Lütfen tekrar deneyin."
-    }
+    },
+    "demoPrompt": "Sadece göz mü atıyorsunuz?",
+    "demoLink": "Canlı demoyu açın"
   },
   "selectProperty": {
     "title": "Tesis seçin",
@@ -818,6 +820,87 @@
       "room-ready": "Oda {{ room }} bugünkü varış için hazır",
       "return-to-service": "Oda {{ room }} için iş bitti — hizmete dönsün mü?",
       "oos-prolonged": "Oda {{ room }} {{ days }} gündür hizmet dışı"
+    }
+  },
+  "demo": {
+    "start": {
+      "title": "Canlı bir oteli keşfedin",
+      "lead": "Gününün ortasındaki 42 odalı bir butik otelin size ait bir kopyasını alın. Yaptıklarınızı başka kimse görmez.",
+      "point1": "Her durumda odalar: gelen ve ayrılan misafirler, temizlenen odalar, arızalı iki oda.",
+      "point2": "Resepsiyonist, kat görevlisi, teknisyen veya müdür olarak, yan yana giriş yapın.",
+      "point3": "Oteliniz üç saat kalır, sonra sıfırlanır.",
+      "button": "Demoyu başlat",
+      "preparing": "Oteliniz hazırlanıyor…",
+      "staff": "Otel çalışanı mısınız?",
+      "signIn": "Giriş yapın",
+      "errors": {
+        "limited": "Son bir saatte ağınızdan birkaç demo oteli başlatıldı. Lütfen daha sonra tekrar deneyin.",
+        "unavailable": "Demo oteli şu anda kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin.",
+        "generic": "Demo başlatılamadı. Lütfen tekrar deneyin."
+      }
+    },
+    "roleBar": "Giriş rolü",
+    "presetBar": "Yan yana",
+    "panels": "Demo panelleri",
+    "roles": {
+      "Receptionist": "Resepsiyonist",
+      "Housekeeper": "Kat görevlisi",
+      "Technician": "Teknisyen",
+      "Manager": "Müdür"
+    },
+    "presets": {
+      "checkoutHousekeeping": "Çıkış → Kat hizmetleri",
+      "oooConflict": "Arızalı oda çakışması"
+    },
+    "hints": {
+      "checkOut": "Ayrılan bir misafirin çıkışını yapın.",
+      "phone": "Kat görevlisinin telefonu: görevler canlı gelir.",
+      "board": "Oda panosu odalar değiştikçe güncellenir.",
+      "block": "Bir odayı arızalı olarak kapatın.",
+      "conflict": "O odadaki varış bir çakışmaya dönüşür.",
+      "workOrders": "İş emri bakıma düşer.",
+      "receptionist": "Varışlar, çıkışlar ve rezervasyonlar.",
+      "housekeeper": "Bugünün temizliği, her adım tek dokunuş.",
+      "technician": "Yapılacak iş emirleri.",
+      "manager": "Otelin tamamı tek bakışta."
+    },
+    "resetsIn": "Bu demo oteli {{hours}} sa {{minutes}} dk sonra sıfırlanacak.",
+    "expired": "Bu demo oteli sıfırlandı.",
+    "reset": "Şimdi sıfırla",
+    "resetConfirm": "Yeni bir otelle baştan başlansın mı?",
+    "resetYes": "Sıfırla",
+    "resetNo": "Vazgeç",
+    "tour": {
+      "open": "Tur",
+      "progress": "Adım {{step}} / {{total}}",
+      "skip": "Turu geç",
+      "back": "Geri",
+      "next": "İleri",
+      "done": "Bitti",
+      "welcome": {
+        "title": "Otelinize hoş geldiniz",
+        "text": "Bu otel {{minutes}} dakika boyunca sizin: gerçek veri, gerçek yetkiler, içinde başka kimse yok."
+      },
+      "panels": {
+        "title": "Üç kişi, tek otel",
+        "text": "Her panel, kendi rolüyle giriş yapmış farklı bir kişi. Birinin yaptığını diğerleri canlı görür."
+      },
+      "checkOut": {
+        "title": "Bir misafirin çıkışını yapın",
+        "text": "Resepsiyonist panelinde bir çıkışı açın ve misafirin çıkışını yapın."
+      },
+      "watch": {
+        "title": "Otelin tepkisini izleyin",
+        "text": "Oda panoda kirliye döner ve kat görevlisinin telefonunda sayfa yenilenmeden bir temizlik görevi belirir."
+      },
+      "conflict": {
+        "title": "Bir odayı arızalı olarak kapatın",
+        "text": "Müdür bir odayı onarım için kapatır; o odaya rezervasyonu olan misafir resepsiyonda çakışma olarak görünür."
+      },
+      "roles": {
+        "title": "Her rolü deneyin",
+        "text": "Rol çubuğuyla başka biri olarak giriş yapın. Yetkiler gerçekten değişir: kat görevlisi misafirin hesabını açamaz."
+      }
     }
   }
 }

@@ -38,6 +38,24 @@ for (const viewport of A11Y_VIEWPORTS) {
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       });
 
+      test('demo screens have no serious accessibility violations', async ({ page }, testInfo) => {
+        const check = (label: string) =>
+          expectNoSeriousA11yViolations(page, testInfo, `${label} (${theme}, ${viewport.name})`);
+
+        await page.goto('/demo');
+        await expect(page.getByRole('button', { name: 'Start the demo' })).toBeVisible();
+        await check('Demo start');
+
+        await page.getByRole('button', { name: 'Start the demo' }).click();
+        await expect(page.getByTestId('demo-tour')).toBeVisible();
+        await expect(
+          page.locator('section[data-demo-role] iframe').first().contentFrame().getByRole('heading', { level: 1 }),
+        ).toBeVisible({
+          timeout: 20_000,
+        });
+        await check('Demo shell with tour');
+      });
+
       test('front office screens have no serious accessibility violations', async ({ page }, testInfo) => {
         const check = (label: string) =>
           expectNoSeriousA11yViolations(page, testInfo, `${label} (${theme}, ${viewport.name})`);

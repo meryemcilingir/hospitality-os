@@ -62,6 +62,9 @@ public static class IdentityModule
         var me = endpoints.MapGroup("/api/me").WithTags("Me");
         GetMyPermissionsEndpoint.Map(me);
 
+        // Demo role switch (task 2.10, ADR-0007): only in demo mode (T6).
+        Features.SwitchDemoRole.SwitchDemoRoleEndpoint.Map(endpoints);
+
         return endpoints;
     }
 }

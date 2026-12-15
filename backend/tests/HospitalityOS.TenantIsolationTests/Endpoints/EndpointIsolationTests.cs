@@ -23,7 +23,7 @@ public sealed class EndpointIsolationTests(PostgresFixture database, EndpointIso
     public async Task T1_T2_every_endpoint_refuses_tenant_A_access_to_tenant_B()
     {
         var seed = await IsolationSeed.CreateAsync(database, Token);
-        await FreezeDemoTemplatesAsync();
+        seed.DemoSandbox = await FreezeDemoTemplatesAsync();
         var endpoints = database.Api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
 
         var report = await EndpointIsolationSuite.RunAsync(database.Api, database, seed, endpoints, Token);
@@ -55,13 +55,17 @@ public sealed class EndpointIsolationTests(PostgresFixture database, EndpointIso
     /// The demo endpoint (task 2.9) answers 503 without demo templates; frozen from the dev seed's hotels, it really
     /// clones them during the suite (tenant A's session, nothing of B's), so its answer is checked like any other.
     /// </summary>
-    private async Task FreezeDemoTemplatesAsync()
+    private async Task<Guid> FreezeDemoTemplatesAsync()
     {
         await database.LoadDevSeedAsync(Token);
         await using var scope = database.Api.Services.CreateAsyncScope();
         var templates = scope.ServiceProvider.GetRequiredService<HospitalityOS.Modules.Platform.Contracts.IDemoTemplates>();
         await templates.SnapshotAsync("aurora", DevSeed.Tenant, "Europe/Istanbul", Token);
         await templates.SnapshotAsync("harbor", new HospitalityOS.BuildingBlocks.Tenancy.TenantId(Guid.Parse("0193c000-0000-7000-8002-000000000001")), "Europe/London", Token);
+
+        // Someone else's sandbox: A's session holds no demo token for it.
+        using var visitor = database.Api.CreateHttpsClient();
+        return (await visitor.PostJsonAsync("/api/demo/sandboxes", new { }, Token)).Body.GetProperty("id").GetGuid();
     }
 
     private static async Task PublishAsync(IsolationReport report)
