@@ -26,6 +26,8 @@ export type { CreateReservation } from './models/create-reservation';
 export type { CreateRoom } from './models/create-room';
 export type { CreateRoomType } from './models/create-room-type';
 export type { CreateWorkOrder } from './models/create-work-order';
+export type { DemoHotelResponse } from './models/demo-hotel-response';
+export type { DemoSandboxResponse } from './models/demo-sandbox-response';
 export type { EntryType } from './models/entry-type';
 export type { ExtendStayBody } from './models/extend-stay-body';
 export type { ExtendStayResponse } from './models/extend-stay-response';
@@ -91,6 +93,7 @@ export type { RoomTypeInventoryResponse } from './models/room-type-inventory-res
 export type { RoomTypeInventoryRow } from './models/room-type-inventory-row';
 export type { RoomTypeResponse } from './models/room-type-response';
 export type { SelectProperty } from './models/select-property';
+export type { SessionAccent } from './models/session-accent';
 export type { SessionProperty } from './models/session-property';
 export type { SessionResponse } from './models/session-response';
 export type { SessionRoleAssignment } from './models/session-role-assignment';

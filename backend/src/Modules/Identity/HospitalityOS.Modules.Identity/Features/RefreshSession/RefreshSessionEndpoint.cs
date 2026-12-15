@@ -29,5 +29,7 @@ internal static class RefreshSessionEndpoint
             .WithName("RefreshSession")
             .Produces<SessionResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting(RateLimitPolicies.Refresh)
             .AllowAnonymousWithoutPermission(SessionHttp.ExemptionReason);
 }

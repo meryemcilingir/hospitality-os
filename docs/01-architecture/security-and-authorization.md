@@ -149,7 +149,7 @@ Guests are not RBAC users. Keeping the guest surface separate from the staff mod
 |---|---|
 | Input validation | FluentValidation validator per command (Q7); reject unknown fields |
 | Output | DTOs only; never serialise entities |
-| Rate limiting | ASP.NET Core rate limiter: per user, per guest token, per IP (anonymous/demo) |
+| Rate limiting | ASP.NET Core rate limiter: per user, per guest token, per IP (anonymous/demo). **Current state (task 2.9):** fixed windows per client IP for login (10/min), refresh (30/min) and new demo sandboxes (3/h), 429 `rate_limit.exceeded` + `Retry-After`; the client IP comes from `X-Forwarded-For` only from the proxies/networks in `ForwardedHeaders:KnownProxies`/`KnownNetworks` (the compose stack trusts the private ranges in Development and raises the limits for E2E runs) |
 | CORS | Explicit origins per environment |
 | Headers | HSTS, CSP for Angular apps, `X-Content-Type-Options`, `Referrer-Policy` |
 | Secrets | Environment variables / user-secrets in dev; never committed; `.env.example` only. Docker Compose fails to start when a required secret is missing (`${VAR:?}`) |
@@ -179,3 +179,10 @@ is the schema-qualified table. `user_id` from the token, `tenant_id`/`property_i
 `correlation_id` from `X-Correlation-Id`, `ip` and `user_agent` from the request. Audited entities can only be saved inside
 a tenant unit of work (otherwise the save throws). Explicit audit calls (login, impersonation, export) and the
 `audit.view` screen are not built yet; no entity is marked `[Audited]` yet — features mark theirs when they are built.
+
+**Tenant-less security events (task 2.9):** `ISecurityEventLog` writes `audit.security_events` (kind, outcome code,
+user id, tenant id when there is one, IP, user agent, correlation id) on its own short transaction: login succeeded and
+failed, refresh-token reuse, demo sandbox created and deleted. Append-only and write-only for `hos_app` (INSERT only;
+no SELECT, UPDATE, DELETE); forced RLS whose policy also admits rows without a tenant when no tenant context is set; read
+by `hos_platform` (the platform admin screen comes later). No e-mail address is stored for unknown accounts.
+Impersonation and exports get their events when those features exist.

@@ -59,6 +59,7 @@ Tokens: access token HS256 from `Auth:Jwt` (`Issuer`, `Audience`, `SigningKey` b
 
 ## 8. Tests
 - `HospitalityOS.Modules.Identity.Tests` (real API, JWT, Testcontainers): login (claims, cookie attributes, generic failures, memberships, multi-tenant, organisation level, platform admin, own assignments only — T7), lockout with a fake clock, refresh rotation, reuse detection, parallel refresh, expiry, logout, property selection, the permission policy over test endpoints with `RequirePermission`, the role templates against the matrix parsed from `security-and-authorization.md`, and the endpoint catalogue (all endpoints declare a permission; the exemptions are pinned).
+- `SignInProtectionTests` (task 2.9): 429 for login and refresh above the per-IP limit, security events without personal data.
 - `HospitalityOS.TenantIsolationTests`: `own_rows_read` with raw SQL (A cannot see B's memberships, own rows are read-only, no insert without tenant), the tenant-less unit of work, the table classification.
 - `HospitalityOS.ArchitectureTests`: only the four sign-in requests implement `ITenantlessRequest`.
 
@@ -66,5 +67,6 @@ Tokens: access token HS256 from `Auth:Jwt` (`Issuer`, `Audience`, `SigningKey` b
 - Composition: `IdentityModule.AddIdentityModule()` registers the module; `MapIdentityEndpoints()` maps `/api/sessions`.
 - Permission cache per user + property (security-and-authorization.md §1) is not implemented yet: one read-only unit of work per permission-protected request. Add together with the tenant-prefixed cache wrapper (T5).
 - User creation (invitations, v0.2) and seed users (task 1.1 / demo) do not exist yet; tests seed users with SQL.
-- Rate limiting of login and refresh (security-and-authorization.md §6) is not in place yet; the lockout is the only brute-force protection.
-- The audit log entry for logins (security-and-authorization.md §7) needs an explicit audit call; the interceptor of task 0.9 only covers `[Audited]` entities in tenant units of work, and a login has no tenant yet (open: where tenant-less security events are recorded). Today logins are only logged.
+- Rate limiting (task 2.9): login 10 and refresh 30 requests per minute per client IP (`RateLimiting:*`), 429 `rate_limit.exceeded` with `Retry-After`; the lockout stays per account.
+- Security events (task 2.9): login succeeded/failed (reason: `unknown_account`, `no_password`, `wrong_password`, `wrong_password_locked_out`, `locked_out`, `disabled`, `no_membership`; never the e-mail) and refresh-token reuse are written to `audit.security_events` through `ISecurityEventLog` (security-and-authorization.md §7).
+- The session response's tenants carry the tenant's accent colour (`accent: { light, dark }`, additive, task 2.9).

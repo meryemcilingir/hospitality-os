@@ -247,6 +247,46 @@
         }
       }
     },
+    "/api/demo/sandboxes": {
+      "post": {
+        "tags": [
+          "Demo"
+        ],
+        "operationId": "CreateDemoSandbox",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSandboxResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions": {
       "post": {
         "tags": [
@@ -303,6 +343,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -326,6 +376,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5526,6 +5586,65 @@
           }
         }
       },
+      "DemoHotelResponse": {
+        "required": [
+          "tenantId",
+          "name",
+          "accentLight",
+          "accentDark"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "accentLight": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accentDark": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DemoSandboxResponse": {
+        "required": [
+          "id",
+          "token",
+          "expiresAt",
+          "hotel",
+          "sibling"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hotel": {
+            "$ref": "#/components/schemas/DemoHotelResponse"
+          },
+          "sibling": {
+            "$ref": "#/components/schemas/DemoHotelResponse"
+          }
+        }
+      },
       "EntryType": {
         "enum": [
           "Charge",
@@ -7519,6 +7638,24 @@
           }
         }
       },
+      "SessionAccent": {
+        "required": [
+          "light",
+          "dark"
+        ],
+        "type": "object",
+        "properties": {
+          "light": {
+            "type": "string"
+          },
+          "dark": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SessionProperty": {
         "required": [
           "id",
@@ -7614,7 +7751,8 @@
         "required": [
           "id",
           "name",
-          "properties"
+          "properties",
+          "accent"
         ],
         "type": "object",
         "properties": {
@@ -7630,6 +7768,16 @@
             "items": {
               "$ref": "#/components/schemas/SessionProperty"
             }
+          },
+          "accent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionAccent"
+              }
+            ]
           }
         }
       },
@@ -8164,6 +8312,9 @@
     },
     {
       "name": "Outbox"
+    },
+    {
+      "name": "Demo"
     },
     {
       "name": "Sessions"

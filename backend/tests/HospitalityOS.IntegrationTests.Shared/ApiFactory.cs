@@ -80,6 +80,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // Scheduled property jobs touch every tenant's inventory (xmin changes would make booking tests retry); tests run
         // them explicitly through PropertyJobRunner.
         builder.UseSetting("Scheduling:Enabled", "false");
+
+        // Per-IP limits would trip over the many sign-ins of a test run; the rate-limit tests turn them on.
+        builder.UseSetting("RateLimiting:Enabled", "false");
+
+        // Demo mode on, so the API contract includes the demo endpoints; the T6 tests prove they vanish when it is off.
+        builder.UseSetting("Demo:Enabled", "true");
         foreach (var (key, value) in _settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(key, value);

@@ -8,7 +8,7 @@ Single source of truth for behaviour. Other docs and test names reference these 
 - **T3** SignalR group membership is derived only from server-side claims.
 - **T4** Background jobs and event consumers run with the tenant context of the triggering message; tenant-scoped work without context fails.
 - **T5** Cache keys and file paths are tenant-prefixed; exports are produced per tenant and served via short-lived signed URLs.
-- **T6** Demo endpoints (sandbox, role switch, simulation, diagnostics) operate only on `IsDemo` tenants and are not registered unless demo mode is enabled.
+- **T6** Demo endpoints (sandbox, role switch, simulation, diagnostics) operate only on `IsDemo` tenants and are not registered unless demo mode is enabled. Tests (task 2.9): `T6_demo_endpoints_are_not_registered_when_demo_mode_is_off`, `T6_only_demo_sandbox_tenants_can_be_deleted`.
 - **T7** Only the sign-in flow (login, refresh, logout, property selection) runs without a tenant context; it reads nothing but tenant-less identity tables and, after verifying the user, that user's own memberships and role assignments — read-only (ADR-0013).
 
 ## G — Guest access

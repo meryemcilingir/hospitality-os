@@ -16,7 +16,16 @@ internal static class RlsCatalog
     /// (ADR-0013 for the identity tables); the classification test fails for any other table without tenant isolation.
     /// Migration history tables (<c>__ef_migrations_history</c>) are infrastructure and always allowed.
     /// </summary>
-    public static readonly string[] TenantlessTables = ["identity.refresh_tokens", "identity.sessions", "identity.users"];
+    /// <remarks>
+    /// Task 2.9 (ADR-0018): <c>platform.demo_templates</c> and <c>platform.demo_sandboxes</c> are the platform's demo
+    /// registry — no rights at all for <c>hos_app</c>, read and written by <c>hos_platform</c>;
+    /// <c>platform.tenant_clone_rows</c> is the clone's staging table, filled and emptied inside one transaction.
+    /// </remarks>
+    public static readonly string[] TenantlessTables =
+    [
+        "identity.refresh_tokens", "identity.sessions", "identity.users",
+        "platform.demo_sandboxes", "platform.demo_templates", "platform.tenant_clone_rows",
+    ];
 
     private const string MigrationsHistoryTable = "__ef_migrations_history";
 

@@ -21,6 +21,9 @@ public static class AuroraTemplate
     public static readonly SimulationActor Housekeeper = new("housekeeper@aurora.test", Password);
     public static readonly SimulationActor MaintenanceSupervisor = new("maintenance@aurora.test", Password);
 
+    /// <summary>Key of the frozen demo template made from this hotel (<c>platform.demo_templates</c>, task 2.9).</summary>
+    public const string TemplateKey = "aurora";
+
     public static readonly Guid Bar = Guid.Parse("0193c000-0000-7000-8000-000000000701");
     public static readonly Guid AdvancePurchase = Guid.Parse("0193c000-0000-7000-8000-000000000702");
     public static readonly Guid NonRefundable = Guid.Parse("0193c000-0000-7000-8000-000000000703");
@@ -50,6 +53,11 @@ public static class AuroraTemplate
 
     public static TimeZoneInfo TimeZone { get; } = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
 
+    /// <summary>The hotel as the simulation sees it.</summary>
+    public static HotelProfile Profile { get; } = new(
+        TemplateKey, TenantId, PropertyId, TimeZone, Receptionist, FrontOfficeManager, HousekeepingSupervisor, Housekeeper,
+        MaintenanceSupervisor, RoomTypes, RoomId, Bar);
+
     /// <summary>Room id of the seed: <c>0193c000-0000-7000-8001-&lt;number, 12 digits&gt;</c>.</summary>
     public static Guid RoomId(int number) => Guid.Parse("0193c000-0000-7000-8001-" + number.ToString("D12", CultureInfo.InvariantCulture));
 
@@ -64,12 +72,8 @@ public static class AuroraTemplate
     };
 
     /// <summary>The property's local date of an instant.</summary>
-    public static DateOnly LocalDate(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, TimeZone).DateTime);
+    public static DateOnly LocalDate(DateTimeOffset instant) => Profile.LocalDate(instant);
 
     /// <summary>The instant of a local date and time at the property.</summary>
-    public static DateTimeOffset At(DateOnly date, TimeOnly time)
-    {
-        var local = date.ToDateTime(time, DateTimeKind.Unspecified);
-        return new DateTimeOffset(local, TimeZone.GetUtcOffset(local)).ToUniversalTime();
-    }
+    public static DateTimeOffset At(DateOnly date, TimeOnly time) => Profile.At(date, time);
 }

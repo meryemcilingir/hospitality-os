@@ -1,4 +1,5 @@
 using FluentValidation;
+using HospitalityOS.BuildingBlocks.Auditing;
 using HospitalityOS.BuildingBlocks.Dispatching;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.BuildingBlocks.Results;
@@ -36,6 +37,7 @@ internal sealed partial class LoginHandler(
     DbSession session,
     IPasswordHasher<User> passwordHasher,
     SessionIssuer issuer,
+    ISecurityEventLog securityEvents,
     IClock clock,
     ILogger<LoginHandler> logger)
     : ICommandHandler<Login, Result<SessionOutcome<SignedIn>>>
@@ -53,6 +55,8 @@ internal sealed partial class LoginHandler(
         if (user is null || user.PasswordHash is null)
         {
             passwordHasher.VerifyHashedPassword(null!, _dummyHash.Value, request.Password);
+            // No e-mail is stored for an unknown account (personal data); the IP and time are enough to spot an attack.
+            await FailedAsync(user is null ? null : user.Id.Value, user is null ? "unknown_account" : "no_password", cancellationToken);
             return SessionOutcome<SignedIn>.Rejected(IdentityErrors.InvalidCredentials);
         }
 
@@ -60,6 +64,7 @@ internal sealed partial class LoginHandler(
         {
             // Like ASP.NET Core Identity: a locked-out user is not even checked, and the attempt does not extend the lockout.
             LogRejected(logger, user.Id.Value, user.IsActive ? "locked_out" : "disabled");
+            await FailedAsync(user.Id.Value, user.IsActive ? "locked_out" : "disabled", cancellationToken);
             return SessionOutcome<SignedIn>.Rejected(IdentityErrors.InvalidCredentials);
         }
 
@@ -68,7 +73,9 @@ internal sealed partial class LoginHandler(
         {
             user.RecordFailedLogin(now);
             await db.SaveChangesAsync(cancellationToken);
-            LogRejected(logger, user.Id.Value, user.IsLockedOut(now) ? "wrong_password_locked_out" : "wrong_password");
+            var reason = user.IsLockedOut(now) ? "wrong_password_locked_out" : "wrong_password";
+            LogRejected(logger, user.Id.Value, reason);
+            await FailedAsync(user.Id.Value, reason, cancellationToken);
             return SessionOutcome<SignedIn>.Rejected(IdentityErrors.InvalidCredentials);
         }
 
@@ -85,6 +92,7 @@ internal sealed partial class LoginHandler(
         if (access.ActiveTenants.Count == 0 && !user.IsPlatformAdmin)
         {
             await db.SaveChangesAsync(cancellationToken);
+            await FailedAsync(user.Id.Value, "no_membership", cancellationToken);
             return SessionOutcome<SignedIn>.Rejected(IdentityErrors.NoActiveMembership);
         }
 
@@ -95,8 +103,12 @@ internal sealed partial class LoginHandler(
         await db.SaveChangesAsync(cancellationToken);
 
         LogSignedIn(logger, user.Id.Value, userSession.Id);
+        await securityEvents.RecordAsync(new SecurityEvent(SecurityEventKinds.LoginSucceeded, user.Id.Value, tenant?.Value), cancellationToken);
         return SessionOutcome<SignedIn>.Accepted(signedIn);
     }
+
+    private Task FailedAsync(Guid? userId, string reason, CancellationToken cancellationToken) =>
+        securityEvents.RecordAsync(new SecurityEvent(SecurityEventKinds.LoginFailed, userId, Outcome: reason), cancellationToken);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Login rejected for user {UserId}: {Reason}")]
     private static partial void LogRejected(ILogger logger, Guid userId, string reason);

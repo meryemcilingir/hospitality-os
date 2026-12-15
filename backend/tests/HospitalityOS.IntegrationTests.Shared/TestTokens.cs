@@ -24,7 +24,10 @@ public static class TestTokens
     public static readonly Uri BaseAddress = new("https://localhost");
 
     /// <summary>A token for <paramref name="claims"/> plus a random <c>sub</c> unless one is given.</summary>
-    public static string Issue(ApiFactory api, params (string Type, string Value)[] claims)
+    public static string Issue(ApiFactory api, params (string Type, string Value)[] claims) => IssueAt(api, DateTimeOffset.UtcNow, claims);
+
+    /// <summary>Like <see cref="Issue"/>, issued at <paramref name="issuedAt"/> (for an API on a virtual clock).</summary>
+    public static string IssueAt(ApiFactory api, DateTimeOffset issuedAt, params (string Type, string Value)[] claims)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(claims);
@@ -36,7 +39,7 @@ public static class TestTokens
             all.Add(new Claim(AuthClaimTypes.Subject, Guid.CreateVersion7().ToString()));
         }
 
-        var now = DateTime.UtcNow;
+        var now = issuedAt.UtcDateTime;
         return _handler.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = jwt.Issuer,

@@ -27,6 +27,7 @@ const twoProperties: SessionResponse = {
         { id: 'p-2', name: 'Aurora Bodrum' },
         { id: 'p-1', name: 'Aurora Istanbul' },
       ],
+      accent: null,
     },
   ],
 };

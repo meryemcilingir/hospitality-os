@@ -23,6 +23,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0015](0015-angular-material-instead-of-primeng.md) | Angular Material + CDK instead of PrimeNG (PrimeNG 22 licence change) | Accepted |
 | [0016](0016-stay-lifecycle-operations-are-atomic.md) | Stay lifecycle operations (check-in, walk-in, extension, room move, check-out) are atomic | Accepted |
 | [0017](0017-icon-font-subset-at-build-time.md) | Subset the icon font at build time with HarfBuzz | Accepted |
+| [0018](0018-demo-sandbox-cloning.md) | Demo sandboxes: frozen templates, a catalog-driven clone under RLS, prefix id remapping | Accepted |
 
 ## Template
 

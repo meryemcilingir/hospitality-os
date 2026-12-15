@@ -4,7 +4,13 @@ using Microsoft.Extensions.Logging;
 
 namespace HospitalityOS.Simulation.DemoTemplate;
 
-/// <summary>What a seed run did.</summary>
+/// <summary>What a seed run did for both demo hotels, and which demo templates it froze.</summary>
+public sealed record DemoSeedResult(DemoSeedOutcome Aurora, DemoSeedOutcome Harbor, IReadOnlyList<string> FrozenTemplates)
+{
+    public override string ToString() => $"Aurora {Aurora}, Harbor {Harbor}, templates frozen: {(FrozenTemplates.Count == 0 ? "none" : string.Join(", ", FrozenTemplates))}";
+}
+
+/// <summary>What a seed run did for one hotel.</summary>
 public enum DemoSeedOutcome
 {
     /// <summary>A fresh hotel: 30 days of history played up to today's picture.</summary>
@@ -60,9 +66,10 @@ public sealed partial class DemoTemplateSeeder(HotelOperations operations, ILogg
             }
 
             clock.StartAt(AuroraTemplate.At(businessDate, new TimeOnly(7, 0)));
+            var routine = new RoutineDays(operations, _routineNames, logger);
             for (var day = businessDate; day < today; day = day.AddDays(1))
             {
-                await RoutineDayAsync(day, cancellationToken);
+                await routine.PlayAsync(day, cancellationToken);
             }
 
             await operations.SettleAsync(cancellationToken);
@@ -241,75 +248,6 @@ public sealed partial class DemoTemplateSeeder(HotelOperations operations, ILogg
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // Seeded on an earlier day: the routine.
-    // ---------------------------------------------------------------------------------------------------------------
-
-    private async Task RoutineDayAsync(DateOnly day, CancellationToken cancellationToken)
-    {
-        LogDay(logger, day);
-        operations.At(day, new TimeOnly(7, 30));
-        foreach (var stay in await operations.InHouseAsync(null, cancellationToken))
-        {
-            if (Date(stay, "expectedDeparture") <= day)
-            {
-                await operations.CheckOutAsync(stay.GetProperty("id").GetGuid(), $"check-out/{stay.GetProperty("id").GetGuid()}", cancellationToken);
-            }
-        }
-
-        operations.At(day, new TimeOnly(9, 0));
-        await GeneratedBookingsAsync(day, cancellationToken);
-
-        operations.At(day, new TimeOnly(10, 0));
-        await operations.SettleAsync(cancellationToken);
-        await operations.HousekeepingAsync(_ => CleaningTarget.Inspected, cancellationToken);
-
-        var time = new TimeOnly(14, 0);
-        foreach (var reservation in await operations.ArrivalsAsync(day, cancellationToken))
-        {
-            var id = reservation.GetProperty("id").GetGuid();
-            foreach (var line in reservation.GetProperty("lines").EnumerateArray())
-            {
-                operations.At(day, time);
-                time = time.AddMinutes(9);
-                var hasRoom = line.GetProperty("rooms").GetArrayLength() > 0;
-                await operations.ArriveAsync(id, line.GetProperty("id").GetGuid(), hasRoom, $"check-in/{id}/{line.GetProperty("id").GetGuid()}", cancellationToken);
-            }
-        }
-
-        operations.At(day, new TimeOnly(23, 30));
-        await operations.NightAuditAsync($"night-audit/{day:yyyyMMdd}", cancellationToken);
-    }
-
-    /// <summary>A few new bookings a day for the next two weeks, in room types that still have rooms (deterministic per date).</summary>
-    private async Task GeneratedBookingsAsync(DateOnly day, CancellationToken cancellationToken)
-    {
-        var random = new Random(day.DayNumber);
-        var count = random.Next(2, 5);
-        for (var number = 0; number < count; number++)
-        {
-            var arrival = day.AddDays(random.Next(1, 15));
-            var departure = arrival.AddDays(random.Next(1, 5));
-            var types = await operations.AvailableTypesAsync(arrival, departure, 3, cancellationToken);
-            if (types.Count == 0)
-            {
-                continue;
-            }
-
-            var type = types[random.Next(types.Count)];
-            var booking = new PlannedReservation(
-                number, type, null, day, arrival, departure, _names[random.Next(_names.Length)].First, _names[random.Next(_names.Length)].Last,
-                "en", 0, "Ota", AuroraTemplate.Bar, 1, 0, null, AssignAtBooking: false, AssignOnArrivalDay: false, CancelOn: null);
-            await operations.BookAsync(booking, $"generated/{day:yyyyMMdd}/{number}", cancellationToken);
-        }
-    }
-
-    private static readonly (string First, string Last)[] _names =
-    [
-        ("Sara", "Lindholm"), ("Jamal", "Rahimi"), ("Petra", "Horvat"), ("Liam", "O'Neill"), ("Defne", "Arslan"),
-        ("Anton", "Volkov"), ("Lucia", "Ferrari"), ("Ben", "Hartmann"), ("Mira", "Celik"), ("Theo", "Laurent"),
-    ];
-
     private async Task CheckOutDueAsync(DateOnly day, Func<int, bool> rooms, CancellationToken cancellationToken)
     {
         foreach (var stay in await operations.InHouseAsync(day, cancellationToken))
@@ -321,9 +259,14 @@ public sealed partial class DemoTemplateSeeder(HotelOperations operations, ILogg
         }
     }
 
+    private static readonly (string First, string Last)[] _routineNames =
+    [
+        ("Sara", "Lindholm"), ("Jamal", "Rahimi"), ("Petra", "Horvat"), ("Liam", "O'Neill"), ("Defne", "Arslan"),
+        ("Anton", "Volkov"), ("Lucia", "Ferrari"), ("Ben", "Hartmann"), ("Mira", "Celik"), ("Theo", "Laurent"),
+    ];
+
     private static int RoomOf(JsonElement task) => int.Parse(task.GetProperty("roomNumber").GetString()!, CultureInfo.InvariantCulture);
 
-    private static DateOnly Date(JsonElement element, string property) => DateOnly.Parse(element.GetProperty(property).GetString()!, CultureInfo.InvariantCulture);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo template: playing {Day}")]
     private static partial void LogDay(ILogger logger, DateOnly day);

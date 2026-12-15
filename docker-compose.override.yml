@@ -36,6 +36,11 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      # Local stack and E2E runs sign in and create demo sandboxes far more often from one address than a visitor;
+      # the production defaults (appsettings.json: 10 logins, 30 refreshes per minute, 3 sandboxes per hour) are tested.
+      RateLimiting__SignInPerMinute: "600"
+      RateLimiting__RefreshPerMinute: "600"
+      RateLimiting__DemoSandboxesPerHour: "200"
       # Development migrates at startup (Database:MigrateOnStartup) with the owner role hos_migrator (ADR-0012).
       ConnectionStrings__Migrations: >-
         Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_migrator;Password=${HOS_MIGRATOR_PASSWORD};GSS Encryption Mode=Disable

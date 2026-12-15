@@ -16,7 +16,7 @@ import {
 import { provideTheme } from '@hos/shared/design-tokens';
 import { provideI18n } from '@hos/shared/i18n';
 import { REALTIME_OPTIONS } from '@hos/shared/realtime';
-import { staffShellRoutes } from '@hos/staff/shell';
+import { provideTenantAccent, staffShellRoutes } from '@hos/staff/shell';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,6 +31,8 @@ export const appConfig: ApplicationConfig = {
     provideI18n({ availableLanguages: ['en', 'tr'], defaultLanguage: 'en', storageKey: 'hos.staff.language' }),
     provideTheme({ storageKey: 'hos.staff.theme' }),
     provideAuth(),
+    // The selected tenant's accent colour (contrast-checked), neutral without a session.
+    provideTenantAccent(),
     {
       provide: REALTIME_OPTIONS,
       useFactory: () => {
