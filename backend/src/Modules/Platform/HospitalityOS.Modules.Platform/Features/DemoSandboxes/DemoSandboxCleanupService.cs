@@ -1,15 +1,22 @@
+using HospitalityOS.Modules.Platform.Infrastructure.Cloning;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace HospitalityOS.Modules.Platform.Features.DemoSandboxes;
 
 /// <summary>
-/// Deletes expired demo sandboxes every <see cref="DemoOptions.CleanupInterval"/> (ADR-0006), only in demo mode. A
-/// failed run is logged and retried at the next tick (deletion is idempotent).
+/// Deletes expired demo sandboxes every <see cref="DemoOptions.CleanupInterval"/> (ADR-0006), only in demo mode, and
+/// reads the clone catalog at start. A failed run is logged and retried at the next tick (deletion is idempotent).
 /// </summary>
-internal sealed partial class DemoSandboxCleanupService(IServiceScopeFactory scopes, IOptions<DemoOptions> options, ILogger<DemoSandboxCleanupService> logger)
+internal sealed partial class DemoSandboxCleanupService(
+    IServiceScopeFactory scopes,
+    TenantCloner cloner,
+    NpgsqlDataSource app,
+    IOptions<DemoOptions> options,
+    ILogger<DemoSandboxCleanupService> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -17,6 +24,17 @@ internal sealed partial class DemoSandboxCleanupService(IServiceScopeFactory sco
         if (!options.Value.Enabled)
         {
             return;
+        }
+
+        try
+        {
+            await cloner.WarmUpAsync(app, stoppingToken).ConfigureAwait(false);
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<DemoTemplates>().RestageOutdatedAsync(stoppingToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogFailed(logger, exception);
         }
 
         using var timer = new PeriodicTimer(options.Value.CleanupInterval);

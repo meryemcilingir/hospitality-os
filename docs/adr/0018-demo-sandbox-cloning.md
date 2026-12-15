@@ -28,6 +28,9 @@ ADR-0006 decided that every visitor gets a temporary tenant cloned from a templa
    context, switches `app.tenant_id` to the **target** and inserts every table from the staging rows. RLS reads only
    the source; its WITH CHECK makes it impossible to write into any tenant but the target. The staging rows are
    deleted before commit. No BYPASSRLS, no per-module clone code, a new table is cloned without a list to update.
+   **Templates are staged once** when they are frozen (`platform.demo_template_rows`, with the catalog's signature):
+   a sandbox reads those rows directly and skips the source phase. When a migration changes the catalog, the clone
+   falls back to staging the template itself and the demo start-up stages it again.
 4. **Prefix id remapping.** Every uuid — keys, references and ids inside text and JSON — gets the clone's random
    8-hex prefix in place of its first 8 hex digits. No mapping table: the same id maps the same way everywhere,
    inside text it is one `regexp_replace`, ids stay unique in the clone (96 bits unchanged) and differ between clones.
@@ -44,8 +47,9 @@ ADR-0006 decided that every visitor gets a temporary tenant cloned from a templa
    50 active sandboxes (the oldest goes), 3 new sandboxes per IP per hour (rate limiter).
 
 ## Consequences
-- + Measured on the full template (~13,000 rows, Testcontainers on a laptop): **1.2–1.5 s** for both hotels; the
-  exact picture is asserted in a sandbox made on the seed day and in one made a day later (`DemoTemplateSeedTests`).
+- + Measured for both hotels (~18,000 rows): **0.8–1.0 s** in the compose stack on a laptop with staged template rows
+  (1.3–2.2 s when every clone staged the template itself); `DemoTemplateSeedTests` asserts < 2 s and the exact picture
+  in a sandbox made on the seed day and in one made a day later.
 - + Isolation is proven by the clone itself: it runs as the application role and RLS checks every row it writes.
 - − Ids of a clone are not time-ordered uuid v7 any more (the time prefix is replaced). Nothing orders by id alone
   (only tie-breakers); new rows written in the sandbox get normal v7 ids.
@@ -59,5 +63,6 @@ ADR-0006 decided that every visitor gets a temporary tenant cloned from a templa
 - **Clone as `hos_platform` (BYPASSRLS)**: needs DML rights on every business table for a BYPASSRLS role and loses the
   WITH CHECK guarantee.
 - **Mapping table of old → new ids** (first version): ids inside text needed a lookup per token; the clone took
-  2.1 s. JSON staging instead of row-type text was another ~3× slower on the large tables.
+  2.1 s. JSON staging instead of row-type text was another ~3× slower on the large tables. Staging the template on
+  every clone: correct but up to 2.2 s under load; kept only as the fallback.
 - **Temporary tables for staging**: `hos_app` has no TEMP privilege (ADR-0012) and should not get it.

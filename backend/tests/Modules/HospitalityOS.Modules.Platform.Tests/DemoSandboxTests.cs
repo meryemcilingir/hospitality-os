@@ -36,6 +36,9 @@ public sealed class DemoSandboxTests(PostgresFixture database)
             WHERE p.tenant_id = @t LIMIT 1
             """,
             ("t", template));
+        // The template changed after it was frozen, so its staged rows are outdated: the clone stages it again itself
+        // (the fallback after a migration); the other tests clone from the staged rows.
+        await Superuser("UPDATE platform.demo_templates SET staged_signature = NULL WHERE key = 'aurora'");
         var templateRows = await TenantRowsAsync(template);
 
         using var visitor = database.Api.CreateHttpsClient();
@@ -79,6 +82,25 @@ public sealed class DemoSandboxTests(PostgresFixture database)
             await Scalar<long>("SELECT count(*) FROM identity.users u JOIN identity.memberships m ON m.user_id = u.id WHERE m.tenant_id = @s AND u.password_hash IS NULL AND u.email LIKE '%+demo%'", ("s", sandbox)));
 
         await Superuser("UPDATE platform.demo_templates SET template_day = template_day + 3 WHERE key = 'aurora'");
+    }
+
+    [Fact]
+    public async Task Outdated_staged_template_rows_are_staged_again_and_used()
+    {
+        var template = await EnsureTemplatesAsync();
+        await Superuser("UPDATE platform.demo_templates SET staged_signature = 'outdated' WHERE key = 'harbor'");
+        await using var api = new ApiFactory(database);
+        await api.StartAsync();
+
+        // The demo start-up (clean-up service) stages it again for the current catalog.
+        var signature = await Eventually.UntilAsync(
+            () => Scalar<string>("SELECT staged_signature FROM platform.demo_templates WHERE key = 'harbor'"), value => value != "outdated", Token);
+
+        Assert.NotEqual("outdated", signature);
+        Assert.Equal(
+            await Scalar<long>("SELECT count(*) FROM property.rooms WHERE tenant_id = (SELECT template_tenant_id FROM platform.demo_templates WHERE key = 'harbor')"),
+            await Scalar<long>("SELECT count(*) FROM platform.demo_template_rows WHERE template_key = 'harbor' AND table_name = 'property.rooms'"));
+        Assert.NotEqual(Guid.Empty, template);
     }
 
     [Fact]

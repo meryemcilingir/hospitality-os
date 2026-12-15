@@ -15,7 +15,7 @@ The demo is a product feature, not an afterthought: it is what a reviewer sees f
 | Aspect | Design |
 |---|---|
 | Creation | `POST /api/demo/sandboxes` (anonymous, rate-limited per IP, CAPTCHA-free); answers the sandbox id, the demo token (once), the expiry and both hotels with their accent colours (task 2.9) |
-| Mechanism | Clone the **frozen** template tenants (ADR-0018) with set-based SQL — catalog-driven, staged in the source tenant's RLS context and written in the target's (as `hos_app`), ids remapped by a random per-clone uuid prefix, one transaction per tenant, both hotels in parallel. Measured 1.2–1.5 s |
+| Mechanism | Clone the **frozen** template tenants (ADR-0018) with set-based SQL — catalog-driven, staged in the source tenant's RLS context and written in the target's (as `hos_app`), ids remapped by a random per-clone uuid prefix, one transaction per tenant, both hotels in parallel, from the template rows staged when it was frozen. Measured 0.8–1.0 s |
 | Dates | Every date and instant (also ISO dates inside text and JSON) moves by *today − template day*: each sandbox shows the seed day's exact picture (design-tokens.md §6) on today's dates |
 | Flags | `Tenant.IsDemo = true`, `DemoExpiresAt = now + 3 h` |
 | Limits | Max 50 active sandboxes globally (oldest idle evicted), 3 per IP per hour |

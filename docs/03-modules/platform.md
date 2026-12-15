@@ -70,6 +70,7 @@ None yet.
 | `platform.demo_templates` | `key` (PK: `aurora`, `harbor`), `template_tenant_id` (FK, unique), `template_day`, `time_zone_id`, `created_at` | Tenant-less registry: no rights for `hos_app`; `hos_platform` SELECT/INSERT |
 | `platform.demo_sandboxes` | `id` (PK), `primary_tenant_id`, `sibling_tenant_id` (unique), `token_hash`, `created_at`, `expires_at` (indexed) | Tenant-less registry: no rights for `hos_app`; `hos_platform` SELECT/INSERT/DELETE |
 | `platform.tenant_clone_rows` | `clone_id`, `table_name`, `data` (row-type text); unlogged | Staging of one clone, emptied in its own transaction |
+| `platform.demo_template_rows` | `template_key`, `table_name`, `data` (row-type text) | The frozen templates' rows, staged once (signature in `demo_templates.staged_signature`); demo data only, `hos_app` |
 
 Functions (task 2.9): `platform.clone_dates(text, days)` moves ISO dates inside text; `platform.delete_demo_tenant(uuid)`
 (SECURITY DEFINER, `EXECUTE` for `hos_app`) deletes one demo sandbox tenant completely and refuses others (T6).

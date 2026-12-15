@@ -19,12 +19,13 @@ internal static class RlsCatalog
     /// <remarks>
     /// Task 2.9 (ADR-0018): <c>platform.demo_templates</c> and <c>platform.demo_sandboxes</c> are the platform's demo
     /// registry — no rights at all for <c>hos_app</c>, read and written by <c>hos_platform</c>;
-    /// <c>platform.tenant_clone_rows</c> is the clone's staging table, filled and emptied inside one transaction.
+    /// <c>platform.tenant_clone_rows</c> is the clone's staging table, filled and emptied inside one transaction;
+    /// <c>platform.demo_template_rows</c> holds the frozen templates' rows (demo data only), staged once.
     /// </remarks>
     public static readonly string[] TenantlessTables =
     [
         "identity.refresh_tokens", "identity.sessions", "identity.users",
-        "platform.demo_sandboxes", "platform.demo_templates", "platform.tenant_clone_rows",
+        "platform.demo_sandboxes", "platform.demo_template_rows", "platform.demo_templates", "platform.tenant_clone_rows",
     ];
 
     private const string MigrationsHistoryTable = "__ef_migrations_history";

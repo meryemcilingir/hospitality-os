@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
-- Demo sandboxes (task 2.9, ADR-0006, ADR-0018): `POST /api/demo/sandboxes` clones the frozen demo templates — the template hotel and its sibling **Harbor City Hotel** (new demo tenant: 24 rooms, London, GBP, a week of history) — into two new demo tenants with every date moved to today, in 1.2–1.5 s (measured); every sandbox shows the design brief's exact picture. 3 h lifetime, clean-up every 5 minutes, at most 50 active sandboxes (the oldest goes), 3 new sandboxes per IP and hour. Demo endpoints exist only with `Demo:Enabled` (rule T6, tested).
+- Demo sandboxes (task 2.9, ADR-0006, ADR-0018): `POST /api/demo/sandboxes` clones the frozen demo templates — the template hotel and its sibling **Harbor City Hotel** (new demo tenant: 24 rooms, London, GBP, a week of history) — into two new demo tenants with every date moved to today, in 0.8–1.0 s (measured in the compose stack); every sandbox shows the design brief's exact picture. 3 h lifetime, clean-up every 5 minutes, at most 50 active sandboxes (the oldest goes), 3 new sandboxes per IP and hour. Demo endpoints exist only with `Demo:Enabled` (rule T6, tested).
 - Tenant accent colours: `platform.tenants.accent_light/accent_dark`, in the session response (`tenants[].accent`, additive) and applied by the staff app through the contrast-checked accent mechanism; Aurora bronze, Harbor blue.
 - Demo users `technician@aurora.test` (TEC) and `manager@aurora.test` (GM) for the role switch.
 

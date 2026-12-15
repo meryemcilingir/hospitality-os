@@ -11,7 +11,7 @@ using Npgsql;
 namespace HospitalityOS.Modules.Platform.Features.DemoSandboxes;
 
 /// <summary>A registered demo template (<c>platform.demo_templates</c>).</summary>
-internal sealed record DemoTemplate(string Key, Guid TenantId, DateOnly TemplateDay, string TimeZoneId)
+internal sealed record DemoTemplate(string Key, Guid TenantId, DateOnly TemplateDay, string TimeZoneId, string? StagedSignature = null)
 {
     public const string Aurora = "aurora";
     public const string Harbor = "harbor";
@@ -75,8 +75,12 @@ internal sealed partial class DemoSandboxes(
         // the other committed is deleted again and the registry row goes; the visitor can simply try again.
         ClonedTenant hotel;
         ClonedTenant sibling;
-        var hotelClone = CloneAsync(new TenantCloneRequest(aurora.TenantId, hotelPrefix, aurora.DaysUntil(now), sandbox.ExpiresAt), cancellationToken);
-        var siblingClone = CloneAsync(new TenantCloneRequest(harbor.TenantId, siblingPrefix, harbor.DaysUntil(now), sandbox.ExpiresAt), cancellationToken);
+        // Staged template rows are used while they fit the tables (same catalog signature); otherwise the template tenant is
+        // staged again inside the clone, which is slower but always correct.
+        var signature = await CurrentSignatureAsync(cancellationToken).ConfigureAwait(false);
+        string? Staged(DemoTemplate template) => template.StagedSignature == signature ? template.Key : null;
+        var hotelClone = CloneAsync(new TenantCloneRequest(aurora.TenantId, hotelPrefix, aurora.DaysUntil(now), sandbox.ExpiresAt, StagedTemplate: Staged(aurora)), cancellationToken);
+        var siblingClone = CloneAsync(new TenantCloneRequest(harbor.TenantId, siblingPrefix, harbor.DaysUntil(now), sandbox.ExpiresAt, StagedTemplate: Staged(harbor)), cancellationToken);
         try
         {
             await Task.WhenAll(hotelClone, siblingClone).ConfigureAwait(false);
@@ -91,6 +95,12 @@ internal sealed partial class DemoSandboxes(
         await securityEvents.RecordAsync(new SecurityEvent(SecurityEventKinds.DemoSandboxCreated, TenantId: sandbox.PrimaryTenantId), cancellationToken).ConfigureAwait(false);
         LogCreated(logger, sandbox.Id, hotel.Rows + sibling.Rows, watch.ElapsedMilliseconds);
         return new CreatedSandbox(sandbox, Convert.ToBase64String(token).TrimEnd('=').Replace('+', '-').Replace('/', '_'), hotel, sibling, watch.Elapsed);
+    }
+
+    private async Task<string> CurrentSignatureAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await app.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        return await cloner.SignatureAsync(connection, null, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ClonedTenant> CloneAsync(TenantCloneRequest request, CancellationToken cancellationToken)
@@ -136,12 +146,12 @@ internal sealed partial class DemoSandboxes(
     /// <summary>The registered templates by key.</summary>
     public async Task<IReadOnlyDictionary<string, DemoTemplate>> TemplatesAsync(CancellationToken cancellationToken)
     {
-        await using var command = platform.DataSource.CreateCommand("SELECT key, template_tenant_id, template_day, time_zone_id FROM platform.demo_templates");
+        await using var command = platform.DataSource.CreateCommand("SELECT key, template_tenant_id, template_day, time_zone_id, staged_signature FROM platform.demo_templates");
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var templates = new Dictionary<string, DemoTemplate>(StringComparer.Ordinal);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            var template = new DemoTemplate(reader.GetString(0), reader.GetGuid(1), reader.GetFieldValue<DateOnly>(2), reader.GetString(3));
+            var template = new DemoTemplate(reader.GetString(0), reader.GetGuid(1), reader.GetFieldValue<DateOnly>(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4));
             templates[template.Key] = template;
         }
 

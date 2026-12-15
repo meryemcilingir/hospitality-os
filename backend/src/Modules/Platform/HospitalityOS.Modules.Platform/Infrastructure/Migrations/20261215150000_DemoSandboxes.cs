@@ -44,6 +44,7 @@ namespace HospitalityOS.Modules.Platform.Infrastructure.Migrations
                     template_day date NOT NULL,
                     time_zone_id character varying(64) NOT NULL,
                     created_at timestamp with time zone NOT NULL,
+                    staged_signature character varying(64) NULL,
                     CONSTRAINT pk_demo_templates PRIMARY KEY (key),
                     CONSTRAINT ux_demo_templates_template_tenant_id UNIQUE (template_tenant_id),
                     CONSTRAINT fk_demo_templates_tenants FOREIGN KEY (template_tenant_id) REFERENCES platform.tenants (id)
@@ -65,7 +66,7 @@ namespace HospitalityOS.Modules.Platform.Infrastructure.Migrations
                 -- Registry tables: the application role has no rights at all (the default privileges gave it DML).
                 REVOKE ALL ON platform.demo_templates, platform.demo_sandboxes FROM hos_app;
                 GRANT USAGE ON SCHEMA platform TO hos_platform;
-                GRANT SELECT, INSERT ON platform.demo_templates TO hos_platform;
+                GRANT SELECT, INSERT, UPDATE ON platform.demo_templates TO hos_platform;
                 GRANT SELECT, INSERT, DELETE ON platform.demo_sandboxes TO hos_platform;
 
                 -- Rows of the source tenant in their row-type text form, between the two RLS contexts of a clone.
@@ -75,6 +76,16 @@ namespace HospitalityOS.Modules.Platform.Infrastructure.Migrations
                     data text NOT NULL
                 );
                 CREATE INDEX ix_tenant_clone_rows_clone_id_table_name ON platform.tenant_clone_rows (clone_id, table_name);
+
+                -- The rows of each frozen template, staged once (row-type text): clones read them directly instead of staging
+                -- the template tenant every time. Demo data of the templates only; written and read by hos_app.
+                CREATE TABLE platform.demo_template_rows (
+                    template_key character varying(32) NOT NULL,
+                    table_name text NOT NULL,
+                    data text NOT NULL
+                );
+                CREATE INDEX ix_demo_template_rows_template_key_table_name ON platform.demo_template_rows (template_key, table_name);
+                REVOKE UPDATE, TRUNCATE ON platform.demo_template_rows FROM hos_app;
 
                 -- Moves every ISO date in a text (also the date part of a timestamp) by `days`, in one pass, so a moved date is
                 -- never moved again. A token that looks like a date but is none (2026-02-30) stays as it is.
@@ -213,6 +224,7 @@ namespace HospitalityOS.Modules.Platform.Infrastructure.Migrations
                 DROP FUNCTION IF EXISTS platform.delete_demo_tenant(uuid);
                 DROP FUNCTION IF EXISTS platform.clone_dates(text, integer);
                 DROP TABLE IF EXISTS platform.tenant_clone_rows;
+                DROP TABLE IF EXISTS platform.demo_template_rows;
                 DROP TABLE IF EXISTS platform.demo_sandboxes;
                 DROP TABLE IF EXISTS platform.demo_templates;
                 ALTER TABLE platform.tenants
