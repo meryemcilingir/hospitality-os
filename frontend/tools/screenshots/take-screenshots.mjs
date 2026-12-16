@@ -132,6 +132,8 @@ for (const width of [1440, 360]) {
     await page.goto(`${BASE}/housekeeping/my-tasks`);
     await page.waitForTimeout(1500);
     await context.setOffline(true);
+    // The header indicator follows once the live connection notices it is gone.
+    await page.locator('hos-connection-status:not([data-status="connected"])').waitFor({ timeout: 30_000 });
     await shot(page, name);
   });
 }
