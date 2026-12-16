@@ -48,7 +48,7 @@ type View = 'mine' | 'all';
       <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'maintenance.workOrders.title' | transloco }}</h1>
       @if (canCreate()) {
         <button mat-stroked-button type="button" class="min-h-(--touch-target-min)" (click)="report()">
-          <hos-icon matButtonIcon name="add" size="sm" class="me-1.5" />{{ 'maintenance.report.open' | transloco }}
+          <hos-icon matButtonIcon name="add" size="sm" />{{ 'maintenance.report.open' | transloco }}
         </button>
       }
     </div>
@@ -56,11 +56,11 @@ type View = 'mine' | 'all';
     @if (store.canExecute() && store.canAssign()) {
       <div class="flex gap-2" role="group" [attr.aria-label]="'maintenance.workOrders.view' | transloco">
         @for (option of views; track option) {
+          <!-- The chosen view is filled, the other outlined: pressed state visible, not only announced. -->
           <button
-            mat-stroked-button
+            [matButton]="view() === option ? 'filled' : 'outlined'"
             type="button"
             class="min-h-(--touch-target-min)"
-            [class.bg-hos-surface-selected]="view() === option"
             [attr.aria-pressed]="view() === option"
             (click)="setView(option)"
           >

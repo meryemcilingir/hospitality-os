@@ -24,7 +24,7 @@ import { StartPeriodDialog } from './start-period.dialog';
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'maintenance.blocks.title' | transloco }}</h1>
       <button mat-flat-button type="button" class="min-h-(--touch-target-min)" (click)="start()">
-        <hos-icon matButtonIcon name="block" size="sm" class="me-1.5" />{{ 'maintenance.blocks.startOpen' | transloco }}
+        <hos-icon matButtonIcon name="block" size="sm" />{{ 'maintenance.blocks.startOpen' | transloco }}
       </button>
     </div>
 

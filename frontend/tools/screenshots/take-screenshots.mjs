@@ -97,6 +97,9 @@ for (const { user, path, name } of phones) {
       await page.goto(`${BASE}${path}`);
       await shot(page, `${name}-${theme}-360`);
       if (name === 'work-orders') {
+        // The supervisor starts on "Mine"; the seeded orders are not assigned yet.
+        await page.getByRole('button', { name: 'All open' }).click();
+        await shot(page, `work-orders-all-${theme}-360`);
         await page.locator('a[href*="/maintenance/work-orders/"]').first().click({ timeout: 10_000 });
         await shot(page, `work-order-detail-${theme}-360`);
       }

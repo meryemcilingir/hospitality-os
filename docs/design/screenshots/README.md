@@ -1,4 +1,36 @@
-# Screenshots — Live operations (tasks 2.5, 2.6)
+# Screenshots
+
+## Polish pass (task 2.12, 2026-12-16)
+
+Every file here was retaken by the **Screenshots** workflow (`.github/workflows/screenshots.yml`, started by hand): the
+Docker Compose stack with today's demo seed, then `frontend/tools/screenshots/take-screenshots.mjs` (Playwright,
+Chromium, reduced motion). Desktop shots are 1440 × 900 px, phone shots 360 × 780 px at 2× pixel density. The data is
+the template hotel (Aurora Boutique Hotel) as the seed plays it up to the moment of the run, so figures differ a little
+from the design brief; the exact brief picture is what a demo sandbox shows. To refresh them: run the workflow,
+download the artifact "screenshots" and replace the files.
+
+| File | Screen | Signed in as |
+|---|---|---|
+| `command-center-{light,dark}.png`, `command-center-{light,dark}-360.png` | Command Center | Manager |
+| `command-center-tr-light.png` | Command Center in Turkish | Manager |
+| `room-board-{light,dark}.png` | Room Board | Manager |
+| `ops-timeline-{light,dark}.png` | Ops Timeline | Manager |
+| `front-desk-{light,dark}.png` | Front Desk | Front office manager |
+| `housekeeping-tasks-{light,dark}.png` | Tasks & inspection | Housekeeping supervisor |
+| `out-of-order-{light,dark}.png` | Out of order & service | Manager |
+| `my-tasks-{light,dark}-360.png`, `my-tasks-tr-{light,dark}-360.png` | My tasks on the phone (EN, TR) | Housekeeper |
+| `work-orders-{light,dark}-360.png`, `work-order-detail-{light,dark}-360.png` | Work orders and one order on the phone | Maintenance supervisor |
+| `state-error-offline-light.png`, `state-error-offline-light-360.png` | A list that could not be loaded (Try again) under the "Connection lost" banner | Housekeeper |
+| `demo-shell-{light,dark}.png`, `demo-shell-{light,dark}-360.png` | Demo shell: three panels side by side; on the phone one panel with tabs and the bars as scrollable rows | Visitor |
+| `isolation-playground-light.png` | Tenant Isolation Playground after "Run the query" | Visitor |
+
+What the 2.12 pass changed on these screens: load errors with a retry instead of endless skeletons, the connection-lost
+banner, a phone header that fits 360 px (theme switch in the account menu), the demo shell's compact phone bars, and
+spaced icons in text buttons.
+
+## Earlier passes (tasks 2.5, 2.6, rack redesign)
+
+The notes below describe the earlier shots of the same screens; the files were replaced by the 2.12 set.
 
 Taken on 2026-12-14 from the Docker Compose stack, signed in as `reception@aurora.test` at Aurora Boutique Hotel,
 1440 px wide (and 360 px for the mobile view). The data is what the dev seed and the E2E runs produced through the
