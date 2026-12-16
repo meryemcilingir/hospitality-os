@@ -21,7 +21,7 @@ Four dimensions, each owned elsewhere (ADR-0005), composed per room:
 | `board_periods` | `maintenance.room-operational-status-changed` | OOO/OOS periods `[from, to)`; an early return shortens them |
 | `business_dates` | `frontdesk.business-date-advanced` (first value also from check-in/out events) | Insights' copy of the business date |
 | `properties` | `property.settings-changed` (`timeZoneId`, additive) | the time zone: until a business date is known, "today" is the property's local date (as FrontDesk starts it); the seeds write it too |
-| `board_sequences` | every change | the board's own monotonic sequence per property (realtime.md §4) |
+| `board_sequences` | every change | the board's own monotonic sequence per property (realtime.md §4); its row lock is every board consumer's first database operation (lock ordering, messaging-and-consistency.md) |
 
 An entry (`GET /api/insights/room-board`) is computed for the business date: `operational` = the period covering it, else
 `InService`; `privacy` = `None` until GuestServices (v0.2); `arrivalToday` = a segment starting today (`expectedArrivalTime` = the earliest ETA of those segments, null without one); `departureToday` =
