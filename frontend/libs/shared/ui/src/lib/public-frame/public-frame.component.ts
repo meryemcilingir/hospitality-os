@@ -16,7 +16,7 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
     <main class="flex flex-1 flex-col items-center px-4 pt-[12vh] pb-10">
       <div class="w-full max-w-md">
         <div class="mb-8 text-center">
-          <p class="brand-wordmark m-0 text-[28px] leading-8">HospitalityOS</p>
+          <p class="brand-wordmark m-0 text-[28px] leading-8">Cortile</p>
           <p class="mt-1 mb-0 text-hos-sm text-hos-text-muted">{{ 'public.tagline' | transloco }}</p>
         </div>
         <ng-content />

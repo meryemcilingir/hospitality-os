@@ -21,7 +21,7 @@ export const staffAppRoutes: Routes = [
         path: 'login',
         canActivate: [anonymousGuard],
         loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
-        title: 'HospitalityOS',
+        title: 'Cortile',
       },
       // The public demo (tasks 2.10, 2.11): no staff session, its own full-screen shell.
       ...demoRoutes,
@@ -29,7 +29,7 @@ export const staffAppRoutes: Routes = [
         path: 'select-property',
         canActivate: [authGuard],
         loadComponent: () => import('./select-property/select-property.page').then((m) => m.SelectPropertyPage),
-        title: 'HospitalityOS',
+        title: 'Cortile',
       },
       {
         path: '',

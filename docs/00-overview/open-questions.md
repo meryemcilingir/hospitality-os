@@ -6,7 +6,6 @@ Decisions not yet taken. Each has a recommendation; nothing here is approved unt
 
 | # | Question | Needed by | Options | Recommendation |
 |---|---|---|---|---|
-| Q1 | Product name and domain | v0.1 landing | — | Short, pronounceable in EN/TR/DE; check trademark (EUIPO, TÜRKPATENT) and domain availability before using it publicly. |
 | Q10 | Public hosting of the demo | v0.1 release | Free tiers (volatile) · small paid VPS · local-only + video | Do not depend on free tiers. Plan: Docker Compose on any small VM; if no budget, publish video + GIFs and run the live demo on request. |
 | Q11 | Email delivery (invitations, notifications) | v0.2 | SMTP adapter with dev catcher (e.g., Mailpit) · provider free tier | Adapter interface + **Mailpit** in Docker for dev/demo; real provider later. |
 | Q12 | Real AI provider for non-demo use | v0.3 | Gemini paid tier · other providers | Keep abstraction; decide on paid provider only when a real customer exists. Public demo uses `SimulatedAiProvider` by default. |
@@ -17,6 +16,7 @@ Decisions not yet taken. Each has a recommendation; nothing here is approved unt
 
 | # | Question | Decision | Decided | Rationale |
 |---|---|---|---|---|
+| Q1 | Product name and domain | **Cortile** (kor-TEE-leh, Italian for courtyard). Product name only; the internal code name stays HospitalityOS / `hos` (ADR-0019). Domain and the GitHub repository name are decided separately. | 2026-12-16, owner | Short, pronounceable in EN/TR/DE; the courtyard image matches the product: one open space where every department meets and everything is visible. |
 | Q2 | UI component library | ~~PrimeNG (MIT)~~ → **Angular Material + CDK** (MIT), wrapped by `libs/shared/ui`, themed only through Material 3 tokens | 2026-12-12, owner; revised 2026-12-12 (ADR-0015) | PrimeNG 22, the only line for Angular 22, moved to the commercial PrimeUI License (licence key, revenue/headcount thresholds, yearly renewal); the last MIT line (21) supports Angular 21 only. Material is MIT, first-party and tracks Angular releases. |
 | Q3 | CSS approach | **Tailwind CSS** for layout/utilities + **CSS variables** for design tokens | 2026-12-12, owner | Tokens as CSS variables enable dark mode and tenant accent colour at runtime; Tailwind keeps layout code short. |
 | Q4 | Frontend state management | **NgRx SignalStore** (MIT) for feature stores; plain signals for local component state | 2026-12-12, owner | Signal-native, small API, consistent structure across feature stores. |

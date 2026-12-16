@@ -17,18 +17,18 @@ export const operationsRoutes: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () => import('./command-center/command-center.page').then((m) => m.CommandCenterPage),
-    title: 'HospitalityOS',
+    title: 'Cortile',
   },
   {
     path: 'room-board',
     canActivate: [propertyGuard, permissionGuard(BOARD_PERMISSION)],
     loadComponent: () => import('./room-board/room-board.page').then((m) => m.RoomBoardPage),
-    title: 'HospitalityOS',
+    title: 'Cortile',
   },
   {
     path: 'ops-timeline',
     canActivate: [propertyGuard, permissionGuard(TIMELINE_PERMISSION)],
     loadComponent: () => import('./ops-timeline/ops-timeline.page').then((m) => m.OpsTimelinePage),
-    title: 'HospitalityOS',
+    title: 'Cortile',
   },
 ];

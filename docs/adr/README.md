@@ -24,6 +24,7 @@ An ADR records one significant decision: context, decision, consequences, altern
 | [0016](0016-stay-lifecycle-operations-are-atomic.md) | Stay lifecycle operations (check-in, walk-in, extension, room move, check-out) are atomic | Accepted |
 | [0017](0017-icon-font-subset-at-build-time.md) | Subset the icon font at build time with HarfBuzz | Accepted |
 | [0018](0018-demo-sandbox-cloning.md) | Demo sandboxes: frozen templates, a catalog-driven clone under RLS, prefix id remapping | Accepted |
+| [0019](0019-product-name-vs-internal-code-name.md) | Product name (Cortile) vs internal code name (HospitalityOS / `hos`) | Accepted |
 
 ## Template
 

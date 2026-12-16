@@ -12,18 +12,18 @@ export const maintenanceRoutes: Routes = [
     path: 'maintenance/work-orders',
     canActivate: [propertyGuard, anyPermissionGuard(WO_EXECUTE, WO_ASSIGN)],
     loadComponent: () => import('./work-orders/work-orders.page').then((m) => m.WorkOrdersPage),
-    title: 'HospitalityOS',
+    title: 'Cortile',
   },
   {
     path: 'maintenance/work-orders/:id',
     canActivate: [propertyGuard, permissionGuard(WO_EXECUTE)],
     loadComponent: () => import('./work-order-detail/work-order-detail.page').then((m) => m.WorkOrderDetailPage),
-    title: 'HospitalityOS',
+    title: 'Cortile',
   },
   {
     path: 'maintenance/rooms',
     canActivate: [propertyGuard, permissionGuard(ROOMS_SET_OOO)],
     loadComponent: () => import('./room-blocks/room-blocks.page').then((m) => m.RoomBlocksPage),
-    title: 'HospitalityOS',
+    title: 'Cortile',
   },
 ];
