@@ -71,9 +71,9 @@ internal static class OpenApiSetup
             {
                 document.Info = new OpenApiInfo
                 {
-                    Title = "HospitalityOS API",
+                    Title = "Cortile API",
                     Version = DocumentName,
-                    Description = "Staff API of HospitalityOS. Errors are RFC 9457 ProblemDetails with a stable `code`.",
+                    Description = "Staff API of Cortile. Errors are RFC 9457 ProblemDetails with a stable `code`.",
                 };
 
                 // The client calls the API relative to its own origin (reverse proxy); the server URL depends on the host.

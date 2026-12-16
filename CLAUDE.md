@@ -1,10 +1,10 @@
-# CLAUDE.md — HospitalityOS
+# CLAUDE.md — Cortile
 
 Entry point for AI-assisted development on this repository. Read this file fully at the start of every session, then read only the docs relevant to the task at hand.
 
 ## 1. What this project is
 
-HospitalityOS (working name) is a **multi-tenant, event-driven Hospitality Management & Operations System** for independent and boutique hotels (20–150 rooms) and small chains. Six operational interfaces — Guest, Front Desk, F&B, Housekeeping, Maintenance, Management — share one live state through a common backend and trigger each other in real time. A Platform Admin interface serves the SaaS operator.
+Cortile (product name; internal code name HospitalityOS / `hos`, ADR-0019) is a **multi-tenant, event-driven Hospitality Management & Operations System** for independent and boutique hotels (20–150 rooms) and small chains. Six operational interfaces — Guest, Front Desk, F&B, Housekeeping, Maintenance, Management — share one live state through a common backend and trigger each other in real time. A Platform Admin interface serves the SaaS operator.
 
 It is built by a single developer at zero budget with two goals:
 1. **Portfolio** for EU/UK software consultancies and B2B SaaS companies (primary).

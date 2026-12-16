@@ -49,7 +49,7 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
       class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hos-border bg-hos-surface px-4 py-2 max-md:gap-x-2 max-md:px-3"
     >
       <p class="m-0 flex min-w-0 items-baseline gap-2">
-        <span class="brand-wordmark text-[20px] leading-6">HospitalityOS</span>
+        <span class="brand-wordmark text-[20px] leading-6">Cortile</span>
         <span class="truncate text-hos-sm text-hos-text-secondary">{{ demo.sandbox()?.hotel?.name }}</span>
       </p>
 

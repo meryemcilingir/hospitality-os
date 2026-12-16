@@ -116,7 +116,7 @@ export const CONNECTION_LOST_AFTER_MS = 5_000;
       <a
         routerLink="/"
         class="brand-wordmark shrink-0 text-[20px] leading-8 no-underline sm:text-[28px] lg:w-hos-sidebar lg:px-5"
-        >HospitalityOS</a
+        >Cortile</a
       >
 
       @if (wide()) {

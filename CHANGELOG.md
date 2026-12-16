@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- The product is named **Cortile** (Q1, ADR-0019): wordmark, page titles, demo copy, the OpenAPI title and the documentation. The internal code name HospitalityOS / `hos` stays in namespaces, migrations, database roles, CSS prefixes and configuration.
+
+### Changed
 - Polish pass (task 2.12): every page that cannot load says so with a retry (`hos-load-error`) instead of loading forever or looking empty — the front desk pages, availability, reservations and the night audit no longer wait endlessly when the business date cannot be loaded (it is retried every 15 s); a reservation, stay or work order that cannot be loaded is no longer reported as "not found" (only a 404 is). Housekeeping and maintenance lists got a retry button.
 - A banner under the header says when the connection is lost (live connection down for 5 s, or the browser offline): what is on screen may be out of date and updates by itself.
 - 360 px: the staff header no longer overflows (smaller wordmark, the theme switch moves into the account menu); the demo shell keeps the role and preset bars to one scrollable row each on a phone, so the panel gets most of the screen. Icons in text buttons are spaced like Material's own.
