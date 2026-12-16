@@ -85,10 +85,10 @@ for (const { user, path, name } of pages) {
   }
 }
 
-// Phones: housekeeper, technician, the command center; light and dark; Turkish for one pair.
+// Phones: housekeeper, maintenance supervisor (sees every open order; the seeded technician has none assigned), the command center; light and dark; Turkish for one pair.
 const phones = [
   { user: 'housekeeper@aurora.test', path: '/housekeeping/my-tasks', name: 'my-tasks' },
-  { user: 'technician@aurora.test', path: '/maintenance/work-orders', name: 'work-orders' },
+  { user: 'maintenance@aurora.test', path: '/maintenance/work-orders', name: 'work-orders' },
   { user: 'manager@aurora.test', path: '/', name: 'command-center' },
 ];
 for (const { user, path, name } of phones) {
@@ -97,6 +97,9 @@ for (const { user, path, name } of phones) {
       await page.goto(`${BASE}${path}`);
       await shot(page, `${name}-${theme}-360`);
       if (name === 'work-orders') {
+        // The supervisor starts on "Mine"; the seeded orders are not assigned yet.
+        await page.getByRole('button', { name: 'All open' }).click();
+        await shot(page, `work-orders-all-${theme}-360`);
         await page.locator('a[href*="/maintenance/work-orders/"]').first().click({ timeout: 10_000 });
         await shot(page, `work-order-detail-${theme}-360`);
       }
@@ -132,6 +135,8 @@ for (const width of [1440, 360]) {
     await page.goto(`${BASE}/housekeeping/my-tasks`);
     await page.waitForTimeout(1500);
     await context.setOffline(true);
+    // The header indicator follows once the live connection notices it is gone.
+    await page.locator('hos-connection-status:not([data-status="connected"])').waitFor({ timeout: 30_000 });
     await shot(page, name);
   });
 }
