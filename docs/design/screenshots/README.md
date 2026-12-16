@@ -19,7 +19,7 @@ download the artifact "screenshots" and replace the files.
 | `housekeeping-tasks-{light,dark}.png` | Tasks & inspection | Housekeeping supervisor |
 | `out-of-order-{light,dark}.png` | Out of order & service | Manager |
 | `my-tasks-{light,dark}-360.png`, `my-tasks-tr-{light,dark}-360.png` | My tasks on the phone (EN, TR) | Housekeeper |
-| `work-orders-{light,dark}-360.png`, `work-order-detail-{light,dark}-360.png` | Work orders and one order on the phone | Maintenance supervisor |
+| `work-orders-{light,dark}-360.png` ("Mine", empty), `work-orders-all-{light,dark}-360.png`, `work-order-detail-{light,dark}-360.png` | Work orders (the chosen view filled) and one order on the phone | Maintenance supervisor |
 | `state-error-offline-light.png`, `state-error-offline-light-360.png` | A list that could not be loaded (Try again) under the "Connection lost" banner | Housekeeper |
 | `demo-shell-{light,dark}.png`, `demo-shell-{light,dark}-360.png` | Demo shell: three panels side by side; on the phone one panel with tabs and the bars as scrollable rows | Visitor |
 | `isolation-playground-light.png` | Tenant Isolation Playground after "Run the query" | Visitor |
