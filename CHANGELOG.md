@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Room Board: board consumers of one property running in parallel (e.g. a cleanliness change and a check-out of the same room) could deadlock (`40P01`) and, on a property's first events, insert its business date twice (`23505`). Every board consumer now takes the property's board-sequence row lock as its first database operation ("Lock ordering", messaging-and-consistency.md); regression test `BoardLockOrderTests`.
+
 ### Changed
 - The product is named **Cortile** (Q1, ADR-0019): wordmark, page titles, demo copy, the OpenAPI title and the documentation. The internal code name HospitalityOS / `hos` stays in namespaces, migrations, database roles, CSS prefixes and configuration.
 

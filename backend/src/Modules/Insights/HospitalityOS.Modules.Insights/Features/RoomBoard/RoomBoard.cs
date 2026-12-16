@@ -41,9 +41,14 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
     /// <summary>An arrival segment of the room overlaps one of its out-of-order/out-of-service periods (M2).</summary>
     public const string Conflict = "Conflict";
 
+    /// <summary>Properties whose sequence row this unit of work has locked (<see cref="LockAsync"/>).</summary>
+    private readonly HashSet<PropertyId> _locked = [];
+
     /// <summary>The room's row, created (partial) when the event arrives before <c>property.room-changed</c>.</summary>
     public async Task<BoardRoom> RoomAsync(PropertyId propertyId, Guid roomId, CancellationToken cancellationToken)
     {
+        // Read-then-insert: under the property's board lock, so two consumers never both create the row.
+        await LockAsync(propertyId, cancellationToken);
         var room = db.Rooms.Local.FirstOrDefault(candidate => candidate.RoomId == roomId)
             ?? await db.Rooms.SingleOrDefaultAsync(candidate => candidate.RoomId == roomId, cancellationToken);
         if (room is null)
@@ -76,6 +81,8 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
     /// <summary>Moves Insights' business date forward (F8) or sets it the first time.</summary>
     public async Task SetBusinessDateAsync(PropertyId propertyId, DateOnly date, bool onlyIfMissing, CancellationToken cancellationToken)
     {
+        // Read-then-insert: under the property's board lock (two first check-outs of a day both inserted the row).
+        await LockAsync(propertyId, cancellationToken);
         var copy = db.BusinessDates.Local.FirstOrDefault(row => row.PropertyId == propertyId)
             ?? await db.BusinessDates.SingleOrDefaultAsync(row => row.PropertyId == propertyId, cancellationToken);
         if (copy is null)
@@ -94,6 +101,7 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
     /// </summary>
     public async Task PublishAsync(PropertyId propertyId, IReadOnlyCollection<Guid>? roomIds, CancellationToken cancellationToken)
     {
+        await LockAsync(propertyId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         var rooms = await db.Rooms
             .Where(room => room.PropertyId == propertyId && (roomIds == null || roomIds.Contains(room.RoomId)))
@@ -173,6 +181,30 @@ internal sealed class Board(InsightsDbContext db, ITenantContext tenant, IRealti
                         arrivalToday.Select(arrival => arrival.ExpectedArrivalTime).Where(time => time is not null).Min());
                 }),
         ];
+    }
+
+    /// <summary>
+    /// Lock ordering (messaging-and-consistency.md, "Lock ordering"): the row lock of the property's board sequence
+    /// (created if missing, value unchanged) is the first lock every board writer takes in its transaction — before any
+    /// write to the board's tables, an <c>ExecuteDelete</c> included. Board writers of one property are thereby
+    /// serialised and take every further row lock in the same order. Without it a consumer that had already written
+    /// room X waited for the sequence row while another one held that row and wanted room X (40P01 in the seed).
+    /// Taken once per transaction (the board is scoped to the consumer's unit of work).
+    /// </summary>
+    public async Task LockAsync(PropertyId propertyId, CancellationToken cancellationToken)
+    {
+        if (_locked.Contains(propertyId))
+        {
+            return;
+        }
+
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO insights.board_sequences (tenant_id, property_id, value) VALUES ({tenant.RequireTenantId().Value}, {propertyId.Value}, 0)
+            ON CONFLICT (tenant_id, property_id) DO UPDATE SET value = insights.board_sequences.value
+            """,
+            cancellationToken);
+        _locked.Add(propertyId);
     }
 
     private async Task<long> NextSequenceAsync(PropertyId propertyId, int count, CancellationToken cancellationToken)

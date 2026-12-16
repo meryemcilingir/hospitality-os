@@ -27,6 +27,9 @@ internal sealed class BoardRoomChangedConsumer(Board board) : IIntegrationEventH
             return;
         }
 
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
         var room = await board.RoomAsync(propertyId, integrationEvent.RoomId, cancellationToken);
         room.Number = integrationEvent.Number;
         room.Floor = integrationEvent.Floor;
@@ -47,6 +50,9 @@ internal sealed class BoardRoomTypeChangedConsumer(InsightsDbContext db, Board b
         {
             return;
         }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
 
         var type = await db.RoomTypes.SingleOrDefaultAsync(row => row.RoomTypeId == integrationEvent.RoomTypeId, cancellationToken);
         if (type is null)
@@ -75,6 +81,9 @@ internal sealed class BoardOccupancyConsumer(Board board) : IIntegrationEventHan
             return;
         }
 
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
         var room = await board.RoomAsync(propertyId, integrationEvent.RoomId, cancellationToken);
         room.Occupancy = integrationEvent.State;
         room.StayId = integrationEvent.State == "Occupied" ? integrationEvent.StayId : null;
@@ -93,6 +102,9 @@ internal sealed class BoardStayCheckedInConsumer(InsightsDbContext db, Board boa
         {
             return;
         }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
 
         if (!await db.Stays.AnyAsync(stay => stay.StayId == integrationEvent.StayId, cancellationToken))
         {
@@ -120,8 +132,16 @@ internal sealed class BoardStayExtendedConsumer(InsightsDbContext db, Board boar
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
         ArgumentNullException.ThrowIfNull(context);
+        if (context.PropertyId is not { } propertyId)
+        {
+            return;
+        }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
         var stay = await db.Stays.SingleOrDefaultAsync(candidate => candidate.StayId == integrationEvent.StayId, cancellationToken);
-        if (context.PropertyId is not { } propertyId || stay is null)
+        if (stay is null)
         {
             return;
         }
@@ -141,6 +161,9 @@ internal sealed class BoardStayRoomMovedConsumer(InsightsDbContext db, Board boa
         {
             return;
         }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
 
         var stay = await db.Stays.SingleOrDefaultAsync(candidate => candidate.StayId == integrationEvent.StayId, cancellationToken);
         if (stay is not null)
@@ -163,6 +186,9 @@ internal sealed class BoardStayCheckedOutConsumer(InsightsDbContext db, Board bo
             return;
         }
 
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
         await db.Stays.Where(stay => stay.StayId == integrationEvent.StayId).ExecuteDeleteAsync(cancellationToken);
         await board.SetBusinessDateAsync(propertyId, integrationEvent.BusinessDate, onlyIfMissing: true, cancellationToken);
         await board.PublishAsync(propertyId, [integrationEvent.RoomId], cancellationToken);
@@ -181,6 +207,9 @@ internal sealed class BoardBusinessDateAdvancedConsumer(Board board) : IIntegrat
             return;
         }
 
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
         await board.SetBusinessDateAsync(propertyId, integrationEvent.NewBusinessDate, onlyIfMissing: false, cancellationToken);
         await board.PublishAsync(propertyId, null, cancellationToken);
     }
@@ -197,6 +226,9 @@ internal sealed class BoardCleanlinessConsumer(Board board) : IIntegrationEventH
         {
             return;
         }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
 
         var room = await board.RoomAsync(propertyId, integrationEvent.RoomId, cancellationToken);
         room.Cleanliness = integrationEvent.State;
@@ -215,6 +247,9 @@ internal sealed class BoardOperationalConsumer(InsightsDbContext db, Board board
         {
             return;
         }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
 
         var period = await db.Periods.SingleOrDefaultAsync(row => row.PeriodId == integrationEvent.PeriodId, cancellationToken);
         if (integrationEvent.State == "InService")
@@ -250,7 +285,15 @@ internal sealed class BoardRoomAssignedConsumer(InsightsDbContext db, Board boar
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
         ArgumentNullException.ThrowIfNull(context);
-        if (context.PropertyId is not { } propertyId || await db.Stays.AnyAsync(stay => stay.LineId == integrationEvent.LineId, cancellationToken))
+        if (context.PropertyId is not { } propertyId)
+        {
+            return;
+        }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
+        if (await db.Stays.AnyAsync(stay => stay.LineId == integrationEvent.LineId, cancellationToken))
         {
             return;
         }
@@ -288,6 +331,9 @@ internal sealed class BoardRoomUnassignedConsumer(InsightsDbContext db, Board bo
             return;
         }
 
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
+
         // Only the segment that is still recorded: a later room-assigned of the line may already have replaced it.
         var removed = await db.Arrivals
             .Where(row => row.LineId == integrationEvent.LineId && row.RoomId == integrationEvent.RoomId && row.From == integrationEvent.From)
@@ -310,6 +356,9 @@ internal sealed class BoardPropertySettingsConsumer(InsightsDbContext db, Board 
         {
             return;
         }
+
+        // Lock ordering: the property board lock is the first database operation of every board consumer.
+        await board.LockAsync(propertyId, cancellationToken);
 
         var property = await db.Properties.SingleOrDefaultAsync(row => row.PropertyId == propertyId, cancellationToken);
         if (property is null)

@@ -113,6 +113,29 @@ Table per consuming module: `inbox_messages (event_id, consumer, tenant_id, proc
 
 The consumer's work and the inbox insert happen in **one transaction**; a duplicate delivery fails the insert and is skipped. This gives effectively-once processing on top of at-least-once delivery.
 
+### Lock ordering
+
+Outboxes are processed independently (one per module), so consumers of **different** events for the **same** rows run
+in parallel, each in its own transaction (inbox insert + work). Two transactions that lock the same rows in different
+orders deadlock (PostgreSQL `40P01`; one of them is rolled back and retried). The retry is a safety net, not the design:
+
+- **One lock first.** A consumer that writes a shared read model takes a single, well-known row lock **before its first
+  write — and before any read that decides a write** (read-then-insert) — and only then touches other rows. Every writer
+  of that model takes the same lock first, so the writers are serialised and can never hold row A while waiting for row
+  B in the opposite order.
+- **Several rows in one statement or batch:** lock or update them in key order (`ORDER BY id … FOR UPDATE`; EF Core's
+  `SaveChanges` orders the commands of a batch by key).
+- **Keep it short:** no network calls, no waiting on another module inside the transaction.
+
+**Room Board (Insights, 2026-12-16).** Every board consumer's first database operation is `Board.LockAsync`: the row
+lock of the property's `insights.board_sequences` row (an upsert that leaves the value unchanged). Before it, a
+cleanliness change (Housekeeping's outbox) wrote `board_rooms` for room X and then waited for the sequence row, while a
+check-out (FrontDesk's outbox) held the sequence row and wanted room X for its new sequence number — a `40P01` seen in
+the demo seed. Taking the sequence row first also closed two read-then-insert races (the property's business date and a
+room's first row: `23505`). Regression test: `BoardLockOrderTests` runs cleanliness changes, check-outs and a night
+audit's business-date change of one property concurrently, 60 rounds, and asserts no `40P01` and no other error (97
+deadlocks without the lock).
+
 ## 5. Correlation and causation
 
 - `CorrelationId`: one per user action/request; flows through all resulting events, commands, logs and spans.
