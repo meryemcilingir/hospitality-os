@@ -85,10 +85,10 @@ for (const { user, path, name } of pages) {
   }
 }
 
-// Phones: housekeeper, technician, the command center; light and dark; Turkish for one pair.
+// Phones: housekeeper, maintenance supervisor (sees every open order; the seeded technician has none assigned), the command center; light and dark; Turkish for one pair.
 const phones = [
   { user: 'housekeeper@aurora.test', path: '/housekeeping/my-tasks', name: 'my-tasks' },
-  { user: 'technician@aurora.test', path: '/maintenance/work-orders', name: 'work-orders' },
+  { user: 'maintenance@aurora.test', path: '/maintenance/work-orders', name: 'work-orders' },
   { user: 'manager@aurora.test', path: '/', name: 'command-center' },
 ];
 for (const { user, path, name } of phones) {
