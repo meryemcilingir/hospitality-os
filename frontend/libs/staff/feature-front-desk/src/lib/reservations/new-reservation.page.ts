@@ -115,7 +115,7 @@ const SOURCES: readonly ReservationSource[] = ['Phone', 'Direct', 'Ota'];
             }
             <div class="flex justify-end">
               <button mat-flat-button type="submit" [disabled]="busy()">
-                <hos-icon name="search" size="sm" />{{ 'wizard.searchAvailability' | transloco }}
+                <hos-icon matButtonIcon name="search" size="sm" />{{ 'wizard.searchAvailability' | transloco }}
               </button>
             </div>
           </form>

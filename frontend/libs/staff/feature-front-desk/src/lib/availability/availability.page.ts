@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, resource,
 import { RouterLink } from '@angular/router';
 import { Api, getRoomTypeInventory } from '@hos/shared/api-client';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent, MatButton, MatIconButton } from '@hos/shared/ui';
+import { IconComponent, LoadErrorComponent, MatButton, MatIconButton } from '@hos/shared/ui';
 import { addDays } from '@hos/staff/data-access-front-desk';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 import { FrontDeskFormat } from '../shared/front-desk-format';
@@ -16,7 +16,7 @@ export const CALENDAR_DAYS = 14;
  */
 @Component({
   selector: 'hos-availability-page',
-  imports: [RouterLink, TranslocoPipe, IconComponent, MatButton, MatIconButton],
+  imports: [RouterLink, TranslocoPipe, IconComponent, LoadErrorComponent, MatButton, MatIconButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -32,9 +32,11 @@ export const CALENDAR_DAYS = 14;
         >
           <hos-icon name="chevron_left" />
         </button>
-        <span class="data-text text-hos-sm" data-testid="availability-range"
-          >{{ format.date(from()) }} – {{ format.date(to()) }}</span
-        >
+        @if (from()) {
+          <span class="data-text text-hos-sm" data-testid="availability-range"
+            >{{ format.date(from()) }} – {{ format.date(to()) }}</span
+          >
+        }
         <button
           mat-icon-button
           type="button"
@@ -45,16 +47,12 @@ export const CALENDAR_DAYS = 14;
         </button>
       </div>
       <a mat-flat-button routerLink="/reservations/new"
-        ><hos-icon name="add" size="sm" />{{ 'frontDesk.newReservation' | transloco }}</a
+        ><hos-icon matButtonIcon name="add" size="sm" />{{ 'frontDesk.newReservation' | transloco }}</a
       >
     </div>
 
-    @if (inventory.error()) {
-      <div class="critical-status flex items-center gap-3 px-4 py-3 text-hos-sm" role="alert">
-        <hos-icon name="error" size="sm" variant="critical" />
-        <span class="flex-1">{{ 'availability.loadFailed' | transloco }}</span>
-        <button mat-button type="button" (click)="inventory.reload()">{{ 'common.retry' | transloco }}</button>
-      </div>
+    @if (inventory.error() || (businessDay.failed() && !from())) {
+      <hos-load-error [message]="'availability.loadFailed' | transloco" (retry)="retry()" />
     } @else if (inventory.hasValue()) {
       <div class="overflow-x-auto rounded-hos-md border border-hos-border bg-hos-surface">
         <table class="w-full border-collapse text-hos-sm" data-testid="availability-grid">
@@ -132,7 +130,7 @@ export const CALENDAR_DAYS = 14;
 })
 export class AvailabilityPage {
   private readonly api = inject(Api);
-  private readonly businessDay = inject(BusinessDayStore);
+  protected readonly businessDay = inject(BusinessDayStore);
   protected readonly format = inject(FrontDeskFormat);
   protected readonly calendarDays = CALENDAR_DAYS;
 
@@ -158,6 +156,14 @@ export class AvailabilityPage {
         this.from.set(today);
       }
     });
+  }
+
+  protected retry(): void {
+    if (this.from()) {
+      this.inventory.reload();
+    } else {
+      void this.businessDay.load();
+    }
   }
 
   protected shift(days: number): void {

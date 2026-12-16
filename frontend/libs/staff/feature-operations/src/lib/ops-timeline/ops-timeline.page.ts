@@ -50,7 +50,7 @@ import { TimelineListComponent } from '../shared/timeline-list.component';
       </mat-form-field>
       @if (filter().module !== null || filter().room !== '') {
         <button mat-button type="button" (click)="filter.set(empty)">
-          <hos-icon name="close" size="sm" class="me-1" />{{ 'opsTimeline.filters.clear' | transloco }}
+          <hos-icon matButtonIcon name="close" size="sm" class="me-1" />{{ 'opsTimeline.filters.clear' | transloco }}
         </button>
       }
     </form>

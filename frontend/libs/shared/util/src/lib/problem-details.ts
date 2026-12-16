@@ -38,3 +38,27 @@ export function readProblem(error: unknown): ApiProblem | undefined {
 export function problemCode(error: unknown): string | undefined {
   return readProblem(error)?.code;
 }
+
+/**
+ * The HTTP status of a failed request: Angular's `HttpErrorResponse`, the ProblemDetails it carries, or either one
+ * wrapped as the `cause` of another error (Angular's `resource()` wraps values that are not `Error`s).
+ */
+export function httpStatusOf(error: unknown): number | undefined {
+  if (!isRecord(error)) {
+    return undefined;
+  }
+
+  if (typeof error['status'] === 'number') {
+    return error['status'];
+  }
+
+  return readProblem(error)?.status ?? ('cause' in error ? httpStatusOf(error['cause']) : undefined);
+}
+
+/**
+ * Whether a load failed because the record does not exist for this user (404 — also another hotel's record, which the
+ * API never reveals). Anything else (a server or network failure) is a load error the user can retry.
+ */
+export function isNotFound(error: unknown): boolean {
+  return httpStatusOf(error) === 404;
+}

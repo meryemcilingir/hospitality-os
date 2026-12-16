@@ -185,6 +185,23 @@ for (const viewport of A11Y_VIEWPORTS) {
         });
       }
 
+      test('load error and offline banner have no serious accessibility violations', async ({
+        page,
+        context,
+      }, testInfo) => {
+        await page.goto('/login');
+        await signIn(page, receptionist);
+        await page.route('**/api/reservations?**', (route) =>
+          route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{"status":503}' }),
+        );
+        await openPage(page, '/reservations', 'Reservations');
+        await expect(page.getByRole('alert')).toBeVisible();
+        await context.setOffline(true);
+        await expect(page.getByTestId('connection-lost')).toBeVisible();
+        await expectNoSeriousA11yViolations(page, testInfo, `Load error, offline (${theme}, ${viewport.name})`);
+        await context.setOffline(false);
+      });
+
       test('property picker has no serious accessibility violations', async ({ page }, testInfo) => {
         await page.goto('/login');
         await signIn(page, owner);

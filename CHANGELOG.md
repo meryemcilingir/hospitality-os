@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Polish pass (task 2.12): every page that cannot load says so with a retry (`hos-load-error`) instead of loading forever or looking empty — the front desk pages, availability, reservations and the night audit no longer wait endlessly when the business date cannot be loaded (it is retried every 15 s); a reservation, stay or work order that cannot be loaded is no longer reported as "not found" (only a 404 is). Housekeeping and maintenance lists got a retry button.
+- A banner under the header says when the connection is lost (live connection down for 5 s, or the browser offline): what is on screen may be out of date and updates by itself.
+- 360 px: the staff header no longer overflows (smaller wordmark, the theme switch moves into the account menu); the demo shell keeps the role and preset bars to one scrollable row each on a phone, so the panel gets most of the screen. Icons in text buttons are spaced like Material's own.
+- Turkish translations checked complete by a unit test (same keys, same parameters, nothing left in English) and by an E2E pass over the Turkish screens.
+
+### Added
+- `npm run e2e:clean` (in `frontend/`): the E2E suite on a clean Docker Compose project of its own (new database, demo seed for today, own ports), removed afterwards; the development stack keeps running.
+
 ### Added
 - Tenant Isolation Playground (task 2.11, `/demo/isolation`): Aurora and Harbor City Hotel side by side in their accent colours; Aurora's receptionist asks for a Harbor reservation and gets 404 (request and answer shown, token masked); read-only SQL as the application role without a tenant context sees 0 rows (`GET /api/demo/sandboxes/{id}/diagnostics/rls`, demo-only); the isolation suite's CI numbers. Guided tour step 7.
 - `frontend/apps/staff/public/tenant-isolation.json`, written and verified by the isolation suite; the README badge is generated from it.

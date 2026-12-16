@@ -118,6 +118,13 @@
     content: attr(data-icon);
   }
 
+  /* An icon before a text button's label: \`matButtonIcon\` puts it in the button's icon slot, and it gets the spacing
+     Material gives its own icons there (logical margins, so RTL mirrors it). */
+  .hos-icon[matbuttonicon] {
+    margin-inline-start: calc(var(--space-1) * -1);
+    margin-inline-end: var(--space-2);
+  }
+
   .hos-icon[data-size='xs'] {
     font-size: var(--icon-size-xs);
     width: var(--icon-size-xs);

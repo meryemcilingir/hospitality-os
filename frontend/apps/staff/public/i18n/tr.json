@@ -32,7 +32,12 @@
     "accountMenu": "Hesap menüsü",
     "language": "Dil",
     "businessDate": "İş günü",
-    "propertyTime": "Oteldeki yerel saat"
+    "propertyTime": "Oteldeki yerel saat",
+    "offline": {
+      "title": "Bağlantı koptu.",
+      "text": "Ekrandaki bilgiler güncel olmayabilir. Bağlantı gelince kendiliğinden yenilenir.",
+      "browser": "İnternet bağlantınız yok. Ekrandaki bilgiler güncel olmayabilir; bağlantı gelince kendiliğinden yenilenir."
+    }
   },
   "ui": {
     "connection": {
@@ -565,6 +570,7 @@
   "reservation": {
     "notFound": "Rezervasyon bulunamadı",
     "notFoundHint": "Başka bir otele ait olabilir veya artık mevcut değil.",
+    "loadFailed": "Rezervasyon yüklenemedi.",
     "confirmation": "Onay no",
     "statusLabel": "Durum",
     "status": {
@@ -595,6 +601,7 @@
   "stay": {
     "title": "Konaklama",
     "notFound": "Konaklama bulunamadı",
+    "loadFailed": "Konaklama yüklenemedi.",
     "checkedIn": "Giriş",
     "status": {
       "InHouse": "Otelde",
@@ -606,6 +613,7 @@
     "businessDate": "İş tarihi",
     "steps": "Adımlar",
     "explanation": "Gece denetimi iş gününü kapatır: günü kilitler, gelmeyen misafirleri işaretler, oteldeki her misafirin oda ücretini bir kez işler, günün rakamlarını kaydeder ve sonraki iş gününü açar.",
+    "loadFailed": "İş tarihi yüklenemedi; gece denetimi henüz başlatılamaz.",
     "start": "Gece denetimini başlat",
     "resume": "Devam et",
     "completed": "{{ date }} kapatıldı. İş tarihi artık {{ next }}.",
@@ -742,6 +750,7 @@
       "reported": "Bildirildi",
       "started": "Başladı",
       "notFound": "Bu iş emri senin değil ya da artık yok.",
+      "loadFailed": "İş emri yüklenemedi.",
       "completedHint": "Bitti. Odanın ne zaman hizmete döneceğine süpervizör karar verir."
     },
     "report": {

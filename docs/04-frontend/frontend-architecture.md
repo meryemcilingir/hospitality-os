@@ -126,7 +126,12 @@ Nx module boundary rules (`@nx/enforce-module-boundaries` with tags): `scope:gue
 - Room status colours are consistent everywhere (board, lists, badges) and never the only signal (icons + text for accessibility).
 - Dark mode from day one (kitchen and night shift use).
 - Touch targets ≥ 44 px on floor-staff screens; one-hand reachable primary actions on mobile.
-- Empty, loading (skeletons), error and offline states designed for every list.
+- Empty, loading (skeletons), error and offline states designed for every list. Errors use `hos-load-error`
+  (`libs/shared/ui`): a sentence in the user's words, `role="alert"`, and a retry — never an endless skeleton or an
+  empty list. A detail page shows "not found" only for a 404 (`isNotFound`, `shared/util`); any other failure is a
+  load error. Pages that need the business date show the load error while `BusinessDayStore.failed()` (retried every
+  15 s). The shell announces a lost connection in a banner under the header (live connection down for 5 s, or the
+  browser offline); a short reconnect only shows in the header indicator (task 2.12).
 - Motion: subtle highlight animation when a live update arrives (the "it's alive" moment in the demo).
 
 ## 7. i18n

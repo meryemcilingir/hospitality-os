@@ -154,6 +154,7 @@ Frontend (run in `frontend/`):
 - `npm ci` — install
 - `npx nx run-many -t lint test build` — lint, unit test (Vitest) and build all apps
 - `npx nx e2e staff-e2e` — Playwright against the compose stack at http://localhost:4200 (needs `npx playwright install chromium` once; the global setup brings the demo data up to today; `HOS_E2E_DEV_SERVER=1` uses the dev server instead)
+- `npm run e2e:clean` — the whole E2E suite on a clean compose project of its own (`hospitality-os-e2e`, staff on :54200), removed afterwards; use it when the dev database has drifted (`-- --keep` leaves it running, other args go to Playwright)
 - `npx nx serve staff` — dev server on :4200, proxies `/api` and `/hubs` to the API on :8080
 - `npm run api:generate` — regenerate the API client after `openapi.json` changed (`HOS_UPDATE_OPENAPI=1 dotnet test --project tests/HospitalityOS.Api.Tests` in `backend/` rewrites it; CI fails when either is stale)
 

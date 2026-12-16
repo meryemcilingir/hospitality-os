@@ -87,7 +87,7 @@ interface TenantChoices {
       }
 
       <button mat-button type="button" (click)="logout()">
-        <hos-icon name="logout" size="sm" class="mr-2" />{{ 'shell.logout' | transloco }}
+        <hos-icon matButtonIcon name="logout" size="sm" class="mr-2" />{{ 'shell.logout' | transloco }}
       </button>
     </hos-public-frame>
   `,

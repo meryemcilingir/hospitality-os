@@ -138,7 +138,7 @@ import { RoomRackComponent } from '../shared/room-rack.component';
           </mat-form-field>
           @if (filtered()) {
             <button mat-button type="button" (click)="filter.set(empty)">
-              <hos-icon name="close" size="sm" class="me-1" />{{ 'roomBoard.filters.clear' | transloco }}
+              <hos-icon matButtonIcon name="close" size="sm" class="me-1" />{{ 'roomBoard.filters.clear' | transloco }}
             </button>
           }
         </form>

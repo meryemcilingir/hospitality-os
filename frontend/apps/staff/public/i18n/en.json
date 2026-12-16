@@ -32,7 +32,12 @@
     "accountMenu": "Account menu",
     "language": "Language",
     "businessDate": "Business date",
-    "propertyTime": "Local time at the hotel"
+    "propertyTime": "Local time at the hotel",
+    "offline": {
+      "title": "Connection lost.",
+      "text": "What you see may be out of date. It updates by itself as soon as the connection is back.",
+      "browser": "You are offline. What you see may be out of date; it updates by itself once you are back online."
+    }
   },
   "ui": {
     "connection": {
@@ -565,6 +570,7 @@
   "reservation": {
     "notFound": "Reservation not found",
     "notFoundHint": "It may belong to another hotel or no longer exist.",
+    "loadFailed": "The reservation could not be loaded.",
     "confirmation": "Confirmation",
     "statusLabel": "Status",
     "status": {
@@ -595,6 +601,7 @@
   "stay": {
     "title": "Stay",
     "notFound": "Stay not found",
+    "loadFailed": "The stay could not be loaded.",
     "checkedIn": "Checked in",
     "status": {
       "InHouse": "In house",
@@ -606,6 +613,7 @@
     "businessDate": "Business date",
     "steps": "Steps",
     "explanation": "The night audit closes the business date: it locks the day, marks guests who did not arrive as no-shows, posts every in-house guest's room charge once, records the day's figures and opens the next business date.",
+    "loadFailed": "The business date could not be loaded, so the night audit cannot start yet.",
     "start": "Run night audit",
     "resume": "Resume",
     "completed": "{{ date }} is closed. The business date is now {{ next }}.",
@@ -742,6 +750,7 @@
       "reported": "Reported",
       "started": "Started",
       "notFound": "This work order is not yours or no longer exists.",
+      "loadFailed": "The work order could not be loaded.",
       "completedHint": "Done. A supervisor decides when the room returns to service."
     },
     "report": {

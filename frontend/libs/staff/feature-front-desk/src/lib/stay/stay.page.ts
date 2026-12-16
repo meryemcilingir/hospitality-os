@@ -10,7 +10,8 @@ import {
 } from '@hos/shared/api-client';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { EmptyStateComponent, IconComponent, MatButton } from '@hos/shared/ui';
+import { EmptyStateComponent, IconComponent, LoadErrorComponent, MatButton } from '@hos/shared/ui';
+import { isNotFound } from '@hos/shared/util';
 import { FrontDeskStore, guestName, nightlyRate } from '@hos/staff/data-access-front-desk';
 import { BusinessDayStore, folioSummary } from '@hos/staff/data-access-operations';
 import { FrontDeskActions } from '../shared/front-desk-actions';
@@ -24,15 +25,19 @@ import { FrontDeskPermissions } from '../shared/permissions';
  */
 @Component({
   selector: 'hos-stay-page',
-  imports: [RouterLink, TranslocoPipe, IconComponent, MatButton, EmptyStateComponent],
+  imports: [RouterLink, TranslocoPipe, IconComponent, MatButton, EmptyStateComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FrontDeskActions],
   host: { class: 'flex flex-col gap-4' },
   template: `
-    @if (stay.error()) {
-      <hos-empty-state icon="person" [title]="'stay.notFound' | transloco">
-        <a mat-flat-button routerLink="/front-desk" class="mt-2">{{ 'nav.frontDesk' | transloco }}</a>
-      </hos-empty-state>
+    @if (stay.error(); as loadError) {
+      @if (notFound(loadError)) {
+        <hos-empty-state icon="person" [title]="'stay.notFound' | transloco">
+          <a mat-flat-button routerLink="/front-desk" class="mt-2">{{ 'nav.frontDesk' | transloco }}</a>
+        </hos-empty-state>
+      } @else {
+        <hos-load-error [message]="'stay.loadFailed' | transloco" (retry)="stay.reload()" />
+      }
     } @else if (stay.hasValue()) {
       @let s = stay.value();
       <div class="flex flex-wrap items-start gap-3">
@@ -55,12 +60,12 @@ import { FrontDeskPermissions } from '../shared/permissions';
             }
             @if (can(permissions.move)) {
               <button mat-stroked-button type="button" (click)="move()">
-                <hos-icon name="swap_horiz" size="sm" />{{ 'frontDesk.move.action' | transloco }}
+                <hos-icon matButtonIcon name="swap_horiz" size="sm" />{{ 'frontDesk.move.action' | transloco }}
               </button>
             }
             @if (can(permissions.checkOut)) {
               <button mat-flat-button type="button" (click)="checkOut()">
-                <hos-icon name="logout" size="sm" />{{ 'frontDesk.checkOut.action' | transloco }}
+                <hos-icon matButtonIcon name="logout" size="sm" />{{ 'frontDesk.checkOut.action' | transloco }}
               </button>
             }
           </div>
@@ -103,7 +108,7 @@ import { FrontDeskPermissions } from '../shared/permissions';
               }
               @if (can(permissions.payment)) {
                 <button mat-stroked-button type="button" (click)="payment(folio.value())">
-                  <hos-icon name="payments" size="sm" />{{ 'frontDesk.payment.action' | transloco }}
+                  <hos-icon matButtonIcon name="payments" size="sm" />{{ 'frontDesk.payment.action' | transloco }}
                 </button>
               }
             }
@@ -111,9 +116,7 @@ import { FrontDeskPermissions } from '../shared/permissions';
           @if (!can(permissions.folio)) {
             <p class="m-0 text-hos-sm text-hos-text-secondary">{{ 'frontDesk.folio.noAccess' | transloco }}</p>
           } @else if (folio.error()) {
-            <p class="critical-status m-0 px-3 py-2 text-hos-sm" role="alert">
-              {{ 'frontDesk.folio.loadFailed' | transloco }}
-            </p>
+            <hos-load-error [message]="'frontDesk.folio.loadFailed' | transloco" (retry)="folio.reload()" />
           } @else if (folio.hasValue()) {
             @let f = folio.value();
             @if (f.entries.length) {
@@ -158,7 +161,9 @@ import { FrontDeskPermissions } from '../shared/permissions';
                             can(permissions.reverse)
                           ) {
                             <button mat-button type="button" (click)="reverse(f, entry)">
-                              <hos-icon name="undo" size="sm" />{{ 'frontDesk.reverse.action' | transloco }}
+                              <hos-icon matButtonIcon name="undo" size="sm" />{{
+                                'frontDesk.reverse.action' | transloco
+                              }}
                             </button>
                           }
                         </td>
@@ -210,6 +215,7 @@ export class StayPage {
   private readonly businessDay = inject(BusinessDayStore);
   private readonly actions = inject(FrontDeskActions);
   protected readonly format = inject(FrontDeskFormat);
+  protected readonly notFound = isNotFound;
   protected readonly permissions = FrontDeskPermissions;
 
   protected readonly stay = resource({

@@ -12,7 +12,8 @@ import {
 } from '@hos/shared/api-client';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { EmptyStateComponent, IconComponent, MatButton } from '@hos/shared/ui';
+import { EmptyStateComponent, IconComponent, LoadErrorComponent, MatButton } from '@hos/shared/ui';
+import { isNotFound } from '@hos/shared/util';
 import { FrontDeskStore, guestName, shortTime } from '@hos/staff/data-access-front-desk';
 import { BusinessDayStore, RoomBoardStore } from '@hos/staff/data-access-operations';
 import { actionErrorKey } from '../shared/action-error';
@@ -27,19 +28,23 @@ import { FrontDeskPermissions } from '../shared/permissions';
  */
 @Component({
   selector: 'hos-reservation-detail-page',
-  imports: [RouterLink, TranslocoPipe, IconComponent, MatButton, EmptyStateComponent],
+  imports: [RouterLink, TranslocoPipe, IconComponent, MatButton, EmptyStateComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FrontDeskActions],
   host: { class: 'flex flex-col gap-4' },
   template: `
-    @if (reservation.error()) {
-      <hos-empty-state
-        icon="mobile_ticket"
-        [title]="'reservation.notFound' | transloco"
-        [description]="'reservation.notFoundHint' | transloco"
-      >
-        <a mat-flat-button routerLink="/front-desk" class="mt-2">{{ 'nav.frontDesk' | transloco }}</a>
-      </hos-empty-state>
+    @if (reservation.error(); as loadError) {
+      @if (notFound(loadError)) {
+        <hos-empty-state
+          icon="mobile_ticket"
+          [title]="'reservation.notFound' | transloco"
+          [description]="'reservation.notFoundHint' | transloco"
+        >
+          <a mat-flat-button routerLink="/front-desk" class="mt-2">{{ 'nav.frontDesk' | transloco }}</a>
+        </hos-empty-state>
+      } @else {
+        <hos-load-error [message]="'reservation.loadFailed' | transloco" (retry)="reservation.reload()" />
+      }
     } @else if (reservation.hasValue()) {
       @let r = reservation.value();
       <div class="flex flex-wrap items-start gap-3">
@@ -52,7 +57,7 @@ import { FrontDeskPermissions } from '../shared/permissions';
         </div>
         @if (stayId(); as stayId) {
           <a mat-flat-button [routerLink]="['/stays', stayId]"
-            ><hos-icon name="person" size="sm" />{{ 'reservation.openStay' | transloco }}</a
+            ><hos-icon matButtonIcon name="person" size="sm" />{{ 'reservation.openStay' | transloco }}</a
           >
         }
         @if (canCancel()) {
@@ -136,7 +141,7 @@ import { FrontDeskPermissions } from '../shared/permissions';
                 }
                 @if (canCheckIn() && roomOf(line)) {
                   <button mat-flat-button type="button" (click)="checkIn(line)">
-                    <hos-icon name="login" size="sm" />{{ 'frontDesk.checkIn.action' | transloco }}
+                    <hos-icon matButtonIcon name="login" size="sm" />{{ 'frontDesk.checkIn.action' | transloco }}
                   </button>
                 }
               </div>
@@ -212,6 +217,7 @@ export class ReservationDetailPage {
   private readonly board = inject(RoomBoardStore);
   private readonly actions = inject(FrontDeskActions);
   protected readonly format = inject(FrontDeskFormat);
+  protected readonly notFound = isNotFound;
 
   protected readonly reservation = resource({
     params: () => this.id(),

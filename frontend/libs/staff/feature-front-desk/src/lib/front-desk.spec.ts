@@ -75,7 +75,7 @@ describe('front desk', () => {
 
   it('night audit of a business date that is not over says so and changes nothing', async () => {
     const load = vi.fn().mockResolvedValue(undefined);
-    configure([{ provide: BusinessDayStore, useValue: { date: signal('2026-12-15'), load } }]);
+    configure([{ provide: BusinessDayStore, useValue: { date: signal('2026-12-15'), failed: signal(false), load } }]);
     const fixture = TestBed.createComponent(NightAuditPage);
     const http = TestBed.inject(HttpTestingController);
     await fixture.whenStable();

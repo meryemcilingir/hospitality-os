@@ -48,7 +48,7 @@ type View = 'mine' | 'all';
       <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'maintenance.workOrders.title' | transloco }}</h1>
       @if (canCreate()) {
         <button mat-stroked-button type="button" class="min-h-(--touch-target-min)" (click)="report()">
-          <hos-icon name="add" size="sm" class="me-1.5" />{{ 'maintenance.report.open' | transloco }}
+          <hos-icon matButtonIcon name="add" size="sm" class="me-1.5" />{{ 'maintenance.report.open' | transloco }}
         </button>
       }
     </div>
@@ -73,7 +73,11 @@ type View = 'mine' | 'all';
     @if (store.status() === 'loading') {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     } @else if (store.status() === 'error') {
-      <hos-empty-state icon="cloud_off" [title]="'maintenance.workOrders.error' | transloco" />
+      <hos-empty-state icon="cloud_off" [title]="'maintenance.workOrders.error' | transloco">
+        <button mat-flat-button type="button" class="mt-2" data-testid="load-error-retry" (click)="store.load()">
+          {{ 'common.retry' | transloco }}
+        </button>
+      </hos-empty-state>
     } @else {
       @if (orders().length) {
         <ul class="m-0 flex list-none flex-col gap-3 p-0">

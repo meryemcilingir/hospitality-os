@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Api, NightAuditResponse, resumeNightAudit, startNightAudit } from '@hos/shared/api-client';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent, MatButton, type IconName } from '@hos/shared/ui';
+import { IconComponent, LoadErrorComponent, MatButton, type IconName } from '@hos/shared/ui';
 import { problemCode } from '@hos/shared/util';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 import { actionErrorKey } from '../shared/action-error';
@@ -22,7 +22,7 @@ const STEP_ICON: Record<string, IconName> = {
  */
 @Component({
   selector: 'hos-night-audit-page',
-  imports: [TranslocoPipe, IconComponent, MatButton],
+  imports: [TranslocoPipe, IconComponent, LoadErrorComponent, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -36,6 +36,9 @@ const STEP_ICON: Record<string, IconName> = {
         }}</span>
       </h2>
       <p class="m-0 mt-1 max-w-prose text-hos-sm text-hos-text-secondary">{{ 'nightAudit.explanation' | transloco }}</p>
+      @if (businessDay.failed()) {
+        <hos-load-error class="mt-4" [message]="'nightAudit.loadFailed' | transloco" (retry)="businessDay.load()" />
+      }
 
       @if (run(); as run) {
         <ol
@@ -94,7 +97,7 @@ const STEP_ICON: Record<string, IconName> = {
           </button>
         } @else {
           <button mat-flat-button type="button" [disabled]="busy() || !businessDay.date()" (click)="start()">
-            <hos-icon name="fact_check" size="sm" />{{ 'nightAudit.start' | transloco }}
+            <hos-icon matButtonIcon name="fact_check" size="sm" />{{ 'nightAudit.start' | transloco }}
           </button>
         }
       </div>

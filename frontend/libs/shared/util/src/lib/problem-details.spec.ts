@@ -1,4 +1,4 @@
-import { problemCode, readProblem } from './problem-details';
+import { httpStatusOf, isNotFound, problemCode, readProblem } from './problem-details';
 
 describe('readProblem', () => {
   it('readProblem_http_error_with_problem_body_returns_the_problem', () => {
@@ -17,5 +17,23 @@ describe('readProblem', () => {
     expect(readProblem('boom')).toBeUndefined();
     expect(readProblem({ error: 'network' })).toBeUndefined();
     expect(problemCode({ message: 'x' })).toBeUndefined();
+  });
+});
+
+describe('isNotFound', () => {
+  it('isNotFound_404_http_error_is_not_found', () => {
+    expect(isNotFound({ status: 404, error: { status: 404, code: 'reservations.not_found' } })).toBe(true);
+  });
+
+  it('isNotFound_wrapped_by_resource_reads_the_cause', () => {
+    expect(isNotFound(Object.assign(new Error('wrapped'), { cause: { status: 404 } }))).toBe(true);
+    expect(httpStatusOf(Object.assign(new Error('wrapped'), { cause: { status: 503 } }))).toBe(503);
+  });
+
+  it('isNotFound_server_or_network_failure_is_a_load_error', () => {
+    expect(isNotFound({ status: 503 })).toBe(false);
+    expect(isNotFound({ status: 0 })).toBe(false);
+    expect(isNotFound(new Error('offline'))).toBe(false);
+    expect(isNotFound(undefined)).toBe(false);
   });
 });
