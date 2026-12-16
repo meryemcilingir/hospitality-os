@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, listReservations } from '@hos/shared/api-client';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { IconComponent, MatButton, MatFormField, MatInput, MatLabel } from '@hos/shared/ui';
+import { IconComponent, LoadErrorComponent, MatButton, MatFormField, MatInput, MatLabel } from '@hos/shared/ui';
 import { addDays, guestName } from '@hos/staff/data-access-front-desk';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 import { FrontDeskFormat } from '../shared/front-desk-format';
@@ -17,14 +17,24 @@ const RANGE_DAYS = 14;
  */
 @Component({
   selector: 'hos-reservations-page',
-  imports: [FormsModule, RouterLink, TranslocoPipe, IconComponent, MatButton, MatFormField, MatLabel, MatInput],
+  imports: [
+    FormsModule,
+    RouterLink,
+    TranslocoPipe,
+    IconComponent,
+    LoadErrorComponent,
+    MatButton,
+    MatFormField,
+    MatLabel,
+    MatInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'reservations.title' | transloco }}</h1>
       <a mat-flat-button routerLink="/reservations/new"
-        ><hos-icon name="add" size="sm" />{{ 'frontDesk.newReservation' | transloco }}</a
+        ><hos-icon matButtonIcon name="add" size="sm" />{{ 'frontDesk.newReservation' | transloco }}</a
       >
     </div>
     <div class="flex flex-wrap gap-3">
@@ -38,8 +48,8 @@ const RANGE_DAYS = 14;
       </mat-form-field>
     </div>
 
-    @if (list.error()) {
-      <p class="critical-status m-0 px-3 py-2 text-hos-sm" role="alert">{{ 'reservations.loadFailed' | transloco }}</p>
+    @if (list.error() || (businessDay.failed() && !from())) {
+      <hos-load-error [message]="'reservations.loadFailed' | transloco" (retry)="retry()" />
     } @else if (list.hasValue()) {
       @if (rows().length) {
         <div class="overflow-x-auto rounded-hos-md border border-hos-border bg-hos-surface">
@@ -88,7 +98,7 @@ const RANGE_DAYS = 14;
 })
 export class ReservationsPage {
   private readonly api = inject(Api);
-  private readonly businessDay = inject(BusinessDayStore);
+  protected readonly businessDay = inject(BusinessDayStore);
   protected readonly format = inject(FrontDeskFormat);
   protected readonly from = signal('');
   protected readonly query = signal('');
@@ -118,6 +128,14 @@ export class ReservationsPage {
           row.confirmationNumber.toLowerCase().includes(query),
       );
   });
+
+  protected retry(): void {
+    if (this.from()) {
+      this.list.reload();
+    } else {
+      void this.businessDay.load();
+    }
+  }
 
   constructor() {
     effect(() => {

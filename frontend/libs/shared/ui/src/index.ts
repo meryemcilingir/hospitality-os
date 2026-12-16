@@ -1,5 +1,6 @@
 export * from './lib/connection-status/connection-status.component';
 export * from './lib/empty-state/empty-state.component';
+export * from './lib/load-error/load-error.component';
 export * from './lib/icon/icon.component';
 export * from './lib/material';
 export * from './lib/provide-ui';

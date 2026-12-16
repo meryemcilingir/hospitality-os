@@ -194,8 +194,18 @@ Database roles are created on the first start of an empty volume; after changing
 ```bash
 cd backend  && dotnet test                                   # unit, architecture, integration (Testcontainers: needs Docker)
 cd frontend && npm ci && npx nx run-many -t lint test build  # lint, Vitest, build
+cd frontend && npm run e2e:clean                             # Playwright on a clean stack of its own (one command)
 cd frontend && npx nx e2e staff-e2e                          # Playwright against the running compose stack
 ```
+
+**E2E locally.** The flows create guests, stays and sold-out nights, so the development database drifts with every
+run and later runs start to fail on data an earlier run left behind. `npm run e2e:clean` avoids that: it creates a
+separate Docker Compose project (`hospitality-os-e2e`, its own volume and ports — staff app on
+http://localhost:54200), seeds it for today exactly as CI does, runs the whole suite and removes the project again.
+The development stack on the usual ports keeps running (on a machine short of memory, `docker compose stop` it first).
+Needs Docker, `.env` and `npx playwright install chromium` once. Options: `npm run e2e:clean -- --keep` leaves the E2E
+stack running for a look afterwards (`docker compose -p hospitality-os-e2e down -v` removes it); other arguments go to
+Playwright, e.g. `npm run e2e:clean -- --grep F-2`.
 
 | Suite | What it proves |
 |---|---|
@@ -204,7 +214,7 @@ cd frontend && npx nx e2e staff-e2e                          # Playwright agains
 | Identity | Login, lockout, refresh rotation and reuse detection, parallel refresh, property selection, role templates vs. the documented permission matrix |
 | Messaging | Crash before publish, duplicate delivery, poison messages, parallel processors |
 | API contract | The committed OpenAPI document matches the endpoints; the generated client matches the document |
-| E2E | Login → property selection → empty dashboard (permissions, live connection, reload) → logout |
+| E2E | Flows F-1…F-5 and F-11 (booking to check-in, check-out to clean room, out-of-order conflict, last room, night audit, demo first visit), live board, sign-in, load error / offline / Turkish states, axe on every screen (light/dark, 1440/360 px) |
 
 CI runs all of it on every push ([ci.yml](.github/workflows/ci.yml), [e2e.yml](.github/workflows/e2e.yml)); the run
 summary shows the tenant isolation report.

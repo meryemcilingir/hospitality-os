@@ -1,0 +1,162 @@
+// Screenshots for docs/design/screenshots (task 2.12): the staff screens (light/dark, 1440/360 px, EN and TR), a load
+// error with the offline banner, the demo shell and the isolation playground, from a freshly seeded stack.
+// Run in frontend/: `node tools/screenshots/take-screenshots.mjs` (BASE_URL, default http://localhost:4200; OUT, default
+// ../docs/design/screenshots). CI runs it in the "Screenshots" workflow and uploads the files as an artifact.
+// A screen that fails is reported and skipped; the exit code says whether any failed.
+import { chromium } from '@playwright/test';
+import fs from 'node:fs';
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:4200';
+const OUT = process.env.OUT ?? '../docs/design/screenshots';
+const failures = [];
+
+/** Runs one screen; a failure is recorded and the next screen goes on. */
+async function attempt(label, work) {
+  try {
+    await work();
+  } catch (error) {
+    failures.push(label);
+    console.error(`FAILED ${label}: ${String(error).split('\n')[0]}`);
+  }
+}
+const PASSWORD = 'Aurora-Demo-2026!';
+fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch();
+
+async function session({ user, width, theme, lang = 'en' }) {
+  const context = await browser.newContext({
+    viewport: { width, height: width === 360 ? 780 : 900 },
+    deviceScaleFactor: width === 360 ? 2 : 1,
+    colorScheme: theme,
+    reducedMotion: 'reduce',
+  });
+  await context.addInitScript(
+    ([l, t]) => {
+      localStorage.setItem('hos.staff.language', l);
+      localStorage.setItem('hos.staff.theme', t);
+      localStorage.setItem('hos.demo.tourDone', 'true');
+    },
+    [lang, theme],
+  );
+  const page = await context.newPage();
+  if (user) {
+    await page.goto(`${BASE}/login`);
+    await page.locator('input[type=email], input[autocomplete=username]').first().fill(user);
+    await page.locator('input[type=password]').fill(PASSWORD);
+    await page.locator('button[type=submit]').click();
+    await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  }
+  return { context, page };
+}
+
+async function shot(page, name, { full = false } = {}) {
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
+  console.log('saved', name);
+}
+
+/** Opens a session, runs the work and always closes the context. */
+async function screen(label, options, work) {
+  await attempt(label, async () => {
+    const { context, page } = await session(options);
+    try {
+      await work(page, context);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+const pages = [
+  { user: 'manager@aurora.test', path: '/', name: 'command-center' },
+  { user: 'manager@aurora.test', path: '/room-board', name: 'room-board' },
+  { user: 'manager@aurora.test', path: '/ops-timeline', name: 'ops-timeline' },
+  { user: 'frontoffice@aurora.test', path: '/front-desk', name: 'front-desk' },
+  { user: 'hk.supervisor@aurora.test', path: '/housekeeping/tasks', name: 'housekeeping-tasks' },
+  { user: 'manager@aurora.test', path: '/maintenance/rooms', name: 'out-of-order' },
+];
+for (const { user, path, name } of pages) {
+  for (const theme of ['light', 'dark']) {
+    await screen(`${name}-${theme}`, { user, width: 1440, theme }, async (page) => {
+      await page.goto(`${BASE}${path}`);
+      await shot(page, `${name}-${theme}`);
+    });
+  }
+}
+
+// Phones: housekeeper, technician, the command center; light and dark; Turkish for one pair.
+const phones = [
+  { user: 'housekeeper@aurora.test', path: '/housekeeping/my-tasks', name: 'my-tasks' },
+  { user: 'technician@aurora.test', path: '/maintenance/work-orders', name: 'work-orders' },
+  { user: 'manager@aurora.test', path: '/', name: 'command-center' },
+];
+for (const { user, path, name } of phones) {
+  for (const theme of ['light', 'dark']) {
+    await screen(`${name}-${theme}-360`, { user, width: 360, theme }, async (page) => {
+      await page.goto(`${BASE}${path}`);
+      await shot(page, `${name}-${theme}-360`);
+      if (name === 'work-orders') {
+        await page.locator('a[href*="/maintenance/work-orders/"]').first().click({ timeout: 10_000 });
+        await shot(page, `work-order-detail-${theme}-360`);
+      }
+    });
+  }
+}
+for (const theme of ['light', 'dark']) {
+  await screen(
+    `my-tasks-tr-${theme}-360`,
+    { user: 'housekeeper@aurora.test', width: 360, theme, lang: 'tr' },
+    async (page) => {
+      await page.goto(`${BASE}/housekeeping/my-tasks`);
+      await shot(page, `my-tasks-tr-${theme}-360`);
+    },
+  );
+}
+await screen(
+  'command-center-tr-light',
+  { user: 'manager@aurora.test', width: 1440, theme: 'light', lang: 'tr' },
+  async (page) => {
+    await page.goto(`${BASE}/`);
+    await shot(page, 'command-center-tr-light');
+  },
+);
+
+// States: a load error with the offline banner.
+for (const width of [1440, 360]) {
+  const name = `state-error-offline-light${width === 360 ? '-360' : ''}`;
+  await screen(name, { user: 'housekeeper@aurora.test', width, theme: 'light' }, async (page, context) => {
+    await page.route('**/api/housekeeping/**', (route) =>
+      route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{"status":503}' }),
+    );
+    await page.goto(`${BASE}/housekeeping/my-tasks`);
+    await page.waitForTimeout(1500);
+    await context.setOffline(true);
+    await shot(page, name);
+  });
+}
+
+// Demo shell: desktop with three panels, phone with tabs; light and dark; then the isolation playground.
+for (const width of [1440, 360]) {
+  for (const theme of ['light', 'dark']) {
+    const name = `demo-shell-${theme}${width === 360 ? '-360' : ''}`;
+    await screen(name, { width, theme }, async (page) => {
+      await page.goto(`${BASE}/demo`);
+      await page.getByRole('button', { name: 'Start the demo' }).click();
+      await page.getByTestId('demo-expiry').waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(12_000);
+      await shot(page, name);
+      if (width === 1440 && theme === 'light') {
+        await page.goto(`${BASE}/demo/isolation`);
+        await page.waitForTimeout(3000);
+        await page.getByRole('button', { name: 'Run the query' }).click();
+        await shot(page, 'isolation-playground-light', { full: true });
+      }
+    });
+  }
+}
+await browser.close();
+if (failures.length) {
+  console.error(`${failures.length} screen(s) failed: ${failures.join(', ')}`);
+  process.exit(1);
+}

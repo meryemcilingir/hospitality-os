@@ -24,14 +24,18 @@ import { StartPeriodDialog } from './start-period.dialog';
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'maintenance.blocks.title' | transloco }}</h1>
       <button mat-flat-button type="button" class="min-h-(--touch-target-min)" (click)="start()">
-        <hos-icon name="block" size="sm" class="me-1.5" />{{ 'maintenance.blocks.startOpen' | transloco }}
+        <hos-icon matButtonIcon name="block" size="sm" class="me-1.5" />{{ 'maintenance.blocks.startOpen' | transloco }}
       </button>
     </div>
 
     @if (store.status() === 'loading') {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     } @else if (store.status() === 'error') {
-      <hos-empty-state icon="cloud_off" [title]="'maintenance.blocks.error' | transloco" />
+      <hos-empty-state icon="cloud_off" [title]="'maintenance.blocks.error' | transloco">
+        <button mat-flat-button type="button" class="mt-2" data-testid="load-error-retry" (click)="store.load()">
+          {{ 'common.retry' | transloco }}
+        </button>
+      </hos-empty-state>
     } @else {
       @if (store.rows().length) {
         <ul class="m-0 flex list-none flex-col gap-3 p-0">

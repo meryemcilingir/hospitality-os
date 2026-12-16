@@ -7,6 +7,7 @@
     "build": "nx run-many -t build",
     "lint": "nx run-many -t lint",
     "e2e": "nx run-many -t e2e",
+    "e2e:clean": "node ../scripts/e2e-clean.mjs",
     "format:check": "nx format:check",
     "format:write": "nx format:write",
     "test": "nx run-many -t test",

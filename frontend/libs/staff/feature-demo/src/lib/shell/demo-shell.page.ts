@@ -43,18 +43,28 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-dvh flex-col bg-hos-bg text-hos-text-primary' },
   template: `
-    <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-hos-border bg-hos-surface px-4 py-2">
-      <p class="m-0 flex items-baseline gap-2">
+    <!-- On a phone: brand and tools first, then the role and preset bars as one scrollable row each, so the panel keeps
+         most of the screen. -->
+    <header
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hos-border bg-hos-surface px-4 py-2 max-md:gap-x-2 max-md:px-3"
+    >
+      <p class="m-0 flex min-w-0 items-baseline gap-2">
         <span class="brand-wordmark text-[20px] leading-6">HospitalityOS</span>
-        <span class="text-hos-sm text-hos-text-secondary">{{ demo.sandbox()?.hotel?.name }}</span>
+        <span class="truncate text-hos-sm text-hos-text-secondary">{{ demo.sandbox()?.hotel?.name }}</span>
       </p>
 
-      <div class="flex flex-wrap items-center gap-1" role="group" [attr.aria-label]="'demo.roleBar' | transloco">
-        <span class="mr-1 text-hos-xs text-hos-text-muted" aria-hidden="true">{{ 'demo.roleBar' | transloco }}</span>
+      <div
+        class="bar flex flex-wrap items-center gap-1 max-md:order-last max-md:w-full max-md:flex-nowrap max-md:overflow-x-auto"
+        role="group"
+        [attr.aria-label]="'demo.roleBar' | transloco"
+      >
+        <span class="mr-1 shrink-0 text-hos-xs text-hos-text-muted" aria-hidden="true">{{
+          'demo.roleBar' | transloco
+        }}</span>
         @for (role of roles; track role) {
           <button
             type="button"
-            class="min-h-9 cursor-pointer rounded-hos-pill border border-hos-border bg-transparent px-3 text-hos-sm text-hos-text-secondary hover:border-hos-border-strong aria-pressed:border-hos-accent aria-pressed:bg-hos-accent aria-pressed:text-hos-on-accent"
+            class="min-h-9 shrink-0 cursor-pointer rounded-hos-pill border border-hos-border bg-transparent px-2.5 text-hos-sm whitespace-nowrap text-hos-text-secondary hover:border-hos-border-strong aria-pressed:border-hos-accent aria-pressed:bg-hos-accent aria-pressed:text-hos-on-accent"
             [attr.aria-pressed]="selectedRole() === role"
             (click)="showRole(role)"
           >
@@ -63,12 +73,18 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
         }
       </div>
 
-      <div class="flex flex-wrap items-center gap-1" role="group" [attr.aria-label]="'demo.presetBar' | transloco">
-        <span class="mr-1 text-hos-xs text-hos-text-muted" aria-hidden="true">{{ 'demo.presetBar' | transloco }}</span>
+      <div
+        class="bar flex flex-wrap items-center gap-1 max-md:order-last max-md:w-full max-md:flex-nowrap max-md:overflow-x-auto"
+        role="group"
+        [attr.aria-label]="'demo.presetBar' | transloco"
+      >
+        <span class="mr-1 shrink-0 text-hos-xs text-hos-text-muted" aria-hidden="true">{{
+          'demo.presetBar' | transloco
+        }}</span>
         @for (preset of presets; track preset.id) {
           <button
             type="button"
-            class="min-h-9 cursor-pointer rounded-hos-pill border border-hos-border bg-transparent px-3 text-hos-sm text-hos-text-secondary hover:border-hos-border-strong aria-pressed:border-hos-accent aria-pressed:bg-hos-accent aria-pressed:text-hos-on-accent"
+            class="min-h-9 shrink-0 cursor-pointer rounded-hos-pill border border-hos-border bg-transparent px-2.5 text-hos-sm whitespace-nowrap text-hos-text-secondary hover:border-hos-border-strong aria-pressed:border-hos-accent aria-pressed:bg-hos-accent aria-pressed:text-hos-on-accent"
             [attr.aria-pressed]="selectedPreset() === preset.id"
             (click)="showPreset(preset.id)"
           >
@@ -77,19 +93,20 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
         }
       </div>
 
-      <span class="flex-1"></span>
-      <a mat-button routerLink="/demo/isolation"
-        ><hos-icon name="shield" size="sm" />{{ 'demo.isolation.open' | transloco }}</a
-      >
-      <button mat-button type="button" (click)="tourOpen.set(true)">
-        <hos-icon name="tour" size="sm" />{{ 'demo.tour.open' | transloco }}
-      </button>
-      <hos-language-switcher />
-      <hos-theme-toggle />
+      <div class="ms-auto flex flex-wrap items-center justify-end gap-x-1">
+        <a mat-button routerLink="/demo/isolation"
+          ><hos-icon matButtonIcon name="shield" size="sm" />{{ 'demo.isolation.open' | transloco }}</a
+        >
+        <button mat-button type="button" (click)="tourOpen.set(true)">
+          <hos-icon matButtonIcon name="tour" size="sm" />{{ 'demo.tour.open' | transloco }}
+        </button>
+        <hos-language-switcher />
+        <hos-theme-toggle />
+      </div>
     </header>
 
     <div
-      class="flex flex-wrap items-center gap-3 border-b border-hos-border bg-hos-warning-bg px-4 py-2 text-hos-sm"
+      class="flex flex-wrap items-center gap-x-3 border-b border-hos-border bg-hos-warning-bg px-4 py-1 text-hos-sm max-md:px-3"
       role="status"
       data-testid="demo-expiry"
     >
@@ -172,6 +189,12 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
 
     @if (tourOpen()) {
       <hos-demo-tour [minutesLeft]="demo.minutesLeft()" (presetWanted)="showPreset($event)" (closed)="closeTour()" />
+    }
+  `,
+  styles: `
+    /* The bars scroll sideways on a phone; the scrollbar would only take height there. */
+    .bar {
+      scrollbar-width: none;
     }
   `,
 })

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
 import { TranslocoPipe } from '@hos/shared/i18n';
-import { EmptyStateComponent, IconComponent, MatButton } from '@hos/shared/ui';
+import { EmptyStateComponent, IconComponent, LoadErrorComponent, MatButton } from '@hos/shared/ui';
 import { ArrivalItem, FrontDeskStore, InHouseItem } from '@hos/staff/data-access-front-desk';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 import { FrontDeskActions } from '../shared/front-desk-actions';
@@ -16,32 +16,28 @@ import { FrontDeskPermissions } from '../shared/permissions';
  */
 @Component({
   selector: 'hos-front-desk-page',
-  imports: [RouterLink, TranslocoPipe, MatButton, IconComponent, EmptyStateComponent],
+  imports: [RouterLink, TranslocoPipe, MatButton, IconComponent, EmptyStateComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FrontDeskActions],
   host: { class: 'flex flex-col gap-4' },
   template: `
     <div class="flex flex-wrap items-center gap-3">
-      <h1 class="m-0 flex-1 text-hos-xl font-semibold">{{ 'frontDesk.title' | transloco }}</h1>
+      <h1 class="m-0 flex-1 text-hos-xl font-semibold whitespace-nowrap">{{ 'frontDesk.title' | transloco }}</h1>
       @if (can(permissions.checkIn)) {
         <button mat-stroked-button type="button" (click)="walkIn()">
-          <hos-icon name="directions_walk" size="sm" />{{ 'frontDesk.walkIn.action' | transloco }}
+          <hos-icon matButtonIcon name="directions_walk" size="sm" />{{ 'frontDesk.walkIn.action' | transloco }}
         </button>
       }
       @if (can(permissions.create)) {
         <a mat-flat-button routerLink="/reservations/new">
-          <hos-icon name="add" size="sm" />{{ 'frontDesk.newReservation' | transloco }}
+          <hos-icon matButtonIcon name="add" size="sm" />{{ 'frontDesk.newReservation' | transloco }}
         </a>
       }
     </div>
 
-    @switch (store.status()) {
+    @switch (businessDay.failed() ? 'error' : store.status()) {
       @case ('error') {
-        <div class="critical-status flex items-center gap-3 px-4 py-3 text-hos-sm" role="alert">
-          <hos-icon name="error" size="sm" variant="critical" />
-          <span class="flex-1">{{ 'frontDesk.loadFailed' | transloco }}</span>
-          <button mat-button type="button" (click)="reload()">{{ 'common.retry' | transloco }}</button>
-        </div>
+        <hos-load-error [message]="'frontDesk.loadFailed' | transloco" (retry)="reload()" />
       }
       @case ('ready') {
         <dl
@@ -275,7 +271,7 @@ import { FrontDeskPermissions } from '../shared/permissions';
 })
 export class FrontDeskPage {
   protected readonly store = inject(FrontDeskStore);
-  private readonly businessDay = inject(BusinessDayStore);
+  protected readonly businessDay = inject(BusinessDayStore);
   private readonly auth = inject(AuthStore);
   private readonly actions = inject(FrontDeskActions);
   protected readonly format = inject(FrontDeskFormat);
@@ -290,6 +286,9 @@ export class FrontDeskPage {
     const date = this.businessDay.date();
     if (date) {
       void this.store.load(date);
+    } else {
+      // Without a business date the lists cannot be asked for; they load once it arrives.
+      void this.businessDay.load();
     }
   }
 

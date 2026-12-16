@@ -131,3 +131,52 @@ describe('operations stores', () => {
     permissions.set(new Set(['hk.board.view', 'timeline.view']));
   });
 });
+
+describe('BusinessDayStore', () => {
+  let backend: HttpTestingController;
+  const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        BusinessDayStore,
+        { provide: RealtimeConnection, useValue: new FakeRealtime() },
+        {
+          provide: AuthStore,
+          useValue: {
+            currentProperty: () => ({ id: 'p-1', name: 'Hotel' }),
+            contextKey: () => 't-1:p-1',
+            permissionSet: signal(new Set(['reservations.view'])),
+          },
+        },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  it('business_day_that_cannot_be_loaded_is_failed_until_a_retry_succeeds', async () => {
+    const store = TestBed.inject(BusinessDayStore);
+    TestBed.tick();
+    backend.expectOne('/api/business-day').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(store.failed()).toBe(true);
+    expect(store.date()).toBeNull();
+
+    void store.load();
+    backend.expectOne('/api/business-day').flush({ date: '2026-12-16', status: 'Open', timeZoneId: 'Europe/Istanbul' });
+    await settle();
+    expect(store.failed()).toBe(false);
+    expect(store.date()).toBe('2026-12-16');
+
+    // A later failure keeps the known date: the pages stay usable.
+    void store.load();
+    backend.expectOne('/api/business-day').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(store.failed()).toBe(false);
+    expect(store.date()).toBe('2026-12-16');
+  });
+});

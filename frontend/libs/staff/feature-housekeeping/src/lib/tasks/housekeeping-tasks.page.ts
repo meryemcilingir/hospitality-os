@@ -50,7 +50,11 @@ import { InspectionFailedDialog } from './inspection-failed.dialog';
     @if (store.status() === 'loading') {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     } @else if (store.status() === 'error') {
-      <hos-empty-state icon="cloud_off" [title]="'housekeeping.tasks.error' | transloco" />
+      <hos-empty-state icon="cloud_off" [title]="'housekeeping.tasks.error' | transloco">
+        <button mat-flat-button type="button" class="mt-2" data-testid="load-error-retry" (click)="store.load()">
+          {{ 'common.retry' | transloco }}
+        </button>
+      </hos-empty-state>
     } @else {
       @let groups = store.groups();
       <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">

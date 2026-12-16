@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +13,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '@hos/shared/auth';
+import { ThemeService } from '@hos/shared/design-tokens';
 import { LanguageService, TranslocoPipe } from '@hos/shared/i18n';
 import { RealtimeConnection } from '@hos/shared/realtime';
 import {
@@ -39,6 +40,9 @@ import { visibleNavigation } from './navigation';
 
 /** From this width the sidebar is always visible; below it opens as an overlay from the menu button. */
 const WIDE = '(min-width: 1024px)';
+
+/** A live connection down this long is reported in a banner; a quick reconnect only shows in the header indicator. */
+export const CONNECTION_LOST_AFTER_MS = 5_000;
 
 /**
  * Staff shell (frontend-architecture.md §2; design: docs/design/05-command-center-light.png). Header with brand,
@@ -95,7 +99,7 @@ const WIDE = '(min-width: 1024px)';
     </ng-template>
 
     <header
-      class="z-(--z-header) flex h-hos-header shrink-0 items-center gap-2 border-b border-hos-border bg-hos-header pr-3 pl-2 lg:gap-3 lg:pl-0"
+      class="z-(--z-header) flex h-hos-header shrink-0 items-center gap-1 border-b border-hos-border bg-hos-header pr-2 pl-1 sm:gap-2 sm:pr-3 sm:pl-2 lg:gap-3 lg:pl-0"
     >
       @if (!wide()) {
         <button
@@ -111,7 +115,7 @@ const WIDE = '(min-width: 1024px)';
       }
       <a
         routerLink="/"
-        class="brand-wordmark shrink-0 text-[24px] leading-8 no-underline sm:text-[28px] lg:w-hos-sidebar lg:px-5"
+        class="brand-wordmark shrink-0 text-[20px] leading-8 no-underline sm:text-[28px] lg:w-hos-sidebar lg:px-5"
         >HospitalityOS</a
       >
 
@@ -150,7 +154,8 @@ const WIDE = '(min-width: 1024px)';
       @if (hasBell()) {
         <hos-notification-bell />
       }
-      <hos-theme-toggle />
+      <!-- On a phone the header has no room for it: the account menu offers the theme instead. -->
+      <hos-theme-toggle class="max-sm:hidden" />
 
       <button
         type="button"
@@ -187,6 +192,13 @@ const WIDE = '(min-width: 1024px)';
           </button>
         }
         <mat-divider />
+        <button mat-menu-item type="button" class="sm:hidden!" (click)="theme.toggle()">
+          <span class="flex items-center gap-3"
+            ><hos-icon [name]="theme.theme() === 'dark' ? 'light_mode' : 'dark_mode'" size="sm" />{{
+              (theme.theme() === 'dark' ? 'ui.theme.toLight' : 'ui.theme.toDark') | transloco
+            }}</span
+          >
+        </button>
         <button mat-menu-item type="button" (click)="logout()">
           <span class="flex items-center gap-3"
             ><hos-icon name="logout" size="sm" />{{ 'shell.logout' | transloco }}</span
@@ -194,6 +206,20 @@ const WIDE = '(min-width: 1024px)';
         </button>
       </mat-menu>
     </header>
+
+    @if (connectionLost(); as message) {
+      <div
+        class="flex shrink-0 items-start gap-2 border-b border-hos-warning-border bg-hos-warning-bg px-4 py-2 text-hos-sm"
+        role="status"
+        data-testid="connection-lost"
+      >
+        <hos-icon name="cloud_off" size="sm" variant="status" class="mt-0.5 text-hos-warning" />
+        <span
+          ><strong class="font-semibold">{{ 'shell.offline.title' | transloco }}</strong>
+          {{ message | transloco }}</span
+        >
+      </div>
+    }
 
     <mat-sidenav-container class="min-h-0 flex-1" [hasBackdrop]="!wide()">
       <mat-sidenav
@@ -265,6 +291,16 @@ export class ShellLayoutComponent {
   protected readonly languages = inject(LanguageService);
   protected readonly languageLabels = LANGUAGE_LABELS;
   protected readonly businessDay = inject(BusinessDayStore);
+  protected readonly theme = inject(ThemeService);
+
+  /** The browser reports no network at all. */
+  private readonly browserOffline = signal(!(globalThis.navigator?.onLine ?? true));
+  /** The live connection has been down for {@link CONNECTION_LOST_AFTER_MS} (a short reconnect stays quiet). */
+  private readonly liveConnectionLost = signal(false);
+  /** Offline state for every page (frontend-architecture.md §6): what is on screen may be out of date. */
+  protected readonly connectionLost = computed(() =>
+    this.browserOffline() ? 'shell.offline.browser' : this.liveConnectionLost() ? 'shell.offline.text' : null,
+  );
 
   /** Now, refreshed every second (the clock shows minutes; the signal only changes the text when the minute does). */
   private readonly now = signal(Date.now());
@@ -326,9 +362,30 @@ export class ShellLayoutComponent {
       });
     });
 
+    let lostTimer: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      const connected = this.realtime.status() === 'connected' || this.auth.contextKey() === null;
+      untracked(() => {
+        clearTimeout(lostTimer);
+        if (connected) {
+          this.liveConnectionLost.set(false);
+        } else {
+          lostTimer = setTimeout(() => this.liveConnectionLost.set(true), CONNECTION_LOST_AFTER_MS);
+        }
+      });
+    });
+    const view = inject(DOCUMENT).defaultView;
+    const online = () => this.browserOffline.set(false);
+    const offline = () => this.browserOffline.set(true);
+    view?.addEventListener('online', online);
+    view?.addEventListener('offline', offline);
+
     const ticker = setInterval(() => this.now.set(Date.now()), 1_000);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(ticker);
+      clearTimeout(lostTimer);
+      view?.removeEventListener('online', online);
+      view?.removeEventListener('offline', offline);
       void this.realtime.stop();
     });
   }

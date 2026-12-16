@@ -14,13 +14,14 @@ import { LanguageService, TranslocoPipe, TranslocoService } from '@hos/shared/i1
 import { RealtimeConnection } from '@hos/shared/realtime';
 import {
   EmptyStateComponent,
+  LoadErrorComponent,
   IconComponent,
   MatButton,
   MatProgressBar,
   MatSnackBar,
   type IconName,
 } from '@hos/shared/ui';
-import { formatTime } from '@hos/shared/util';
+import { formatTime, isNotFound } from '@hos/shared/util';
 import { CATEGORY_ICON, placeOf, PRIORITY_TONE, WORK_ORDERS_CHANGED } from '@hos/staff/data-access-maintenance';
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 import { maintenanceErrorKey } from '../shared/maintenance-errors';
@@ -31,7 +32,15 @@ import { maintenanceErrorKey } from '../shared/maintenance-errors';
  */
 @Component({
   selector: 'hos-work-order-detail-page',
-  imports: [TranslocoPipe, IconComponent, MatButton, MatProgressBar, EmptyStateComponent, RouterLink],
+  imports: [
+    TranslocoPipe,
+    IconComponent,
+    MatButton,
+    MatProgressBar,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'mx-auto flex w-full max-w-xl flex-col gap-4' },
   template: `
@@ -41,8 +50,10 @@ import { maintenanceErrorKey } from '../shared/maintenance-errors';
     >
       <hos-icon name="arrow_back" size="sm" />{{ 'maintenance.workOrders.title' | transloco }}
     </a>
-    @if (failed()) {
+    @if (failed() === 'notFound') {
       <hos-empty-state icon="search_off" [title]="'maintenance.detail.notFound' | transloco" />
+    } @else if (failed() === 'error') {
+      <hos-load-error [message]="'maintenance.detail.loadFailed' | transloco" (retry)="retry()" />
     } @else if (order(); as o) {
       <article
         class="flex flex-col gap-4 rounded-hos-md border border-hos-border bg-hos-surface p-4"
@@ -111,7 +122,7 @@ export class WorkOrderDetailPage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   protected readonly order = signal<WorkOrderResponse | null>(null);
-  protected readonly failed = signal(false);
+  protected readonly failed = signal<'notFound' | 'error' | null>(null);
   protected readonly busy = signal(false);
   protected readonly place = placeOf;
 
@@ -129,6 +140,11 @@ export class WorkOrderDetailPage {
       },
     );
     inject(DestroyRef).onDestroy(unsubscribe);
+  }
+
+  protected retry(): void {
+    this.failed.set(null);
+    void this.load(this.id());
   }
 
   protected icon(category: string): IconName {
@@ -159,9 +175,13 @@ export class WorkOrderDetailPage {
   private async load(id: string): Promise<void> {
     try {
       this.order.set(await this.api.invoke(getWorkOrder, { id }));
-      this.failed.set(false);
-    } catch {
-      this.failed.set(true);
+      this.failed.set(null);
+    } catch (error) {
+      // A live update of a shown order that fails keeps the order on screen; the next hint or a retry loads it again.
+      if (!this.order() || isNotFound(error)) {
+        this.order.set(null);
+        this.failed.set(isNotFound(error) ? 'notFound' : 'error');
+      }
     }
   }
 }
