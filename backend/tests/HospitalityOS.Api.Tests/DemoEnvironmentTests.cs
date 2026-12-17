@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using HospitalityOS.IntegrationTests;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,8 +38,9 @@ public sealed class DemoEnvironmentTests(PostgresFixture database)
         using var client = api.CreateClient();
 
         Assert.False(await DeploymentIsDemoAsync(client));
-        using var sandbox = await client.PostAsJsonAsync(new Uri("/api/demo/sandboxes", UriKind.Relative), new { }, Token);
-        Assert.True(sandbox.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, $"POST /api/demo/sandboxes answered {(int)sandbox.StatusCode}");
+        // Not mapped at all (an unknown route answers 401 through the fallback policy, so the route table is the proof).
+        var routes = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().Select(endpoint => endpoint.RoutePattern.RawText ?? string.Empty);
+        Assert.DoesNotContain(routes, route => route.StartsWith("/api/demo", StringComparison.Ordinal));
     }
 
     [Fact]
