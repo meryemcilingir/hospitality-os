@@ -29,6 +29,7 @@ The demo is a product feature, not an afterthought: it is what a reviewer sees f
 - The demo session holds a **demo session token** bound to the sandbox tenant.
 - `POST /api/demo/sandboxes/{id}/switch-role { role: "Receptionist" }` returns a **real staff JWT** for the seeded demo user with that role in that sandbox (and a guest access token for the guest role).
 - The endpoint is registered only when `Demo:Enabled = true` and refuses any tenant with `IsDemo = false` (T6). A test asserts both.
+- **Hosted demo:** the API runs in the environment `Demo` (`deploy/compose.demo.yml` on top of the production file), whose `appsettings.Demo.json` turns the demo on with the ADR-0006 limits; start-up fails in Demo without them and in Production with any demo feature. The staff app shows a permanent notice there (sample data, resets, no real personal data), from `GET /api/deployment`.
 - Result: reviewers exercise the **real** authentication and permission system; switching to Housekeeper genuinely hides folio data.
 - **Current state (task 2.10):** `POST /api/demo/sandboxes/{id}/switch-role` (Identity) with the demo token in the
   `X-Demo-Token` header and `{ role: Receptionist|Housekeeper|Technician|Manager, hotel: Hotel|Sibling }`. Platform

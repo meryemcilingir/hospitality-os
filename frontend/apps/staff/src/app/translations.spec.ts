@@ -27,6 +27,7 @@ const SAME_IN_BOTH = new Set([
   'opsTimeline.values.priority.Normal',
   'maintenance.priority.Normal',
   'frontDesk.folio.charge',
+  'demoNotice.label',
 ]);
 
 describe('staff translations (TR complete, task 2.12)', () => {

@@ -5,12 +5,13 @@ namespace HospitalityOS.Simulation.Tests;
 
 /// <summary>
 /// The virtual clock never reaches a serving API: the seed-demo process mode starts only in Development. In any other
-/// environment the application refuses to start (owner, 2026-12-14).
+/// environment the application refuses to start (owner, 2026-12-14) — the hosted Demo environment included.
 /// </summary>
 public sealed class SeedDemoModeGuardTests(SimulationDatabase database)
 {
     [Theory]
     [InlineData("Production")]
+    [InlineData("Demo")]
     [InlineData("Staging")]
     [InlineData("Testing")]
     public async Task Seed_demo_mode_outside_development_does_not_start(string environment)

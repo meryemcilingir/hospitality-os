@@ -80,6 +80,8 @@ try
 
     // After the modules: replaces the clock. Throws outside Development, so a production process never runs on virtual time.
     var seedDemo = SeedDemoMode.Configure(builder);
+    // Production / Demo / Development: demo features only where they belong, Demo only within the sandbox limits.
+    DemoEnvironment.Verify(builder);
 
     var app = builder.Build();
 
@@ -121,6 +123,7 @@ try
     app.MapNotificationsEndpoints();
     app.MapRealtimeHubs();
     app.MapApiContract(app.Configuration);
+    app.MapDeploymentEndpoints();
 
     // Every endpoint declares exactly one permission or an explicit exemption; otherwise the API does not start.
     app.VerifyEndpointPermissions();

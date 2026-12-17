@@ -59,7 +59,17 @@ C="-f compose.production.yml --env-file .env"
 
 Rollback: set `HOS_IMAGE_TAG` back and repeat steps 1, 3 and 4. Migrations are forward-only; a release whose migration cannot run on the previous version's code says so in the changelog.
 
-## 4. Notes
+## 4. Hosted demo (environment `Demo`)
+
+The showcase site runs the same images with one override on top: `deploy/compose.demo.yml` sets the API's `ASPNETCORE_ENVIRONMENT` to `Demo`. That loads `appsettings.Demo.json` from the image — public sandboxes and the demo role switch on, sandboxes live 3 h, at most 50 at a time, at most 3 new per client IP and hour — and the API refuses to start in `Demo` without those limits. Production stays as above: any demo feature there stops the start-up. The virtual clock and the `seed-demo` process mode run only in Development. The staff app shows a permanent notice in Demo (sample data, resets, no real personal data).
+
+```sh
+C="-f compose.production.yml -f compose.demo.yml --env-file .env"
+```
+
+The deploy order is the same as in §3 with this `$C`.
+
+## 5. Notes
 
 - Migrations take EF Core's migration lock, so two migrator runs at the same time do not apply anything twice.
 - The migrator needs only `ConnectionStrings__Migrations`; the API's connection strings and signing key are not in its environment.

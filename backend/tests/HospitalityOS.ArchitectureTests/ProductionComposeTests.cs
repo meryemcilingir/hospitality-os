@@ -153,31 +153,34 @@ public sealed partial class ProductionComposeTests
     [GeneratedRegex("Password=[^;]", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex PasswordLiteralPattern();
 
-    private sealed record ComposeService(string Name, string? Image, IReadOnlyDictionary<string, string> Environment, IReadOnlyList<string> Lines);
+    internal sealed record ComposeService(string Name, string? Image, IReadOnlyDictionary<string, string> Environment, IReadOnlyList<string> Lines);
 
     /// <summary>The parts of the compose file the rules look at: non-comment lines and, per service, image and environment.</summary>
-    private sealed class ComposeFile
+    internal sealed class ComposeFile
     {
         public const string RelativePath = "deploy/compose.production.yml";
 
-        private ComposeFile(IReadOnlyList<string> lines, IReadOnlyDictionary<string, ComposeService> services)
+        private ComposeFile(string relativePath, IReadOnlyList<string> lines, IReadOnlyDictionary<string, ComposeService> services)
         {
+            Path = relativePath;
             Lines = lines;
             Services = services;
         }
+
+        public string Path { get; }
 
         public IReadOnlyList<string> Lines { get; }
 
         public IReadOnlyDictionary<string, ComposeService> Services { get; }
 
-        public static ComposeFile Load()
+        public static ComposeFile Load(string fileName = "compose.production.yml")
         {
-            var path = Path.Combine(RepositoryRoot(), "deploy", "compose.production.yml");
+            var path = System.IO.Path.Combine(RepositoryRoot(), "deploy", fileName);
             var lines = File.ReadAllLines(path)
                 .Select(StripComment)
                 .Where(line => !string.IsNullOrWhiteSpace(line))
                 .ToList();
-            return new ComposeFile(lines, ParseServices(lines));
+            return new ComposeFile($"deploy/{fileName}", lines, ParseServices(lines));
         }
 
         private static Dictionary<string, ComposeService> ParseServices(List<string> lines)
@@ -273,7 +276,7 @@ public sealed partial class ProductionComposeTests
         {
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
             {
-                if (Directory.Exists(Path.Combine(directory.FullName, "deploy")) && Directory.Exists(Path.Combine(directory.FullName, "backend")))
+                if (Directory.Exists(System.IO.Path.Combine(directory.FullName, "deploy")) && Directory.Exists(System.IO.Path.Combine(directory.FullName, "backend")))
                 {
                     return directory.FullName;
                 }

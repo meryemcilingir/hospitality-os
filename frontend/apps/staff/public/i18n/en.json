@@ -54,6 +54,10 @@
   "public": {
     "tagline": "Hotel operations, unified."
   },
+  "demoNotice": {
+    "label": "Demo:",
+    "text": "Sample data that resets every 3 hours. Please do not enter real personal data."
+  },
   "nav": {
     "sections": {
       "operations": "Operations",

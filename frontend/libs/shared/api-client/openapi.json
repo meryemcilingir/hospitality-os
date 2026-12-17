@@ -4981,6 +4981,26 @@
           }
         }
       }
+    },
+    "/api/deployment": {
+      "get": {
+        "tags": [
+          "Deployment"
+        ],
+        "operationId": "GetDeployment",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5852,6 +5872,17 @@
           },
           "sibling": {
             "$ref": "#/components/schemas/DemoHotelResponse"
+          }
+        }
+      },
+      "DeploymentResponse": {
+        "required": [
+          "demo"
+        ],
+        "type": "object",
+        "properties": {
+          "demo": {
+            "type": "boolean"
           }
         }
       },
@@ -8651,6 +8682,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "Deployment"
     }
   ]
 }

@@ -44,7 +44,7 @@ token revokes the session. Passwords: ASP.NET Core Identity's `PasswordHasher` (
   scope covers every property of the tenant, property scope exactly one.
 - Endpoints declare access with one of: `RequirePermission(Permissions.X)` (authenticated + tenant context, except
   `platform.*` permissions, + the permission), `AllowAnonymousWithoutPermission(reason)` (health probes, login, refresh,
-  logout), `RequireAuthenticatedWithoutPermission(reason)` (property selection; since 0.12a also `GET /api/me/permissions`, the
+  logout, demo sandboxes, `GET /api/deployment` — one boolean for the demo notice), `RequireAuthenticatedWithoutPermission(reason)` (property selection; since 0.12a also `GET /api/me/permissions`, the
   caller's own permission set for the UI, resolved exactly like the permission policy). `app.VerifyEndpointPermissions()` makes
   the API fail at startup when an endpoint declares none, two, or a permission and an exemption; a test pins the
   exemption list.
@@ -153,7 +153,8 @@ Guests are not RBAC users. Keeping the guest surface separate from the staff mod
 | CORS | Explicit origins per environment |
 | Headers | HSTS, CSP for Angular apps, `X-Content-Type-Options`, `Referrer-Policy` |
 | Secrets | Environment variables / user-secrets in dev; never committed; `.env.example` only. Docker Compose fails to start when a required secret is missing (`${VAR:?}`) |
-| Infrastructure probes | `/health/live`, `/health/ready` are the only anonymous non-guest endpoints; they return status only, never exception details |
+| Infrastructure probes | `/health/live`, `/health/ready` return status only, never exception details. `GET /api/deployment` answers `{ demo }` (environment `Demo`) for the UI's demo notice; nothing else |
+| Environments (deployment.md) | `Production`: demo features (`Demo:Enabled`) refused at start-up. `Demo` (hosted showcase): demo features always on and only within the limits (sandbox ≤ 3 h, ≤ 50 sandboxes, ≤ 3 new per IP and hour, rate limiting on), else no start-up (`DemoEnvironment`, `DemoEnvironmentTests`). The virtual clock (`seed-demo`) runs only in Development |
 | Local ports | Docker Compose binds every published port to `127.0.0.1` |
 | Password policy | Identity defaults + lockout; breached-password check later |
 | Audit | Privileged changes (roles, folio reversals, overbooking, OOO, impersonation, data erasure, automation changes) |
