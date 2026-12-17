@@ -86,8 +86,24 @@ jobs:
           done
           sed -i "s|^HOS_JWT_SIGNING_KEY=.*|HOS_JWT_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\n')|" deploy/.env
 
+      # Emulation only (never part of the production file): .NET's W^X protection makes JIT start-up very slow under
+      # QEMU user-mode emulation, and the first health check may need minutes there. A native arm64 host needs neither.
+      - name: Emulation overrides for the smoke test
+        working-directory: deploy
+        run: |
+          cat > compose.smoke.yml <<'YAML'
+          services:
+            api:
+              environment:
+                DOTNET_EnableWriteXorExecute: "0"
+              healthcheck:
+                start_period: 600s
+          YAML
+
       - name: Smoke test the arm64 images
         working-directory: deploy
+        env:
+          COMPOSE_FILE: compose.production.yml:compose.smoke.yml
         run: |
           set -euo pipefail
           for image in hos-api hos-web; do
@@ -96,13 +112,16 @@ jobs:
             test "$arch" = arm64
           done
 
-          docker compose -f compose.production.yml --env-file .env up -d --wait --wait-timeout 300
+          # The .NET runtime itself runs on arm64 (quick, before the whole stack).
+          timeout 300 docker run --rm --entrypoint dotnet -e DOTNET_EnableWriteXorExecute=0 "$IMAGE_PREFIX/hos-api:smoke" --list-runtimes
 
-          machine=$(docker compose -f compose.production.yml --env-file .env exec -T api uname -m)
+          docker compose up -d --wait --wait-timeout 900
+
+          machine=$(docker compose exec -T api uname -m)
           echo "api container machine: $machine"
           test "$machine" = aarch64
 
-          ready=$(docker compose -f compose.production.yml --env-file .env exec -T api wget -q -O - http://127.0.0.1:8080/health/ready)
+          ready=$(docker compose exec -T api wget -q -O - http://127.0.0.1:8080/health/ready)
           echo "API /health/ready: $ready"
           case "$ready" in Healthy|Degraded) ;; *) exit 1 ;; esac
 
@@ -113,10 +132,12 @@ jobs:
       - name: Stack logs
         if: always()
         working-directory: deploy
+        env:
+          COMPOSE_FILE: compose.production.yml:compose.smoke.yml
         run: |
-          docker compose -f compose.production.yml --env-file .env ps -a || true
-          docker compose -f compose.production.yml --env-file .env logs --no-color --tail=150 || true
-          docker compose -f compose.production.yml --env-file .env down -v || true
+          docker compose ps -a || true
+          docker compose logs --no-color --tail=150 || true
+          docker compose down -v || true
 
       # 3. Both architectures, pushed (tags and manual runs). The arm64 layers come from the cache of step 1.
       - name: Log in to GitHub Container Registry
