@@ -1,0 +1,220 @@
+# Container images for hosting (prep for 2.15): ghcr.io/meryemcilingir/hos-api and hos-web for linux/amd64 and
+# linux/arm64 (the demo server is ARM64). The internal code name is in the image names on purpose: it does not change
+# with the product name.
+#
+#   tag v*            build, smoke-test arm64, push  <version>, <major>.<minor>, latest, sha-<short>
+#   run by hand       build, smoke-test arm64, push  <branch>, sha-<short>
+#   pull request      build and smoke-test only (when deploy/ or this file changes), never push
+#
+# The smoke test runs the arm64 images under QEMU with deploy/compose.production.yml itself (random secrets) and
+# checks the architecture, the API's readiness and the web container's health endpoint through the published port.
+name: Images
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/images.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/meryemcilingir
+  # Pushing happens only for tags and manual runs; pull requests build and test.
+  PUSH: ${{ github.event_name != 'pull_request' }}
+
+jobs:
+  images:
+    name: Build, smoke-test (arm64) and push
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write # GITHUB_TOKEN pushes to ghcr.io; no other secret is used.
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up QEMU (arm64 emulation)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 1. arm64 images into the local Docker engine, tagged "smoke", for the test below. The build stages run natively
+      #    ($BUILDPLATFORM in the Dockerfiles); only the runtime stages are emulated.
+      - name: Build API (linux/arm64, local)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: deploy/api.Dockerfile
+          platforms: linux/arm64
+          load: true
+          tags: ${{ env.IMAGE_PREFIX }}/hos-api:smoke
+          cache-from: type=gha,scope=hos-api
+          cache-to: type=gha,scope=hos-api,mode=max
+
+      - name: Build web (linux/arm64, local)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: deploy/web.Dockerfile
+          build-contexts: deploy=deploy
+          build-args: APP=staff
+          platforms: linux/arm64
+          load: true
+          tags: ${{ env.IMAGE_PREFIX }}/hos-web:smoke
+          cache-from: type=gha,scope=hos-web
+          cache-to: type=gha,scope=hos-web,mode=max
+
+      # 2. The production compose file with the arm64 images and throw-away secrets.
+      - name: Create deploy/.env with random secrets
+        run: |
+          cp deploy/.env.production.example deploy/.env
+          sed -i "s|^HOS_IMAGE_TAG=.*|HOS_IMAGE_TAG=smoke|" deploy/.env
+          while grep -q 'change-me' deploy/.env; do
+            sed -i "0,/change-me/s//$(openssl rand -base64 32 | tr -d '\n/+=')/" deploy/.env
+          done
+          sed -i "s|^HOS_JWT_SIGNING_KEY=.*|HOS_JWT_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\n')|" deploy/.env
+
+      # Emulation only (never part of the production file): .NET's W^X protection makes JIT start-up very slow under
+      # QEMU user-mode emulation, and the first health check may need minutes there. A native arm64 host needs neither.
+      - name: Emulation overrides for the smoke test
+        working-directory: deploy
+        run: |
+          cat > compose.smoke.yml <<'YAML'
+          services:
+            api:
+              environment:
+                DOTNET_EnableWriteXorExecute: "0"
+              healthcheck:
+                start_period: 600s
+          YAML
+
+      - name: Smoke test the arm64 images
+        working-directory: deploy
+        env:
+          COMPOSE_FILE: compose.production.yml:compose.smoke.yml
+        run: |
+          set -euo pipefail
+          for image in hos-api hos-web; do
+            arch=$(docker image inspect "$IMAGE_PREFIX/$image:smoke" --format '{{.Architecture}}')
+            echo "$image: $arch"
+            test "$arch" = arm64
+          done
+
+          # The .NET runtime itself runs on arm64 (quick, before the whole stack).
+          timeout 300 docker run --rm --entrypoint dotnet -e DOTNET_EnableWriteXorExecute=0 "$IMAGE_PREFIX/hos-api:smoke" --list-runtimes
+
+          docker compose up -d --wait --wait-timeout 900
+
+          machine=$(docker compose exec -T api uname -m)
+          echo "api container machine: $machine"
+          test "$machine" = aarch64
+
+          ready=$(docker compose exec -T api wget -q -O - http://127.0.0.1:8080/health/ready)
+          echo "API /health/ready: $ready"
+          case "$ready" in Healthy|Degraded) ;; *) exit 1 ;; esac
+
+          curl -fsS "http://localhost:8080/healthz"; echo
+          curl -fsS "http://localhost:8080/" | grep -q '<hos-root>'
+          echo "arm64 images start and answer."
+
+      - name: Stack logs
+        if: always()
+        working-directory: deploy
+        env:
+          COMPOSE_FILE: compose.production.yml:compose.smoke.yml
+        run: |
+          docker compose ps -a || true
+          docker compose logs --no-color --tail=150 || true
+          docker compose down -v || true
+
+      # 3. Both architectures, pushed (tags and manual runs). The arm64 layers come from the cache of step 1.
+      - name: Log in to GitHub Container Registry
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags (API)
+        id: meta-api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}/hos-api
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha
+          labels: |
+            org.opencontainers.image.title=hos-api
+            org.opencontainers.image.description=API (ASP.NET Core) of the hotel operations system
+
+      - name: Image tags (web)
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}/hos-web
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha
+          labels: |
+            org.opencontainers.image.title=hos-web
+            org.opencontainers.image.description=Staff web app (Angular behind nginx) of the hotel operations system
+
+      - name: Build API (linux/amd64 + linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: deploy/api.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          cache-from: type=gha,scope=hos-api
+          cache-to: type=gha,scope=hos-api,mode=max
+
+      - name: Build web (linux/amd64 + linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: deploy/web.Dockerfile
+          build-contexts: deploy=deploy
+          build-args: APP=staff
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=hos-web
+          cache-to: type=gha,scope=hos-web,mode=max
+
+      # A new package on ghcr.io may start private; the server pulls without credentials, so say so loudly.
+      - name: Check the images can be pulled anonymously
+        if: env.PUSH == 'true'
+        run: |
+          docker logout ghcr.io
+          tag=sha-${GITHUB_SHA::7}
+          for image in hos-api hos-web; do
+            if docker buildx imagetools inspect "$IMAGE_PREFIX/$image:$tag" > /dev/null 2>&1; then
+              echo "$image: public, manifest:"
+              docker buildx imagetools inspect "$IMAGE_PREFIX/$image:$tag" | grep -E 'Platform: +linux/(amd64|arm64)$'
+            else
+              echo "::warning::$IMAGE_PREFIX/$image is not publicly pullable. Make it public once: GitHub → Packages → $image → Package settings → Change visibility → Public."
+            fi
+          done

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Multi-arch container images (linux/amd64, linux/arm64) published to `ghcr.io/meryemcilingir/hos-api` and `hos-web` by the `Images` workflow (tags `v*` and manual runs; pull requests that touch `deploy/` build and test only). The arm64 images are started under QEMU with the production compose file and checked before anything is pushed. The Dockerfiles build on the runner's own architecture and only the runtime stage is per platform.
+- `deploy/compose.production.yml` (+ `deploy/.env.production.example`): the published images, secrets only from `.env`, no build sections, no demo endpoints, no virtual clock; `ProductionComposeTests` keeps it that way.
+
 ### Changed
 - The product name has one source per layer (`PRODUCT_NAME` in the frontend, `Product:Name` in the API); a lint check and an architecture test fail when it is hard-coded anywhere else, so the coming rename is a one-line change per layer.
 
