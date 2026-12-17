@@ -1,0 +1,49 @@
+# The hosted demo's template snapshot (task 2.15): deploy/demo/demo-templates.json.gz. Started by hand whenever a
+# migration changes a cloned table (the seed-templates tests and the Images demo smoke test fail until then): the
+# Development seed (virtual clock, Testcontainers) plays both demo hotels, freezes them and exports the snapshot, which
+# is uploaded as the artifact "demo-templates" and committed in a PR. The snapshot holds only synthetic data
+# (DemoTemplateSnapshotTests). It is never part of an image; compose.demo.yml mounts it.
+name: Demo templates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  snapshot:
+    name: Seed, freeze and export the demo templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET SDK (from global.json)
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+
+      - name: Build
+        run: dotnet build tests/HospitalityOS.Simulation.Tests --configuration Release
+
+      - name: Seed and export
+        env:
+          HOS_UPDATE_DEMO_TEMPLATES: '1'
+        run: dotnet test --project tests/HospitalityOS.Simulation.Tests --configuration Release --no-build --filter-method "*Seed_produces_the_design_brief_picture*"
+
+      - name: Upload the snapshot
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: demo-templates
+          path: deploy/demo/demo-templates.json.gz
+          if-no-files-found: error
+          retention-days: 7

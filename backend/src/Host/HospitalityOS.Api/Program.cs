@@ -34,9 +34,11 @@ SerilogSetup.CreateBootstrapLogger();
 try
 {
     // Process modes: `seed-demo` (Development only: virtual clock, loopback, plays the demo template, exits) and `migrate`
-    // (one-shot: applies pending migrations as hos_migrator, exits; runs before the API in production).
-    var builder = WebApplication.CreateBuilder(MigrateMode.NormalizeArguments(SeedDemoMode.NormalizeArguments(args)));
+    // (one-shot: applies pending migrations as hos_migrator, exits; runs before the API in production) and `seed-templates`
+    // (Demo only, one-shot: loads the frozen demo templates from the mounted snapshot, after migrate, before the API).
+    var builder = WebApplication.CreateBuilder(SeedTemplatesMode.NormalizeArguments(MigrateMode.NormalizeArguments(SeedDemoMode.NormalizeArguments(args))));
     var migrateOnly = MigrateMode.Configure(builder);
+    var seedTemplatesOnly = SeedTemplatesMode.Configure(builder);
 
     builder.AddSerilogLogging();
     builder.AddObservability();
@@ -88,6 +90,11 @@ try
     if (migrateOnly)
     {
         return await MigrateMode.RunAsync(app);
+    }
+
+    if (seedTemplatesOnly)
+    {
+        return await SeedTemplatesMode.RunAsync(app);
     }
 
     // Development and tests only (Database:MigrateOnStartup), with the migration role hos_migrator.

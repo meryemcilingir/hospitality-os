@@ -32,6 +32,13 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
         Assert.Equal(DemoSeedOutcome.Created, outcome.Aurora);
         Assert.Equal(DemoSeedOutcome.Created, outcome.Harbor);
         Assert.Equal([AuroraTemplate.TemplateKey, HarborTemplate.TemplateKey], outcome.FrozenTemplates);
+
+        // The hosted demo's snapshot (task 2.15) is exported from exactly this moment: both templates freshly frozen.
+        // HOS_UPDATE_DEMO_TEMPLATES=1 rewrites deploy/demo/demo-templates.json.gz (manual workflow "Demo templates").
+        if (Environment.GetEnvironmentVariable(DemoTemplateSnapshotTests.UpdateVariable) == "1")
+        {
+            await DemoTemplateSnapshotTests.ExportAsync(api.Services, Token);
+        }
         using var reception = await database.SignInSeedUserAsync(DevSeed.ReceptionistEmail, DevSeed.BoutiqueHotel, Token);
         var board = await BoardAsync(reception);
         Assert.Equal(today, board.BusinessDate);
@@ -209,7 +216,7 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
 
     /// <summary>design-tokens.md §6: 30 occupied / 12 vacant; Dirty 6, Cleaning 4, Clean 20, Inspected 12; 108 and 312
     /// out of order, 213 out of service; 6 departures, 5 assigned arrivals; 204, 207, 208 as described.</summary>
-    private static void AssertDesignBriefPicture(IReadOnlyDictionary<string, BoardRoom> rooms)
+    internal static void AssertDesignBriefPicture(IReadOnlyDictionary<string, BoardRoom> rooms)
     {
         Assert.Equal(42, rooms.Count);
         Assert.Equal(30, rooms.Values.Count(room => room.Occupancy == "Occupied"));
@@ -230,11 +237,11 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
         Assert.Equal(("Vacant", "Inspected"), (rooms["308"].Occupancy, rooms["308"].Cleanliness));
     }
 
-    private sealed record BoardRoom(string Number, string Occupancy, string? Cleanliness, string Operational, bool ArrivalToday, bool DepartureToday, IReadOnlyList<string> Flags);
+    internal sealed record BoardRoom(string Number, string Occupancy, string? Cleanliness, string Operational, bool ArrivalToday, bool DepartureToday, IReadOnlyList<string> Flags);
 
-    private sealed record Board(DateOnly BusinessDate, long Sequence, IReadOnlyList<BoardRoom> Rooms);
+    internal sealed record Board(DateOnly BusinessDate, long Sequence, IReadOnlyList<BoardRoom> Rooms);
 
-    private static async Task<Board> BoardAsync(HttpClient client)
+    internal static async Task<Board> BoardAsync(HttpClient client)
     {
         var body = (await client.GetJsonAsync("/api/insights/room-board", Token)).Body;
         return new Board(
@@ -252,10 +259,10 @@ public sealed class DemoTemplateSeedTests(SimulationDatabase database)
             ]);
     }
 
-    private static Dictionary<string, BoardRoom> Picture(IEnumerable<BoardRoom> rooms) => rooms.ToDictionary(room => room.Number);
+    internal static Dictionary<string, BoardRoom> Picture(IEnumerable<BoardRoom> rooms) => rooms.ToDictionary(room => room.Number);
 
     /// <summary>Real time that the test can move forward ("the developer starts the stack a day later").</summary>
-    private sealed class ShiftableTimeProvider : TimeProvider
+    internal sealed class ShiftableTimeProvider : TimeProvider
     {
         private TimeSpan _shift;
 
