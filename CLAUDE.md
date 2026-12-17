@@ -76,6 +76,7 @@ Not used, on purpose: MediatR, AutoMapper, MassTransit (license changes; we keep
 | Phases, tasks, acceptance criteria | `docs/05-delivery/roadmap.md` |
 | Repository and solution layout | `docs/05-delivery/repository-structure.md` |
 | Coding, git and naming conventions | `docs/05-delivery/conventions.md` |
+| Production images, compose file, migration step, deploy order | `docs/05-delivery/deployment.md` |
 | Definition of Done | `docs/05-delivery/definition-of-done.md` |
 | Why a decision was made | `docs/adr/` |
 
@@ -162,6 +163,7 @@ Stack (run in repo root; needs `.env`, copied from `.env.example`):
 - `docker compose up -d --wait` — PostgreSQL, API (`:8080`), Aspire Dashboard (`:18888`), staff app behind nginx (`:4200`, task 0.12a); the guest app joins in phase 3 DB roles are created only on an empty volume (ADR-0012): after changing role passwords, or on a database from before task 0.8 (role `hos_platform`), run `docker compose down -v` first
 - Demo data: `docker compose up` runs the one-shot service `seed` (API image, `seed-demo` process mode, Development only): it loads `scripts/seed/dev-seed.sql` (tenant "Aurora Hotels", two properties, staff `reception@`, `owner@`, `frontoffice@`, `hk.supervisor@`, `housekeeper@`, `maintenance@aurora.test`, password `Aurora-Demo-2026!`, local only) and plays the template hotel's 30-day history through the real endpoints on a virtual clock; on a later day it plays the missing days. `./scripts/seed-dev.sh` (or `scripts/seed-dev.ps1`) runs it again on a running stack
 - `docker compose down` — stop (`-v` also deletes the database volume)
+- Production (server, published images): `deploy/compose.production.yml` with `deploy/.env`; one-shot migrations `dotnet HospitalityOS.Api.dll migrate` (service `migrator`) before the API — order in `docs/05-delivery/deployment.md`
 - `dotnet run` of the API outside Docker needs `ConnectionStrings__Database` (role `hos_app`), `ConnectionStrings__Platform` (role `hos_platform`), `Auth__Jwt__SigningKey` (base64, ≥ 32 bytes) and, in Development, `ConnectionStrings__Migrations` (role `hos_migrator`; migrations run at startup) — env vars or user-secrets, see `.env.example` — and optionally `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` + `OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=<key>`
 
 ## 9. When unsure

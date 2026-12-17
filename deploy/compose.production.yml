@@ -30,6 +30,23 @@ services:
     # Not published: only the API reaches the database, on the internal network.
     restart: unless-stopped
 
+  # One-shot migration step (task 2.15): the API image in its `migrate` process mode applies every pending migration as
+  # hos_migrator and exits 0 (a second run is a no-op). The API starts only after it succeeded, and only this service
+  # receives the migrator credential.
+  migrator:
+    image: ghcr.io/meryemcilingir/hos-api:${HOS_IMAGE_TAG:?Set HOS_IMAGE_TAG in .env (a released version, e.g. 0.1.0)}
+    command: ["migrate"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Migrations: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_migrator;Password=${HOS_MIGRATOR_PASSWORD};GSS Encryption Mode=Disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: "no"
+
   api:
     image: ghcr.io/meryemcilingir/hos-api:${HOS_IMAGE_TAG:?Set HOS_IMAGE_TAG in .env (a released version, e.g. 0.1.0)}
     environment:
@@ -47,6 +64,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   web:

@@ -1,0 +1,66 @@
+# Deployment
+
+How a released version runs on a server: the published container images, `deploy/compose.production.yml`, and the order of the steps. Local development uses the root `docker-compose.yml` instead (README, CLAUDE.md §8).
+
+## 1. What runs
+
+| Service | Image | Role |
+|---|---|---|
+| `postgres` | `postgres:18-alpine` | Database. Not published; reachable only on the stack's internal network. Creates the roles `hos_migrator`, `hos_app`, `hos_platform` on the first start (`deploy/postgres/init/01-roles.sh`, ADR-0012). |
+| `migrator` | `ghcr.io/meryemcilingir/hos-api:<tag>` with command `migrate` | One-shot: applies every pending EF Core migration of every module as `hos_migrator`, logs `N migrations applied in total` and exits 0. Exits non-zero on any error. Running it again is a no-op (`0 migrations applied in total`). |
+| `api` | `ghcr.io/meryemcilingir/hos-api:<tag>` | The API as `hos_app` / `hos_platform`. Starts only after `migrator` **completed successfully** (`depends_on: condition: service_completed_successfully`). Never migrates (`Database:MigrateOnStartup` is off outside Development) and never receives the migrator credential. |
+| `web` | `ghcr.io/meryemcilingir/hos-web:<tag>` | nginx: the staff app, and `/api` + `/hubs` proxied to the API on the same origin. Starts when the API is healthy. Published on `WEB_PORT` (HTTP); TLS terminates in front of it. |
+
+Images are built for `linux/amd64` and `linux/arm64` by `.github/workflows/images.yml` (tags `v*` and manual runs) and pushed to GitHub Container Registry with `GITHUB_TOKEN`. Image names use the internal code name, which does not change with the product name. Before pushing, the workflow starts the arm64 images under QEMU with this compose file and checks the migrator (twice), the API's readiness and a request through nginx.
+
+The production configuration never enables the demo endpoints (`Demo:Enabled`, rule T6), the virtual clock (`seed-demo` process mode), startup migrations or the OpenAPI document; `ProductionComposeTests` (architecture tests) fails if the compose file does.
+
+## 2. One-time server setup
+
+1. Docker Engine with the Compose plugin (ARM64 or x86-64).
+2. Copy the `deploy/` folder (at least `compose.production.yml` and `postgres/init/`) to the server.
+3. `cp .env.production.example .env` in that folder and replace every `change-me` (`openssl rand -base64 32`; the JWT key needs at least 32 bytes). Set `HOS_IMAGE_TAG` to a released version. `.env` stays on the server only.
+4. If the packages on ghcr.io are still private after the first push, make them public once (GitHub → Packages → `hos-api` / `hos-web` → Package settings → Change visibility); the server pulls without credentials.
+
+## 3. Deploy order (every release)
+
+All commands run in the `deploy/` folder on the server. `-f compose.production.yml --env-file .env` is abbreviated as `$C`:
+
+```sh
+C="-f compose.production.yml --env-file .env"
+```
+
+1. **Pull images** — set `HOS_IMAGE_TAG` in `.env` to the new version, then
+
+   ```sh
+   docker compose $C pull
+   ```
+
+2. **Run the migrator** — applies the new migrations and exits; a non-zero exit stops the deployment here (the old API keeps running on the old images).
+
+   ```sh
+   docker compose $C up -d postgres --wait
+   docker compose $C run --rm migrator
+   ```
+
+3. **Start API and web** — `up` runs the migrator again first (a no-op now) and starts the API only after it exited 0, then the web container once the API is healthy.
+
+   ```sh
+   docker compose $C up -d --wait
+   ```
+
+4. **Health check**
+
+   ```sh
+   docker compose $C ps                                                    # api and web: healthy; migrator: exited (0)
+   docker compose $C exec api wget -qO- http://127.0.0.1:8080/health/ready  # Healthy (Degraded = outbox lag, still serving)
+   curl -fsS http://localhost:${WEB_PORT:-8080}/healthz                     # ok
+   ```
+
+Rollback: set `HOS_IMAGE_TAG` back and repeat steps 1, 3 and 4. Migrations are forward-only; a release whose migration cannot run on the previous version's code says so in the changelog.
+
+## 4. Notes
+
+- Migrations take EF Core's migration lock, so two migrator runs at the same time do not apply anything twice.
+- The migrator needs only `ConnectionStrings__Migrations`; the API's connection strings and signing key are not in its environment.
+- Observability: the production compose file exports no telemetry yet (`OTEL_EXPORTER_OTLP_ENDPOINT` unset); logs go to the container output (`docker compose $C logs api`).
