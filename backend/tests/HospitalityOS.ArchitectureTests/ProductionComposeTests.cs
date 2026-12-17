@@ -17,7 +17,7 @@ public sealed partial class ProductionComposeTests
     private static readonly string[] _forbiddenText =
     [
         "seed-demo", "SeedDemo", "Host__Mode", "Host:Mode", "Demo__", "Demo:Enabled", "VirtualClock", "Development",
-        "MigrateOnStartup", "OpenApi__", "Seed__", "env_file",
+        "MigrateOnStartup", "OpenApi__", "Seed__", "env_file", "WriteXorExecute",
     ];
 
     private static readonly string[] _secretMarkers = ["PASSWORD", "KEY", "SECRET", "TOKEN"];
@@ -59,6 +59,35 @@ public sealed partial class ProductionComposeTests
         }
     }
 
+    /// <summary>
+    /// The arm64 smoke test runs under QEMU and needs emulation-only settings (W^X off, a long health-check start period).
+    /// They live in the workflow's own override file; the server is a native ARM64 host, so neither the production
+    /// compose file nor an image may carry them.
+    /// </summary>
+    [Fact]
+    public void Emulation_settings_of_the_smoke_test_stay_out_of_the_production_file_and_the_images()
+    {
+        var compose = ComposeFile.Load();
+        foreach (var service in compose.Services.Values.Where(service => service.Image?.StartsWith(ImageRegistry, StringComparison.Ordinal) == true))
+        {
+            Assert.DoesNotContain(service.Environment.Keys, key => key.StartsWith("DOTNET_", StringComparison.Ordinal));
+            if (service.Name != "migrator")
+            {
+                Assert.DoesNotContain("healthcheck:", service.Lines);
+            }
+        }
+
+        foreach (var dockerfile in Directory.EnumerateFiles(Path.Combine(ComposeFile.RepositoryRoot(), "deploy"), "*.Dockerfile"))
+        {
+            var text = File.ReadAllText(dockerfile);
+            Assert.DoesNotContain("WriteXorExecute", text, StringComparison.OrdinalIgnoreCase);
+            var startPeriod = StartPeriodPattern().Match(text);
+            Assert.True(
+                !startPeriod.Success || int.Parse(startPeriod.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) <= 30,
+                $"{Path.GetFileName(dockerfile)}: HEALTHCHECK --start-period is sized for a native host (<= 30 s), not for emulation.");
+        }
+    }
+
     [Fact]
     public void Production_compose_takes_every_secret_from_the_env_file()
     {
@@ -90,10 +119,13 @@ public sealed partial class ProductionComposeTests
     [GeneratedRegex(@"\$\{[^}]+\}", RegexOptions.CultureInvariant)]
     private static partial Regex InterpolationPattern();
 
+    [GeneratedRegex(@"--start-period=(\d+)s", RegexOptions.CultureInvariant)]
+    private static partial Regex StartPeriodPattern();
+
     [GeneratedRegex("Password=[^;]", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex PasswordLiteralPattern();
 
-    private sealed record ComposeService(string Name, string? Image, IReadOnlyDictionary<string, string> Environment);
+    private sealed record ComposeService(string Name, string? Image, IReadOnlyDictionary<string, string> Environment, IReadOnlyList<string> Lines);
 
     /// <summary>The parts of the compose file the rules look at: non-comment lines and, per service, image and environment.</summary>
     private sealed class ComposeFile
@@ -129,6 +161,7 @@ public sealed partial class ProductionComposeTests
             string? name = null;
             string? image = null;
             Dictionary<string, string> environment = new(StringComparer.Ordinal);
+            List<string> serviceLines = [];
             string? section = null;
             string? lastKey = null;
 
@@ -136,7 +169,7 @@ public sealed partial class ProductionComposeTests
             {
                 if (name is not null)
                 {
-                    services[name] = new ComposeService(name, image, environment);
+                    services[name] = new ComposeService(name, image, environment, serviceLines);
                 }
             }
 
@@ -155,9 +188,12 @@ public sealed partial class ProductionComposeTests
                     name = text.TrimEnd(':');
                     image = null;
                     environment = new Dictionary<string, string>(StringComparer.Ordinal);
+                    serviceLines = [];
                     section = null;
                     continue;
                 }
+
+                serviceLines.Add(text);
 
                 if (indent == 4)
                 {
@@ -205,7 +241,7 @@ public sealed partial class ProductionComposeTests
             return trimmed.StartsWith('#') ? string.Empty : line.TrimEnd();
         }
 
-        private static string RepositoryRoot()
+        public static string RepositoryRoot()
         {
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
             {

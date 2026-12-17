@@ -38,7 +38,7 @@ EXPOSE 8080
 
 # busybox wget is part of Alpine; used as the container healthcheck. The start period only delays "unhealthy" (a
 # passing check counts at once): 60 s leaves room for a slow host or an emulated architecture (images.yml smoke test).
-HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/health/ready || exit 1
 
 ENTRYPOINT ["dotnet", "HospitalityOS.Api.dll"]
