@@ -1,5 +1,5 @@
 /*
- * Cortile design tokens (task 0.12b). Source of truth: docs/design/design-tokens.md §1; values are copied from
+ * Design tokens (task 0.12b). Source of truth: docs/design/design-tokens.md §1; values are copied from
  * there unchanged. Components use these tokens (through Tailwind `hos-*` utilities or `var(--…)`), never hex values.
  *
  * Tenant accent (ADR-0015, Q3): the defaults below can be replaced at runtime by `ThemeService.setTenantAccent()`,

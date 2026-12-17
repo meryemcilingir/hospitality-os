@@ -23,6 +23,8 @@
 | DB | snake_case, schema per module | `reservations.room_assignments` |
 | Tests | `RuleId_condition_expected` or `Feature_condition_expected` | `R6_overlapping_assignment_rejected_by_database` |
 
+**Product name.** The user-visible product name is not final (ADR-0019), so code never spells it. It has exactly one source per layer: `PRODUCT_NAME` in `frontend/libs/shared/util/src/lib/product.ts` (wordmarks, tab titles via `provideProductIdentity`, head meta tags; route titles name only the page) and `Product:Name` in the API's `appsettings.json` (OpenAPI title and description). `nx lint shared-util` (`tools/product-name/check-product-name.mjs`) and `ProductNameTests` fail when the literal appears anywhere else in `frontend/apps`, `frontend/libs` or `backend/src`. Documentation keeps the literal name; a rename updates it by search.
+
 ## 3. API
 - JSON camelCase; ISO 8601 dates; `date` for business dates; money as `{ "amount": "120.0000", "currency": "EUR" }` (amount as string to avoid float issues in JS).
 - Errors: RFC 9457 ProblemDetails with `code`, `errors` (validation), `traceId` (W3C trace id, searchable in the observability UI). Endpoints map results with `ToHttpResult()` (`BuildingBlocks.Infrastructure/Http`); handlers never return HTTP types.

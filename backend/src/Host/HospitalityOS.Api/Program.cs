@@ -61,7 +61,7 @@ try
     // SignalR OperationsHub and IRealtimeNotifier (task 0.11): groups from server-side claims only (T3).
     builder.Services.AddRealtime();
     // OpenAPI document: the contract the frontend client is generated from (task 0.12a, Q5).
-    builder.Services.AddApiContract();
+    builder.Services.AddApiContract(builder.Configuration);
 
     builder.Services
         .AddPlatformModule()

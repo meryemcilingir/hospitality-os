@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslocoPipe } from '@hos/shared/i18n';
+import { PRODUCT_NAME } from '@hos/shared/util';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 
@@ -16,7 +17,7 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
     <main class="flex flex-1 flex-col items-center px-4 pt-[12vh] pb-10">
       <div class="w-full max-w-md">
         <div class="mb-8 text-center">
-          <p class="brand-wordmark m-0 text-[28px] leading-8">Cortile</p>
+          <p class="brand-wordmark m-0 text-[28px] leading-8">{{ productName }}</p>
           <p class="mt-1 mb-0 text-hos-sm text-hos-text-muted">{{ 'public.tagline' | transloco }}</p>
         </div>
         <ng-content />
@@ -29,4 +30,6 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
     </footer>
   `,
 })
-export class PublicFrameComponent {}
+export class PublicFrameComponent {
+  protected readonly productName = PRODUCT_NAME;
+}

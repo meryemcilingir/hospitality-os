@@ -4,6 +4,7 @@
   "projectType": "application",
   "sourceRoot": "apps/staff-e2e/src",
   "implicitDependencies": ["staff"],
+  "tags": ["scope:staff", "type:e2e"],
   "// targets": "to see all targets run: nx show project staff-e2e --web",
   "targets": {}
 }

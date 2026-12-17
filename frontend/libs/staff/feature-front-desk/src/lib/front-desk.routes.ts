@@ -15,42 +15,35 @@ export const frontDeskRoutes: Routes = [
     path: 'front-desk',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.view)],
     loadComponent: () => import('./dashboard/front-desk.page').then((m) => m.FrontDeskPage),
-    title: 'Cortile',
   },
   {
     path: 'availability',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.view)],
     loadComponent: () => import('./availability/availability.page').then((m) => m.AvailabilityPage),
-    title: 'Cortile',
   },
   {
     path: 'reservations',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.view)],
     loadComponent: () => import('./reservations/reservations.page').then((m) => m.ReservationsPage),
-    title: 'Cortile',
   },
   {
     path: 'reservations/new',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.create)],
     loadComponent: () => import('./reservations/new-reservation.page').then((m) => m.NewReservationPage),
-    title: 'Cortile',
   },
   {
     path: 'reservations/:id',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.view)],
     loadComponent: () => import('./reservations/reservation-detail.page').then((m) => m.ReservationDetailPage),
-    title: 'Cortile',
   },
   {
     path: 'stays/:id',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.view)],
     loadComponent: () => import('./stay/stay.page').then((m) => m.StayPage),
-    title: 'Cortile',
   },
   {
     path: 'night-audit',
     canActivate: [propertyGuard, permissionGuard(FrontDeskPermissions.nightAudit)],
     loadComponent: () => import('./night-audit/night-audit.page').then((m) => m.NightAuditPage),
-    title: 'Cortile',
   },
 ];

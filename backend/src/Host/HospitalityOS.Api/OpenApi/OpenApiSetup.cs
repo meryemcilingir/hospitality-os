@@ -20,10 +20,22 @@ internal static class OpenApiSetup
 
     public const string Route = "/openapi/{documentName}.json";
 
+    /// <summary>
+    /// The user-visible product name: the backend's single source (appsettings.json). It is not final yet; a rename is
+    /// one line there, and an architecture test fails if the name appears anywhere else in <c>backend/src</c>.
+    /// </summary>
+    public const string ProductNameKey = "Product:Name";
+
     private const string BearerScheme = "Bearer";
 
-    public static IServiceCollection AddApiContract(this IServiceCollection services)
+    public static IServiceCollection AddApiContract(this IServiceCollection services, IConfiguration configuration)
     {
+        var productName = configuration[ProductNameKey];
+        if (string.IsNullOrWhiteSpace(productName))
+        {
+            throw new InvalidOperationException($"Configuration '{ProductNameKey}' is missing.");
+        }
+
         // Numbers are JSON numbers: the web default also reads them from strings, which the document would then have to
         // describe as "integer or string" and every generated client type would inherit.
         // Enums are their names (`"BedAndBreakfast"`), never numbers: readable, safe to reorder, and the document lists them.
@@ -71,9 +83,9 @@ internal static class OpenApiSetup
             {
                 document.Info = new OpenApiInfo
                 {
-                    Title = "Cortile API",
+                    Title = $"{productName} API",
                     Version = DocumentName,
-                    Description = "Staff API of Cortile. Errors are RFC 9457 ProblemDetails with a stable `code`.",
+                    Description = $"Staff API of {productName}. Errors are RFC 9457 ProblemDetails with a stable `code`.",
                 };
 
                 // The client calls the API relative to its own origin (reverse proxy); the server URL depends on the host.
