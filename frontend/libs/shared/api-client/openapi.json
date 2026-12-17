@@ -271,6 +271,26 @@
         }
       }
     },
+    "/api/deployment": {
+      "get": {
+        "tags": [
+          "Deployment"
+        ],
+        "operationId": "GetDeployment",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/outbox-messages": {
       "get": {
         "tags": [
@@ -5855,6 +5875,17 @@
           }
         }
       },
+      "DeploymentResponse": {
+        "required": [
+          "demo"
+        ],
+        "type": "object",
+        "properties": {
+          "demo": {
+            "type": "boolean"
+          }
+        }
+      },
       "EntryType": {
         "enum": [
           "Charge",
@@ -8597,6 +8628,9 @@
     },
     {
       "name": "Business day"
+    },
+    {
+      "name": "Deployment"
     },
     {
       "name": "Outbox"

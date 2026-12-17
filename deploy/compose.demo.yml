@@ -1,0 +1,12 @@
+# Hosted demo: an override on top of compose.production.yml (same images, same secrets from .env).
+#
+#   docker compose -f compose.production.yml -f compose.demo.yml --env-file .env up -d --wait
+#
+# The only switch is the API's environment: `Demo` (rather than a Demo:Enabled flag) loads appsettings.Demo.json from
+# the image — public sandboxes and the demo role switch on, with the limits of ADR-0006 (3 h, 50 sandboxes, 3 new per
+# IP and hour) — and the API refuses to start in Demo without those limits (DemoEnvironment). The virtual clock and
+# the seed-demo process mode stay off: they run only in Development. DemoComposeTests keeps this file that small.
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Demo

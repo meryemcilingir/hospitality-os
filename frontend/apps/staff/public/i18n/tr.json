@@ -54,6 +54,10 @@
   "public": {
     "tagline": "Otel operasyonları, tek yerde."
   },
+  "demoNotice": {
+    "label": "Demo:",
+    "text": "Örnek veriler, 3 saatte bir sıfırlanır. Lütfen gerçek kişisel veri girmeyin."
+  },
   "nav": {
     "sections": {
       "operations": "Operasyon",

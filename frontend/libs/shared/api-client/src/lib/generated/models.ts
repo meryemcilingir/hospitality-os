@@ -29,6 +29,7 @@ export type { CreateWorkOrder } from './models/create-work-order';
 export type { DemoHotelResponse } from './models/demo-hotel-response';
 export type { DemoSandboxResponse } from './models/demo-sandbox-response';
 export type { DemoSandboxStatusResponse } from './models/demo-sandbox-status-response';
+export type { DeploymentResponse } from './models/deployment-response';
 export type { EntryType } from './models/entry-type';
 export type { ExtendStayBody } from './models/extend-stay-body';
 export type { ExtendStayResponse } from './models/extend-stay-response';

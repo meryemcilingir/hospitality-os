@@ -8,17 +8,17 @@
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Restore layer: only files that affect restore, so code changes do not invalidate it.
+# Restore layer: only files that affect restore, so code changes do not invalidate it. The packages live in the layer
+# itself (no cache mount): a restore layer reused from a build cache (GitHub Actions) must bring its packages along, or
+# the publish below finds none (NETSDK1064).
 COPY global.json Directory.Build.props Directory.Packages.props HospitalityOS.slnx ./
 COPY --parents src/**/*.csproj ./
-RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
-    dotnet restore src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj
+RUN dotnet restore src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj
 
 # backend/.editorconfig marks EF migrations as generated code (analyzers skip them, as in local and CI builds).
 COPY .editorconfig ./
 COPY src/ src/
-RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
-    dotnet publish src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj \
+RUN dotnet publish src/Host/HospitalityOS.Api/HospitalityOS.Api.csproj \
         --configuration Release --no-restore --output /app -p:UseAppHost=false
 
 # ---------- runtime ----------
