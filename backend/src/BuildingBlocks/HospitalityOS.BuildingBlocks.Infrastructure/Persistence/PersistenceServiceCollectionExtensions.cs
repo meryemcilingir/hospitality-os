@@ -102,7 +102,7 @@ public static class PersistenceServiceCollectionExtensions
         return services;
     }
 
-    private static async Task MigrateAsync<TContext>(IServiceProvider services, string connectionString, string schema, CancellationToken cancellationToken)
+    private static async Task<int> MigrateAsync<TContext>(IServiceProvider services, string connectionString, string schema, CancellationToken cancellationToken)
         where TContext : ModuleDbContext
     {
         var options = new DbContextOptionsBuilder<TContext>();
@@ -111,7 +111,9 @@ public static class PersistenceServiceCollectionExtensions
         // Own scope: an empty tenant context; migrations run as the owner role without interceptors.
         await using var scope = services.CreateAsyncScope();
         await using var context = ActivatorUtilities.CreateInstance<TContext>(scope.ServiceProvider, options.Options);
+        var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Count();
         await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        return pending;
     }
 }
 
@@ -119,4 +121,4 @@ public static class PersistenceServiceCollectionExtensions
 internal sealed record ModuleDbContextRegistration(
     Type ContextType,
     string Schema,
-    Func<IServiceProvider, string, string, CancellationToken, Task> Migrate);
+    Func<IServiceProvider, string, string, CancellationToken, Task<int>> Migrate);

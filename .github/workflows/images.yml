@@ -6,8 +6,9 @@
 #   run by hand       build, smoke-test arm64, push  <branch>, sha-<short>
 #   pull request      build and smoke-test only (when deploy/ or this file changes), never push
 #
-# The smoke test runs the arm64 images under QEMU with deploy/compose.production.yml itself (random secrets) and
-# checks the architecture, the API's readiness and the web container's health endpoint through the published port.
+# The smoke test runs the arm64 images under QEMU with deploy/compose.production.yml itself (random secrets): the
+# architecture, the one-shot migrator (and that a second run is a no-op), the API's readiness, and the web container
+# serving the app and proxying a real API request through the published port.
 name: Images
 
 on:
@@ -98,6 +99,9 @@ jobs:
                 DOTNET_EnableWriteXorExecute: "0"
               healthcheck:
                 start_period: 600s
+            migrator:
+              environment:
+                DOTNET_EnableWriteXorExecute: "0"
           YAML
 
       - name: Smoke test the arm64 images
@@ -127,7 +131,19 @@ jobs:
 
           curl -fsS "http://localhost:8080/healthz"; echo
           curl -fsS "http://localhost:8080/" | grep -q '<hos-root>'
-          echo "arm64 images start and answer."
+
+          # The one-shot migrator ran before the API (exit 0); running it again is a no-op.
+          test "$(docker compose ps -a migrator --format '{{.ExitCode}}')" = 0
+          docker compose logs --no-color migrator | grep -q 'migrations applied in total'
+          docker compose run --rm --no-deps migrator | tee migrate-again.log
+          grep -q ': 0 migrations applied in total' migrate-again.log
+
+          # A real request through nginx to the API on the migrated schema: unknown user → 401.
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://localhost:8080/api/sessions" \
+            -H 'Content-Type: application/json' -d '{"email":"nobody@example.test","password":"not-a-password"}')
+          echo "POST /api/sessions (unknown user): $status"
+          test "$status" = 401
+          echo "arm64 images start, migrate (idempotently) and answer."
 
       - name: Stack logs
         if: always()

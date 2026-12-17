@@ -1,6 +1,7 @@
 // Composition root. The middleware order below follows docs/01-architecture/architecture-overview.md §4. Modules are registered in dependency order
 // (docs/01-architecture/modules.md §3).
 using HospitalityOS.Api.Health;
+using HospitalityOS.Api.Hosting;
 using HospitalityOS.Api.Observability;
 using HospitalityOS.Api.OpenApi;
 using HospitalityOS.Api.Realtime;
@@ -32,8 +33,10 @@ SerilogSetup.CreateBootstrapLogger();
 
 try
 {
-    // `seed-demo` (Development only) is a separate process mode: virtual clock, loopback, plays the demo template, exits.
-    var builder = WebApplication.CreateBuilder(SeedDemoMode.NormalizeArguments(args));
+    // Process modes: `seed-demo` (Development only: virtual clock, loopback, plays the demo template, exits) and `migrate`
+    // (one-shot: applies pending migrations as hos_migrator, exits; runs before the API in production).
+    var builder = WebApplication.CreateBuilder(MigrateMode.NormalizeArguments(SeedDemoMode.NormalizeArguments(args)));
+    var migrateOnly = MigrateMode.Configure(builder);
 
     builder.AddSerilogLogging();
     builder.AddObservability();
@@ -79,6 +82,11 @@ try
     var seedDemo = SeedDemoMode.Configure(builder);
 
     var app = builder.Build();
+
+    if (migrateOnly)
+    {
+        return await MigrateMode.RunAsync(app);
+    }
 
     // Development and tests only (Database:MigrateOnStartup), with the migration role hos_migrator.
     await app.MigrateDatabaseIfConfiguredAsync();

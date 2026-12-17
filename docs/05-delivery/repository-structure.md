@@ -13,12 +13,14 @@ hospitality-os/
 ├── .env.example
 ├── .editorconfig
 ├── .github/
-│   ├── workflows/                  ci.yml, e2e.yml, nightly.yml
+│   ├── workflows/                  ci.yml, e2e.yml, screenshots.yml, images.yml (multi-arch images → ghcr.io), nightly.yml
 │   └── dependabot.yml
 ├── docs/                           see docs/README.md
 ├── deploy/
-│   ├── api.Dockerfile
+│   ├── api.Dockerfile              API image (also the one-shot `migrate` process); build stage on $BUILDPLATFORM
 │   ├── web.Dockerfile              builds an Angular app (Nx) and serves it with unprivileged nginx (APP=staff)
+│   ├── compose.production.yml      published images: postgres, migrator, api, web (deployment.md)
+│   ├── .env.production.example     production settings template (copied to deploy/.env on the server)
 │   ├── postgres/init/01-roles.sh   database roles hos_migrator/hos_app (ADR-0012); also used by Testcontainers
 │   └── nginx/staff.conf            SPA + same-origin proxy of /api and /hubs (WebSocket) to the API
 ├── scripts/                        seed-dev.sh/.ps1 + seed/dev-seed.sql (local/E2E seed, 0.12a); later db reset, record-demo-media, release helpers

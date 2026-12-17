@@ -11,7 +11,8 @@ public static class ConnectionStringNames
 
     /// <summary>
     /// Migration role <c>hos_migrator</c>: owns the schemas and tables and runs migrations. Used only by the migration
-    /// step (at startup when <c>Database:MigrateOnStartup</c> is true, i.e. in development and tests); never by requests.
+    /// step (at startup when <c>Database:MigrateOnStartup</c> is true, i.e. in development and tests, otherwise the
+    /// one-shot <c>migrate</c> process before the API starts); never by requests, never in the serving API's production environment.
     /// </summary>
     public const string Migrations = "Migrations";
 

@@ -22,6 +22,9 @@ public sealed partial class ProductionComposeTests
 
     private static readonly string[] _secretMarkers = ["PASSWORD", "KEY", "SECRET", "TOKEN"];
 
+    /// <summary>The only variables of the migrator: no application, platform or signing secret.</summary>
+    private static readonly string[] _migratorEnvironment = ["ASPNETCORE_ENVIRONMENT", "ConnectionStrings__Migrations"];
+
     [Fact]
     public void Production_compose_builds_nothing_and_runs_only_published_images()
     {
@@ -111,6 +114,31 @@ public sealed partial class ProductionComposeTests
                     PasswordLiteralPattern().IsMatch(literal),
                     $"{service.Name}.{key} contains a literal password; use Password=${{VARIABLE}} from .env.");
             }
+        }
+    }
+
+    [Fact]
+    public void Production_compose_migrates_in_a_one_shot_step_before_the_api_starts()
+    {
+        var compose = ComposeFile.Load();
+
+        Assert.True(compose.Services.TryGetValue("migrator", out var migrator), "The migrator service is missing.");
+        Assert.Contains("command: [\"migrate\"]", migrator!.Lines);
+        Assert.Contains("restart: \"no\"", migrator.Lines);
+        Assert.Equal(_migratorEnvironment, migrator.Environment.Keys.Order(StringComparer.Ordinal));
+        Assert.Contains("Username=hos_migrator", migrator.Environment["ConnectionStrings__Migrations"], StringComparison.Ordinal);
+
+        // The API waits for a successful migration (exit 0) and never receives the migrator credential.
+        var api = compose.Services["api"];
+        var dependsOnMigrator = api.Lines.ToList().FindIndex(line => line == "migrator:");
+        Assert.True(
+            dependsOnMigrator >= 0 && api.Lines[dependsOnMigrator + 1] == "condition: service_completed_successfully",
+            "The api service must depend on migrator with condition: service_completed_successfully.");
+
+        foreach (var service in compose.Services.Values.Where(service => service.Name is not "migrator" and not "postgres"))
+        {
+            Assert.DoesNotContain(service.Environment.Values, value => value.Contains("hos_migrator", StringComparison.OrdinalIgnoreCase)
+                || value.Contains("HOS_MIGRATOR_PASSWORD", StringComparison.Ordinal));
         }
     }
 
