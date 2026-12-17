@@ -1,0 +1,70 @@
+# Production stack: the published multi-arch images (ghcr.io/meryemcilingir/hos-api, hos-web; .github/workflows/images.yml),
+# no build sections, no demo data, no virtual clock, no demo endpoints (ProductionComposeTests keeps it that way).
+# Every secret comes from deploy/.env (copy deploy/.env.production.example). Deploy order: docs/05-delivery/deployment.md.
+#
+#   docker compose -f compose.production.yml --env-file .env up -d --wait     (in this folder on the server)
+name: hos
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      # Bootstrap superuser: creates roles and the database on the first start only; the API never uses it (ADR-0012).
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      # Read by postgres/init/01-roles.sh (hos_migrator, hos_app, hos_platform).
+      HOS_MIGRATOR_PASSWORD: ${HOS_MIGRATOR_PASSWORD:?Set HOS_MIGRATOR_PASSWORD in .env}
+      HOS_APP_PASSWORD: ${HOS_APP_PASSWORD:?Set HOS_APP_PASSWORD in .env}
+      HOS_PLATFORM_PASSWORD: ${HOS_PLATFORM_PASSWORD:?Set HOS_PLATFORM_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Runs only when the data directory is empty (first start).
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    # Not published: only the API reaches the database, on the internal network.
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/meryemcilingir/hos-api:${HOS_IMAGE_TAG:?Set HOS_IMAGE_TAG in .env (a released version, e.g. 0.1.0)}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # hos_app: no superuser, no BYPASSRLS, owns nothing, so row-level security always applies.
+      ConnectionStrings__Database: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_app;Password=${HOS_APP_PASSWORD};GSS Encryption Mode=Disable
+      # hos_platform (BYPASSRLS, outbox tables only): the outbox processor and scheduled maintenance.
+      ConnectionStrings__Platform: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_platform;Password=${HOS_PLATFORM_PASSWORD};GSS Encryption Mode=Disable
+      # Access-token signing key (base64, >= 32 bytes); the API does not start without it.
+      Auth__Jwt__SigningKey: ${HOS_JWT_SIGNING_KEY:?Set HOS_JWT_SIGNING_KEY in .env}
+      # The client address is taken from X-Forwarded-For only when the request comes from the web container's network.
+      ForwardedHeaders__KnownNetworks__0: ${HOS_NETWORK_SUBNET:-172.28.0.0/24}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/meryemcilingir/hos-web:${HOS_IMAGE_TAG:?Set HOS_IMAGE_TAG in .env (a released version, e.g. 0.1.0)}
+    # nginx serves the staff app and proxies /api and /hubs to the API on the same origin (nginx/staff.conf).
+    # HTTP only: TLS terminates in front of this port (reverse proxy or load balancer on the server).
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${HOS_NETWORK_SUBNET:-172.28.0.0/24}
+
+volumes:
+  postgres-data:

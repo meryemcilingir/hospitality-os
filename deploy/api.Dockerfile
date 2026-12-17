@@ -1,8 +1,11 @@
 # syntax=docker/dockerfile:1
 # HospitalityOS API image. Build context: ./backend (see docker-compose.yml).
+# Multi-arch (linux/amd64, linux/arm64; .github/workflows/images.yml): the build stage runs on the builder's own
+# platform ($BUILDPLATFORM) and publishes a portable, framework-dependent app (IL only, no apphost), so only the small
+# runtime stage runs under emulation when the target is another architecture.
 
 # ---------- build ----------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore layer: only files that affect restore, so code changes do not invalidate it.
@@ -33,8 +36,9 @@ COPY --from=build /app ./
 USER $APP_UID
 EXPOSE 8080
 
-# busybox wget is part of Alpine; used as the container healthcheck.
-HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+# busybox wget is part of Alpine; used as the container healthcheck. The start period only delays "unhealthy" (a
+# passing check counts at once): 60 s leaves room for a slow host or an emulated architecture (images.yml smoke test).
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/health/ready || exit 1
 
 ENTRYPOINT ["dotnet", "HospitalityOS.Api.dll"]

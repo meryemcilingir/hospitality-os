@@ -1,9 +1,11 @@
 # syntax=docker/dockerfile:1
 # HospitalityOS web apps (task 0.12a: staff). Build context: ./frontend; named context "deploy" = ./deploy (nginx config).
 #   docker build -f deploy/web.Dockerfile --build-arg APP=staff --build-context deploy=deploy frontend
+# Multi-arch (linux/amd64, linux/arm64; .github/workflows/images.yml): the build output is static files, so the build
+# stage always runs on the builder's own platform ($BUILDPLATFORM); only the nginx stage is per architecture.
 
 # ---------- build ----------
-FROM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src
 ENV NX_NO_CLOUD=true NX_DAEMON=false CI=true
 
