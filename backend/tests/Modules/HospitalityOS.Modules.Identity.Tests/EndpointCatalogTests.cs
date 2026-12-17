@@ -21,7 +21,7 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
     }
 
     [Fact]
-    public void Only_infrastructure_probes_the_sign_in_flow_own_permissions_the_realtime_hub_and_the_public_demo_are_exempt()
+    public void Only_infrastructure_probes_the_sign_in_flow_own_permissions_the_realtime_hub_the_public_demo_and_the_deployment_kind_are_exempt()
     {
         var exempt = Endpoints()
             .Where(endpoint => endpoint.Metadata.GetMetadata<PermissionExemptionMetadata>() is not null)
@@ -38,6 +38,7 @@ public sealed class EndpointCatalogTests(PostgresFixture database)
                 "DELETE /api/sessions/current",
                 "GET /api/demo/sandboxes/{sandboxId:guid}",
                 "GET /api/demo/sandboxes/{sandboxId:guid}/diagnostics/rls",
+                "GET /api/deployment",
                 "GET /api/me/permissions",
                 "POST /api/demo/sandboxes/",
                 "POST /api/demo/sandboxes/{sandboxId:guid}/switch-role",

@@ -17,6 +17,8 @@ export type { SearchAvailability$Params as SearchAvailability$Params } from './f
 export { searchAvailability as searchAvailability } from './fn/availability/search-availability';
 export type { GetBusinessDay$Params as GetBusinessDay$Params } from './fn/business-day/get-business-day';
 export { getBusinessDay as getBusinessDay } from './fn/business-day/get-business-day';
+export type { GetDeployment$Params as GetDeployment$Params } from './fn/deployment/get-deployment';
+export { getDeployment as getDeployment } from './fn/deployment/get-deployment';
 export type { ListFailedOutboxMessages$Params as ListFailedOutboxMessages$Params } from './fn/outbox/list-failed-outbox-messages';
 export { listFailedOutboxMessages as listFailedOutboxMessages } from './fn/outbox/list-failed-outbox-messages';
 export type { ReplayOutboxMessage$Params as ReplayOutboxMessage$Params } from './fn/outbox/replay-outbox-message';
@@ -173,5 +175,3 @@ export type { MarkNotificationRead$Params as MarkNotificationRead$Params } from 
 export { markNotificationRead as markNotificationRead } from './fn/notifications/mark-notification-read';
 export type { MarkAllNotificationsRead$Params as MarkAllNotificationsRead$Params } from './fn/notifications/mark-all-notifications-read';
 export { markAllNotificationsRead as markAllNotificationsRead } from './fn/notifications/mark-all-notifications-read';
-export type { GetDeployment$Params as GetDeployment$Params } from './fn/deployment/get-deployment';
-export { getDeployment as getDeployment } from './fn/deployment/get-deployment';

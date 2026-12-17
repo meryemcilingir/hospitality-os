@@ -271,6 +271,26 @@
         }
       }
     },
+    "/api/deployment": {
+      "get": {
+        "tags": [
+          "Deployment"
+        ],
+        "operationId": "GetDeployment",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/outbox-messages": {
       "get": {
         "tags": [
@@ -4981,26 +5001,6 @@
           }
         }
       }
-    },
-    "/api/deployment": {
-      "get": {
-        "tags": [
-          "Deployment"
-        ],
-        "operationId": "GetDeployment",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeploymentResponse"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -8630,6 +8630,9 @@
       "name": "Business day"
     },
     {
+      "name": "Deployment"
+    },
+    {
       "name": "Outbox"
     },
     {
@@ -8682,9 +8685,6 @@
     },
     {
       "name": "Notifications"
-    },
-    {
-      "name": "Deployment"
     }
   ]
 }
