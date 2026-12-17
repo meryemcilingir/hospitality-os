@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using HospitalityOS.BuildingBlocks.Infrastructure.Persistence;
 using HospitalityOS.IntegrationTests;
 using Npgsql;
@@ -13,16 +12,14 @@ namespace HospitalityOS.Api.Tests;
 /// </summary>
 public sealed class MigrateModeTests(PostgresFixture database)
 {
-    private static readonly TimeSpan _processTimeout = TimeSpan.FromMinutes(4);
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Migrate_mode_migrates_an_empty_database_and_a_second_run_is_a_no_op()
     {
-        var name = $"migrate_{Guid.NewGuid():N}";
-        await CreateEmptyDatabaseAsync(name);
-        var migrator = new NpgsqlConnectionStringBuilder(database.MigratorConnectionString) { Database = name }.ConnectionString;
+        var empty = await database.CreateEmptyDatabaseAsync(Token);
+        var migrator = empty.Migrator;
+        var name = empty.Name;
 
         var first = await RunMigrateAsync(migrator);
         Assert.True(first.ExitCode == 0, $"First run failed (exit {first.ExitCode}):{Environment.NewLine}{first.Output}");
@@ -56,34 +53,6 @@ public sealed class MigrateModeTests(PostgresFixture database)
 
         Assert.NotEqual(0, run.ExitCode);
         Assert.Contains("Migrations", run.Output, StringComparison.Ordinal);
-    }
-
-    /// <summary>A new database in the run's container with the grants of 01-roles.sh (the roles already exist).</summary>
-    private async Task CreateEmptyDatabaseAsync(string name)
-    {
-        await using (var server = new NpgsqlConnection(database.SuperuserConnectionString))
-        {
-            await server.OpenAsync(Token);
-            await using var create = new NpgsqlCommand($"""CREATE DATABASE "{name}" """, server);
-            await create.ExecuteNonQueryAsync(Token);
-        }
-
-        var target = new NpgsqlConnectionStringBuilder(database.SuperuserConnectionString) { Database = name }.ConnectionString;
-        await using var connection = new NpgsqlConnection(target);
-        await connection.OpenAsync(Token);
-        await using var grants = new NpgsqlCommand(
-            $"""
-            REVOKE ALL ON DATABASE "{name}" FROM PUBLIC;
-            GRANT CONNECT, CREATE ON DATABASE "{name}" TO hos_migrator;
-            GRANT CONNECT ON DATABASE "{name}" TO hos_app;
-            GRANT CONNECT ON DATABASE "{name}" TO hos_platform;
-            REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-            ALTER DEFAULT PRIVILEGES FOR ROLE hos_migrator GRANT USAGE ON SCHEMAS TO hos_app;
-            ALTER DEFAULT PRIVILEGES FOR ROLE hos_migrator GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hos_app;
-            ALTER DEFAULT PRIVILEGES FOR ROLE hos_migrator GRANT USAGE, SELECT ON SEQUENCES TO hos_app;
-            """,
-            connection);
-        await grants.ExecuteNonQueryAsync(Token);
     }
 
     private sealed record Snapshot(List<string> MigrationIds, List<string> Objects);
@@ -132,52 +101,15 @@ public sealed class MigrateModeTests(PostgresFixture database)
         return values;
     }
 
-    private sealed record ProcessResult(int ExitCode, string Output);
-
-    /// <summary>The API's build output in this test's folder, started like the container does (<c>dotnet HospitalityOS.Api.dll migrate</c>).</summary>
-    private static async Task<ProcessResult> RunMigrateAsync(string? migratorConnectionString)
+    /// <summary>Production, as on the server, and nothing but the migrator's connection string (no app/platform role, no JWT key).</summary>
+    private static Task<ProcessResult> RunMigrateAsync(string? migratorConnectionString)
     {
-        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
-        {
-            WorkingDirectory = AppContext.BaseDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "HospitalityOS.Api.dll"));
-        start.ArgumentList.Add("migrate");
-
-        // Production, as on the server, and nothing but the migrator's connection string (no app/platform role, no JWT key).
-        foreach (var key in start.Environment.Keys.Where(key => key.StartsWith("ConnectionStrings__", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("ASPNETCORE_", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("DOTNET_ENVIRONMENT", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("Auth__", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("OTEL_", StringComparison.OrdinalIgnoreCase)).ToList())
-        {
-            start.Environment.Remove(key);
-        }
-
-        start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        var environment = new Dictionary<string, string> { ["ASPNETCORE_ENVIRONMENT"] = "Production" };
         if (migratorConnectionString is not null)
         {
-            start.Environment["ConnectionStrings__Migrations"] = migratorConnectionString;
+            environment["ConnectionStrings__Migrations"] = migratorConnectionString;
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("The migrate process did not start.");
-        var stdout = process.StandardOutput.ReadToEndAsync(Token);
-        var stderr = process.StandardError.ReadToEndAsync(Token);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
-        timeout.CancelAfter(_processTimeout);
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            throw;
-        }
-
-        return new ProcessResult(process.ExitCode, await stdout + Environment.NewLine + await stderr);
+        return ApiProcess.RunAsync("migrate", environment, Token);
     }
 }

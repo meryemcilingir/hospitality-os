@@ -160,6 +160,8 @@ Open questions Q2–Q4 and Q6–Q8 were resolved on 2026-12-12 (see `open-questi
 
 **Note for 2.7 (owner, 2026-12-13):** besides assignments and conflicts — (a) when a work order linked to an out-of-order/out-of-service period is completed, MTS gets a notification / "Requires attention" entry asking whether to return the room to service (Maintenance never returns it automatically, task 2.3); (b) a warning for open-ended OOS periods that have lasted longer than a property threshold (X days).
 
+**Note for 2.15 — hosted demo (owner, 2026-12-17):** a third environment `Demo` (compose.demo.yml) with the sandbox limits enforced at start-up, a permanent demo notice in the UI, and a one-shot `seed-templates` step that loads the committed template snapshot (synthetic data, never in an image) after the migrator; dates move per sandbox. Production stays demo-free (deployment.md §4).
+
 **Note for 2.15 — production migration step (owner, 2026-12-12; done 2026-12-17, deployment.md):** migrations run at startup only in development and tests (`Database:MigrateOnStartup`, role `hos_migrator`). Before the first hosted deployment, add a dedicated migration step that runs as `hos_migrator` before the API starts (e.g. a one-shot `migrate` container/job or an idempotent SQL bundle from `dotnet ef migrations bundle`), keeps the migrator credential out of the API's environment, and fails the deployment on error (`data-and-persistence.md` §1, ADR-0012).
 
 **v0.1 exit**: start applying to companies.

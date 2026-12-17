@@ -102,6 +102,41 @@ public class PostgresFixture : IAsyncLifetime
         return builder.ConnectionString;
     }
 
+    /// <summary>
+    /// A new, empty database in the run's container, prepared like deploy/postgres/init/01-roles.sh prepares the real one
+    /// (the roles exist cluster-wide): for tests of the one-shot steps that start from nothing (migrate, seed-templates).
+    /// </summary>
+    public async Task<EmptyDatabase> CreateEmptyDatabaseAsync(CancellationToken cancellationToken)
+    {
+        var name = $"empty_{Guid.NewGuid():N}";
+        await using (var server = new NpgsqlConnection(SuperuserConnectionString))
+        {
+            await server.OpenAsync(cancellationToken);
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", server);
+            await create.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var superuser = new NpgsqlConnectionStringBuilder(SuperuserConnectionString) { Database = name }.ConnectionString;
+        await using var connection = new NpgsqlConnection(superuser);
+        await connection.OpenAsync(cancellationToken);
+        await using var grants = new NpgsqlCommand(
+            $"""
+            REVOKE ALL ON DATABASE "{name}" FROM PUBLIC;
+            GRANT CONNECT, CREATE ON DATABASE "{name}" TO hos_migrator;
+            GRANT CONNECT ON DATABASE "{name}" TO hos_app;
+            GRANT CONNECT ON DATABASE "{name}" TO hos_platform;
+            REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+            ALTER DEFAULT PRIVILEGES FOR ROLE hos_migrator GRANT USAGE ON SCHEMAS TO hos_app;
+            ALTER DEFAULT PRIVILEGES FOR ROLE hos_migrator GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hos_app;
+            ALTER DEFAULT PRIVILEGES FOR ROLE hos_migrator GRANT USAGE, SELECT ON SEQUENCES TO hos_app;
+            """,
+            connection);
+        await grants.ExecuteNonQueryAsync(cancellationToken);
+
+        string In(string connectionString) => new NpgsqlConnectionStringBuilder(connectionString) { Database = name }.ConnectionString;
+        return new EmptyDatabase(name, superuser, In(MigratorConnectionString), In(AppConnectionString), In(PlatformConnectionString));
+    }
+
     private string ConnectionStringFor(string role, string password) =>
         new NpgsqlConnectionStringBuilder(SuperuserConnectionString) { Username = role, Password = password }.ConnectionString;
 
@@ -125,3 +160,6 @@ public class PostgresFixture : IAsyncLifetime
         }
     }
 }
+
+/// <summary>Connection strings of a database made by <see cref="PostgresFixture.CreateEmptyDatabaseAsync"/>, one per role.</summary>
+public sealed record EmptyDatabase(string Name, string Superuser, string Migrator, string App, string Platform);

@@ -2,11 +2,36 @@
 #
 #   docker compose -f compose.production.yml -f compose.demo.yml --env-file .env up -d --wait
 #
-# The only switch is the API's environment: `Demo` (rather than a Demo:Enabled flag) loads appsettings.Demo.json from
-# the image — public sandboxes and the demo role switch on, with the limits of ADR-0006 (3 h, 50 sandboxes, 3 new per
-# IP and hour) — and the API refuses to start in Demo without those limits (DemoEnvironment). The virtual clock and
-# the seed-demo process mode stay off: they run only in Development. DemoComposeTests keeps this file that small.
+# The API's environment is `Demo` (rather than a Demo:Enabled flag): it loads appsettings.Demo.json from the image —
+# public sandboxes and the demo role switch on, with the limits of ADR-0006 (3 h, 50 sandboxes, 3 new per IP and hour) —
+# and the API refuses to start in Demo without those limits (DemoEnvironment). The virtual clock and the seed-demo
+# process mode stay off: they run only in Development. DemoComposeTests keeps this file that small.
 services:
+  # One-shot (task 2.15), after the migrator and before the API: loads the frozen Aurora and Harbor City Hotel templates
+  # from the snapshot file, which is mounted here and never part of an image. A second run is a no-op. Every sandbox
+  # moves the template's dates to its own today. Only the app and platform roles; no migrator credential, no signing key.
+  template-seeder:
+    image: ghcr.io/meryemcilingir/hos-api:${HOS_IMAGE_TAG:?Set HOS_IMAGE_TAG in .env (a released version, e.g. 0.1.0)}
+    command: ["seed-templates"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Demo
+      ConnectionStrings__Database: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_app;Password=${HOS_APP_PASSWORD};GSS Encryption Mode=Disable
+      ConnectionStrings__Platform: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=hos_platform;Password=${HOS_PLATFORM_PASSWORD};GSS Encryption Mode=Disable
+      DemoTemplates__SnapshotPath: /demo/demo-templates.json.gz
+    volumes:
+      - ./demo/demo-templates.json.gz:/demo/demo-templates.json.gz:ro
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+    restart: "no"
+
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Demo
+    depends_on:
+      template-seeder:
+        condition: service_completed_successfully

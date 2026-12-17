@@ -63,11 +63,26 @@ Rollback: set `HOS_IMAGE_TAG` back and repeat steps 1, 3 and 4. Migrations are f
 
 The showcase site runs the same images with one override on top: `deploy/compose.demo.yml` sets the API's `ASPNETCORE_ENVIRONMENT` to `Demo`. That loads `appsettings.Demo.json` from the image — public sandboxes and the demo role switch on, sandboxes live 3 h, at most 50 at a time, at most 3 new per client IP and hour — and the API refuses to start in `Demo` without those limits. Production stays as above: any demo feature there stops the start-up. The virtual clock and the `seed-demo` process mode run only in Development. The staff app shows a permanent notice in Demo (sample data, resets, no real personal data).
 
+### Demo templates
+
+Sandboxes are cloned from two frozen template hotels, Aurora Boutique Hotel and Harbor City Hotel (ADR-0018). They are made in Development by the `seed-demo` process (virtual clock, 30 days played through the API) and exported as **`deploy/demo/demo-templates.json.gz`** — synthetic data only (`DemoTemplateSnapshotTests`), committed, **never part of an image** (it is outside the build contexts and the Images workflow searches the built images for it). In Demo, the one-shot **`template-seeder`** service (`dotnet HospitalityOS.Api.dll seed-templates`) loads it:
+
+- runs only in the `Demo` environment (anywhere else the process does not start), after the migrator and before the API, with the app and platform roles only; the file is mounted read-only by `compose.demo.yml`;
+- loads the templates that are not registered yet, exactly as they were frozen; a second run logs `0 demo templates loaded` and changes nothing;
+- dates: the snapshot keeps its template day; **every sandbox moves all dates by today − template day** at the template's property (`DemoSandboxes.CreateAsync` → `TenantCloner`, also ISO dates inside text and JSON), so a sandbox made 90 days later still shows the seed day's picture on its own today (`DemoTemplateSnapshotTests`);
+- after a migration that changes a cloned table, the snapshot no longer fits (the seeder exits with "made for another database schema"): run the manual workflow **Demo templates**, download the artifact `demo-templates` and commit it.
+
+### Demo deploy order
+
 ```sh
 C="-f compose.production.yml -f compose.demo.yml --env-file .env"
 ```
 
-The deploy order is the same as in §3 with this `$C`.
+1. **Pull images** — `docker compose $C pull` (set `HOS_IMAGE_TAG` first; the snapshot comes with the `deploy/` folder of the same release).
+2. **Run the migrator** — `docker compose $C up -d postgres --wait`, then `docker compose $C run --rm migrator`.
+3. **Load the demo templates** — `docker compose $C run --rm template-seeder` (first deployment: `2 demo templates loaded`; later: `0 …`).
+4. **Start API and web** — `docker compose $C up -d --wait` (runs migrator and seeder again first, both no-ops, and starts the API only after both exited 0).
+5. **Health check** — as in §3, plus `curl -fsS http://localhost:${WEB_PORT:-8080}/api/deployment` → `{"demo":true}`.
 
 ## 5. Notes
 

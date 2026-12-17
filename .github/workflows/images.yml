@@ -8,7 +8,8 @@
 #
 # The smoke test runs the arm64 images under QEMU with deploy/compose.production.yml itself (random secrets): the
 # architecture, the one-shot migrator (and that a second run is a no-op), the API's readiness, and the web container
-# serving the app and proxying a real API request through the published port.
+# serving the app and proxying a real API request through the published port; that the images hold no demo template
+# snapshot; then the hosted demo (compose.demo.yml on top): template seeder (twice), Demo environment, a sandbox.
 name: Images
 
 on:
@@ -103,6 +104,13 @@ jobs:
               environment:
                 DOTNET_EnableWriteXorExecute: "0"
           YAML
+          # The demo stack's extra one-shot service (compose.demo.yml), for the demo smoke test only.
+          cat > compose.smoke-demo.yml <<'YAML'
+          services:
+            template-seeder:
+              environment:
+                DOTNET_EnableWriteXorExecute: "0"
+          YAML
 
       - name: Smoke test the arm64 images
         working-directory: deploy
@@ -118,6 +126,13 @@ jobs:
 
           # The .NET runtime itself runs on arm64 (quick, before the whole stack).
           timeout 300 docker run --rm --entrypoint dotnet -e DOTNET_EnableWriteXorExecute=0 "$IMAGE_PREFIX/hos-api:smoke" --list-runtimes
+
+          # The production images never contain the hosted demo's template snapshot (it is mounted by compose.demo.yml).
+          for image in hos-api hos-web; do
+            found=$(docker run --rm --entrypoint sh "$IMAGE_PREFIX/$image:smoke" -c 'find / -xdev -name "demo-templates*" 2>/dev/null' || true)
+            if [ -n "$found" ]; then echo "::error::$image contains the demo template snapshot: $found"; exit 1; fi
+          done
+          echo "No demo template snapshot in the images."
 
           docker compose up -d --wait --wait-timeout 900
 
@@ -150,6 +165,42 @@ jobs:
         working-directory: deploy
         env:
           COMPOSE_FILE: compose.production.yml:compose.smoke.yml
+        run: |
+          docker compose ps -a || true
+          docker compose logs --no-color --tail=150 || true
+          docker compose down -v || true
+
+      # The hosted demo on the same images: compose.demo.yml on top, a fresh database. The template seeder loads the
+      # mounted snapshot after the migrator (a second run is a no-op), the API runs in the Demo environment and a
+      # visitor gets a sandbox through nginx.
+      - name: Smoke test the demo stack (arm64)
+        working-directory: deploy
+        env:
+          COMPOSE_FILE: compose.production.yml:compose.demo.yml:compose.smoke.yml:compose.smoke-demo.yml
+        run: |
+          set -euo pipefail
+          docker compose up -d --wait --wait-timeout 900
+
+          test "$(docker compose ps -a template-seeder --format '{{.ExitCode}}')" = 0
+          docker compose logs --no-color template-seeder | grep -q ': 2 demo templates loaded'
+          docker compose run --rm --no-deps template-seeder | tee seed-again.log
+          grep -q ': 0 demo templates loaded' seed-again.log
+
+          deployment=$(curl -fsS "http://localhost:8080/api/deployment")
+          echo "GET /api/deployment: $deployment"
+          echo "$deployment" | grep -q '"demo":true'
+
+          status=$(curl -s -o sandbox.json -w '%{http_code}' -X POST "http://localhost:8080/api/demo/sandboxes" -H 'Content-Type: application/json' -d '{}')
+          echo "POST /api/demo/sandboxes: $status"
+          test "$status" = 201
+          grep -q '"Harbor City Hotel"' sandbox.json
+          echo "The demo stack loads its templates (idempotently) and hands out sandboxes."
+
+      - name: Demo stack logs
+        if: always()
+        working-directory: deploy
+        env:
+          COMPOSE_FILE: compose.production.yml:compose.demo.yml:compose.smoke.yml:compose.smoke-demo.yml
         run: |
           docker compose ps -a || true
           docker compose logs --no-color --tail=150 || true

@@ -93,6 +93,8 @@ whenever its template is missing. A database seeded before task 2.9 needs `docke
 hotel gained a technician (`technician@aurora.test`, TEC) and a general manager (`manager@aurora.test`, GM) for the
 role switch.
 
+**Hosted demo (2.15):** the frozen templates travel as a snapshot, `deploy/demo/demo-templates.json.gz` (`IDemoTemplates.ExportAsync`: each template's staged row-type texts, template day, time zone and the catalog signature; written by the seed test with `HOS_UPDATE_DEMO_TEMPLATES=1`, manual workflow "Demo templates"). In the `Demo` environment the one-shot `seed-templates` process (`IDemoTemplates.ImportAsync`) stages the rows and writes each template tenant from them with its own id prefix and no date shift, then registers it — idempotent, refused outside Demo, no virtual clock. The snapshot is never in an image; `compose.demo.yml` mounts it. Dates move only when a sandbox is cloned (today − template day).
+
 The simulator below reuses `VirtualClock`, `SimulationApi`, `OutboxQuiescence` and `HotelOperations`.
 
 ## 6. Hotel Day Simulator (v0.2)
