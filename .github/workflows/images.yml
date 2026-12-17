@@ -103,6 +103,10 @@ jobs:
             migrator:
               environment:
                 DOTNET_EnableWriteXorExecute: "0"
+          YAML
+          # The demo stack's extra one-shot service (compose.demo.yml), for the demo smoke test only.
+          cat > compose.smoke-demo.yml <<'YAML'
+          services:
             template-seeder:
               environment:
                 DOTNET_EnableWriteXorExecute: "0"
@@ -172,7 +176,7 @@ jobs:
       - name: Smoke test the demo stack (arm64)
         working-directory: deploy
         env:
-          COMPOSE_FILE: compose.production.yml:compose.demo.yml:compose.smoke.yml
+          COMPOSE_FILE: compose.production.yml:compose.demo.yml:compose.smoke.yml:compose.smoke-demo.yml
         run: |
           set -euo pipefail
           docker compose up -d --wait --wait-timeout 900
@@ -196,7 +200,7 @@ jobs:
         if: always()
         working-directory: deploy
         env:
-          COMPOSE_FILE: compose.production.yml:compose.demo.yml:compose.smoke.yml
+          COMPOSE_FILE: compose.production.yml:compose.demo.yml:compose.smoke.yml:compose.smoke-demo.yml
         run: |
           docker compose ps -a || true
           docker compose logs --no-color --tail=150 || true
