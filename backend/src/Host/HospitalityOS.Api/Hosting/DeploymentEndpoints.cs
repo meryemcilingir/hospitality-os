@@ -2,9 +2,9 @@ using HospitalityOS.BuildingBlocks.Infrastructure.Authorization;
 
 namespace HospitalityOS.Api.Hosting;
 
-/// <summary>What the UI needs to know about this deployment before anyone signs in.</summary>
-/// <param name="Demo">The hosted demo (environment <c>Demo</c>): the UI shows a permanent notice that the data is
-/// made up and resets, and that no real personal data belongs there.</param>
+// What the UI needs to know about this deployment before anyone signs in. Demo: the hosted demo (environment "Demo"),
+// where the UI shows a permanent notice that the data is made up and resets and that no real personal data belongs there.
+// Plain comments on purpose: XML docs of the API host become descriptions in the OpenAPI contract.
 internal sealed record DeploymentResponse(bool Demo);
 
 internal static class DeploymentEndpoints
