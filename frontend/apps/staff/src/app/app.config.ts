@@ -16,6 +16,7 @@ import {
 import { provideTheme } from '@hos/shared/design-tokens';
 import { provideI18n } from '@hos/shared/i18n';
 import { REALTIME_OPTIONS } from '@hos/shared/realtime';
+import { provideProductIdentity } from '@hos/shared/ui';
 import { provideTenantAccent, staffShellRoutes } from '@hos/staff/shell';
 
 export const appConfig: ApplicationConfig = {
@@ -28,6 +29,8 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([correlationIdInterceptor, idempotencyKeyInterceptor, authInterceptor]),
     ),
     provideRouter(staffShellRoutes, withComponentInputBinding()),
+    // Tab title and head meta tags carry the product name from its single source (PRODUCT_NAME).
+    provideProductIdentity(),
     provideI18n({ availableLanguages: ['en', 'tr'], defaultLanguage: 'en', storageKey: 'hos.staff.language' }),
     provideTheme({ storageKey: 'hos.staff.theme' }),
     provideAuth(),

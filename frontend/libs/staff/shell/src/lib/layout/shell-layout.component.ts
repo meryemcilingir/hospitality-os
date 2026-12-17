@@ -30,7 +30,7 @@ import {
   ThemeToggleComponent,
   LANGUAGE_LABELS,
 } from '@hos/shared/ui';
-import { formatDate, formatTime } from '@hos/shared/util';
+import { PRODUCT_NAME, formatDate, formatTime } from '@hos/shared/util';
 import { FrontDeskStore } from '@hos/staff/data-access-front-desk';
 import { NOTIFICATIONS_PERMISSION, NotificationsStore } from '@hos/staff/data-access-notifications';
 import { BusinessDayStore, RoomBoardStore, TimelineStore } from '@hos/staff/data-access-operations';
@@ -116,7 +116,7 @@ export const CONNECTION_LOST_AFTER_MS = 5_000;
       <a
         routerLink="/"
         class="brand-wordmark shrink-0 text-[20px] leading-8 no-underline sm:text-[28px] lg:w-hos-sidebar lg:px-5"
-        >Cortile</a
+        >{{ productName }}</a
       >
 
       @if (wide()) {
@@ -286,6 +286,7 @@ export const CONNECTION_LOST_AFTER_MS = 5_000;
   `,
 })
 export class ShellLayoutComponent {
+  protected readonly productName = PRODUCT_NAME;
   protected readonly auth = inject(AuthStore);
   protected readonly realtime = inject(RealtimeConnection);
   protected readonly languages = inject(LanguageService);

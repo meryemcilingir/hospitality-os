@@ -12,12 +12,10 @@ export const housekeepingRoutes: Routes = [
     path: 'housekeeping/my-tasks',
     canActivate: [propertyGuard, permissionGuard(HK_EXECUTE)],
     loadComponent: () => import('./my-tasks/my-tasks.page').then((m) => m.MyTasksPage),
-    title: 'Cortile',
   },
   {
     path: 'housekeeping/tasks',
     canActivate: [propertyGuard, permissionGuard(HK_ASSIGN)],
     loadComponent: () => import('./tasks/housekeeping-tasks.page').then((m) => m.HousekeepingTasksPage),
-    title: 'Cortile',
   },
 ];

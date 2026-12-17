@@ -6,6 +6,17 @@
   "projectType": "library",
   "tags": ["scope:shared", "type:util"],
   "targets": {
+    "product-name": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/product-name/check-product-name.mjs",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "lint": {
+      "dependsOn": ["product-name"]
+    },
     "test": {
       "executor": "@angular/build:unit-test",
       "options": {

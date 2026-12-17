@@ -6,6 +6,7 @@ import { DEMO_PANEL_PARAMETER, DEMO_ROLES, DemoRole, demoPanelName } from '@hos/
 import { ThemeService } from '@hos/shared/design-tokens';
 import { TranslocoPipe } from '@hos/shared/i18n';
 import { IconComponent, LanguageSwitcherComponent, MatButton, ThemeToggleComponent } from '@hos/shared/ui';
+import { PRODUCT_NAME } from '@hos/shared/util';
 import { CHECKOUT_HOUSEKEEPING, DEMO_PRESETS, DemoPanelSpec, DemoPreset, ROLE_HOME } from '../demo-presets';
 import { DemoStore } from '../demo.store';
 import { DemoTourComponent } from './demo-tour.component';
@@ -49,7 +50,7 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
       class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hos-border bg-hos-surface px-4 py-2 max-md:gap-x-2 max-md:px-3"
     >
       <p class="m-0 flex min-w-0 items-baseline gap-2">
-        <span class="brand-wordmark text-[20px] leading-6">Cortile</span>
+        <span class="brand-wordmark text-[20px] leading-6">{{ productName }}</span>
         <span class="truncate text-hos-sm text-hos-text-secondary">{{ demo.sandbox()?.hotel?.name }}</span>
       </p>
 
@@ -199,6 +200,7 @@ const TOUR_DONE_KEY = 'hos.demo.tourDone';
   `,
 })
 export class DemoShellPage implements OnInit {
+  protected readonly productName = PRODUCT_NAME;
   protected readonly demo = inject(DemoStore);
   private readonly router = inject(Router);
   private readonly sanitizer = inject(DomSanitizer);

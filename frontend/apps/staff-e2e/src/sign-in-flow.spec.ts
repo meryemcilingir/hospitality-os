@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PRODUCT_NAME } from '@hos/shared/util';
 
 /**
  * Sign-in flows against the real stack (API, PostgreSQL with RLS, SignalR through the same-origin proxy). Users come
@@ -106,30 +107,28 @@ test('theme switches to dark at runtime and is remembered after a reload', async
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
 });
 
-test('every public and signed-in page carries the product name Cortile, never the internal code name', async ({
-  page,
-}) => {
-  // ADR-0019: Cortile is what users see; HospitalityOS stays an internal code name.
+test('every public and signed-in page carries the product name, never the internal code name', async ({ page }) => {
+  // ADR-0019: the product name (PRODUCT_NAME, its single source) is what users see; HospitalityOS stays internal.
   const checkBrand = async (wordmark: string) => {
-    await expect(page).toHaveTitle(/Cortile/);
+    await expect(page).toHaveTitle(new RegExp(PRODUCT_NAME));
     await expect(page.getByText(wordmark, { exact: true }).first()).toBeVisible();
     expect(await page.locator('body').innerText()).not.toMatch(/Hospitality ?OS/i);
     expect(await page.title()).not.toMatch(/Hospitality ?OS/i);
   };
 
   await page.goto('/login');
-  await checkBrand('Cortile');
+  await checkBrand(PRODUCT_NAME);
   await page.goto('/demo');
-  await checkBrand('Cortile');
+  await checkBrand(PRODUCT_NAME);
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(receptionist.email);
   await page.getByLabel('Password').fill(receptionist.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Command Center', level: 1 })).toBeVisible();
-  await checkBrand('Cortile');
+  await checkBrand(PRODUCT_NAME);
   // An unknown address inside the app (the "error page") leads back to a branded page.
   await page.goto('/no-such-page');
   await expect(page.getByRole('heading', { name: 'Command Center', level: 1 })).toBeVisible();
-  await checkBrand('Cortile');
+  await checkBrand(PRODUCT_NAME);
 });
