@@ -189,7 +189,8 @@ public sealed partial class DemoTemplateSnapshotTests(SimulationDatabase databas
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", RegexOptions.CultureInvariant)]
     private static partial Regex EmailPattern();
 
-    [GeneratedRegex(@"(?<![0-9A-Fa-f-])[0-9]{13,19}(?![0-9])", RegexOptions.CultureInvariant)]
+    // A standalone digit run: not part of a hex id or a word (correlation ids like 95255980964742fe… are hex).
+    [GeneratedRegex(@"(?<![0-9A-Za-z-])[0-9]{13,19}(?![0-9A-Za-z])", RegexOptions.CultureInvariant)]
     private static partial Regex CardNumberPattern();
 
     [GeneratedRegex(@"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])", RegexOptions.CultureInvariant)]
