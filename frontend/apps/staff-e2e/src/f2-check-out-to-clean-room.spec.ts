@@ -1,4 +1,5 @@
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 import {
   apiSession,
   assignRoom,
@@ -7,7 +8,6 @@ import {
   businessDate,
   addDays,
   idempotencyHeaders,
-  quietRoom,
   signIn,
   uniqueName,
   users,
@@ -17,17 +17,19 @@ import {
  * F-2 Check-out to clean room (apps-pages-and-flows.md §4, tasks 2.2 and 2.7): the receptionist checks a guest out →
  * the departure task appears on the housekeeper's phone (360 px, live, at the top because a guest arrives in that room
  * today) → the housekeeper takes, starts and completes it with thumb-sized buttons → the supervisor inspects → the
- * board shows the room Inspected and the front desk is told the room is ready for today's arrival.
+ * board shows the room Inspected and the front desk is told the room is ready for today's arrival. The room is the
+ * test's own (ownRooms), so it does not depend on what else the suite did to the template hotel.
  */
 test('F-2 check-out to clean room: phone task, inspection, the front desk sees the room ready', async ({
   browser,
   page,
   baseURL,
+  ownRooms,
 }) => {
   test.setTimeout(120_000);
+  const room = (await ownRooms(1)).room(0);
   const desk = await apiSession(baseURL ?? '', users.receptionist);
   const today = await businessDate(desk);
-  const room = await quietRoom(desk);
 
   // A VIP guest in the room, leaving today (walk-in), and the next guest expected in the same room this morning.
   const walkIn = await desk.post('/api/stays/walk-in', {

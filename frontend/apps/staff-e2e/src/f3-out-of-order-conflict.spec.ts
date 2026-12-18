@@ -1,32 +1,29 @@
-import { expect, test } from '@playwright/test';
-import { addDays, apiSession, bookQuietRoom, businessDate, signIn, uniqueName, users } from './support/staff';
+import { expect, test } from './support/fixtures';
+import { addDays, apiSession, assignRoom, book, businessDate, signIn, uniqueName, users } from './support/staff';
 
 /**
  * F-3 Out of order with conflict (apps-pages-and-flows.md §4, tasks 2.4 and 2.7): the maintenance supervisor blocks a
  * room that a reservation for tomorrow is assigned to → the out-of-order screen lists the affected reservation (M2) →
  * the receptionist's bell reports the conflict → from the notification the receptionist opens the reservation and moves
  * it to another room → the conflict is gone from both screens. (The matrix gives `rooms.set-ooo` to the supervisor, not
- * the technician of the flow text — maintenance.md §3.)
+ * the technician of the flow text — maintenance.md §3.) Two rooms of a type of the test's own (ownRooms): the blocked one
+ * and the one the reservation moves to.
  */
 test('F-3 out of order: the block lists the affected reservation, the front desk is notified and reassigns', async ({
   browser,
   page,
   baseURL,
+  ownRooms,
 }) => {
   test.setTimeout(120_000);
+  const own = await ownRooms(2);
+  const room = own.room(0);
+  const spare = own.room(1);
   const desk = await apiSession(baseURL ?? '', users.receptionist);
   const today = await businessDate(desk);
-  // Tomorrow if the busy demo hotel still has a room of some type, else the first day ahead that has one.
-  let found: Awaited<ReturnType<typeof bookQuietRoom>> | null = null;
-  let arrival = addDays(today, 1);
-  for (let ahead = 1; ahead <= 6 && !found; ahead++) {
-    arrival = addDays(today, ahead);
-    found = await bookQuietRoom(desk, arrival, 2, uniqueName('Conflict')).catch(() => null);
-  }
-  if (!found) {
-    throw new Error('No availability in the next days; reset the database (docker compose down -v).');
-  }
-  const { room, booking } = found;
+  const arrival = addDays(today, 1);
+  const booking = await book(desk, room, arrival, 2, uniqueName('Conflict'));
+  await assignRoom(desk, booking, room.roomId);
   const confirmation = (
     (await (await desk.get(`/api/reservations/${booking.reservationId}`)).json()) as {
       confirmationNumber: string;
@@ -77,9 +74,9 @@ test('F-3 out of order: the block lists the affected reservation, the front desk
   await expect(line).toContainText('Out of order');
   await line.getByRole('button', { name: 'Change room' }).click();
   const suggestion = page.getByRole('group', { name: 'Free rooms of this type' }).locator('button[data-room]').first();
-  const newRoom = await suggestion.getAttribute('data-room');
+  await expect(suggestion).toHaveAttribute('data-room', spare.number);
   await suggestion.click();
-  await expect(line).toContainText(`Room ${newRoom}`);
+  await expect(line).toContainText(`Room ${spare.number}`);
   await expect(line).not.toContainText('Out of order');
 
   // The conflict is gone from the maintenance screen too.

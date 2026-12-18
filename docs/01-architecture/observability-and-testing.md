@@ -60,6 +60,16 @@ Badges in README: build, tests, tenant isolation (endpoint count), coverage (inf
 
 **Current state (task 0.3):** `.github/workflows/ci.yml` runs on every push and pull request with two jobs — `backend` (restore → `dotnet format --verify-no-changes` → build `Release`, warnings as errors → `dotnet test`) and `frontend` (`npm ci` → `nx format:check --all` → `nx run-many -t lint test build`). Fix formatting locally with `dotnet format` (in `backend/`) and `npx nx format:write` (in `frontend/`). NuGet and npm caches are used; a newer run on the same branch/PR cancels the older one (`concurrency`). The README shows the CI badge. Since task 0.5 `dotnet test` also runs the architecture tests (`HospitalityOS.ArchitectureTests`); shared test helpers live in `HospitalityOS.Testing`. Since 0.6 `dotnet test` also runs the Testcontainers integration tests (`HospitalityOS.TenantIsolationTests`, `Modules/HospitalityOS.Modules.Platform.Tests`); they need Docker, which GitHub's Ubuntu runners provide. Since 0.12a: `HospitalityOS.Api.Tests` (`ApiContractTests`) fails when the committed `frontend/libs/shared/api-client/openapi.json` differs from the document the endpoints describe (update with `HOS_UPDATE_OPENAPI=1`); the frontend job regenerates the client and fails on a diff; `.github/workflows/e2e.yml` builds and starts the compose stack with throw-away secrets, loads `scripts/seed/dev-seed.sql` and runs Playwright (`staff-e2e`, Chromium) against the staff container, uploading the report and the stack logs on failure. Frontend libs have unit tests (Vitest via Angular's unit-test builder, see `frontend-architecture.md` §2). Still to come: `nx affected` instead of `run-many` once the workspace grows, the dependency vulnerability scan, and the remaining badges.
 
+**E2E test data.** The staff E2E suite runs against one compose stack and its seeded template hotel, which is busy by
+design. A test never takes "a free room" from it, because what is free would depend on the tests that ran before. A test
+that needs rooms asks the fixture `ownRooms(count)` (`frontend/apps/staff-e2e/src/support/fixtures.ts`): a room type of
+its own with BAR prices and new rooms, created through the API as the owner and deactivated again when the test ends. A
+test that changes the whole hotel (the night audit moves the business date) gets the fixture `sandbox`, a demo sandbox
+(a fresh copy of the template hotel on today's date), deleted afterwards. Other tests only read the shared hotel or
+create guests with unique names. `.github/workflows/e2e-shuffled.yml` (`frontend/tools/e2e/run-shuffled.mjs`) proves it:
+five rounds, each a new random order of every test, one test per Playwright run, no retries; it runs when the suite
+changes and by hand (rounds, seed to replay an order).
+
 ## 5. Quality gates
 - Build warnings are errors (nullable enabled).
 - Architecture and tenant isolation suites must pass; they are never skipped.

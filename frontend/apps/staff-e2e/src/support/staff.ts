@@ -38,13 +38,6 @@ export async function businessDate(api: APIRequestContext): Promise<string> {
   return ((await response.json()) as { date: string }).date;
 }
 
-/** The property's calendar date (Europe/Istanbul) right now. */
-export function calendarDate(timeZone = 'Europe/Istanbul'): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-    new Date(),
-  );
-}
-
 export function addDays(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
@@ -78,22 +71,6 @@ export async function boardRooms(api: APIRequestContext): Promise<BoardRoom[]> {
   const response = await api.get('/api/insights/room-board');
   expect(response.ok()).toBeTruthy();
   return ((await response.json()) as { rooms: BoardRoom[] }).rooms;
-}
-
-/** A vacant, in-service, clean room that nobody arrives in today (the demo hotel is busy: fail loudly when none is left). */
-export async function quietRoom(api: APIRequestContext, except: string[] = []): Promise<BoardRoom> {
-  const room = (await boardRooms(api)).find(
-    (candidate) =>
-      candidate.occupancy === 'Vacant' &&
-      candidate.operational === 'InService' &&
-      !candidate.arrivalToday &&
-      (candidate.cleanliness === 'Clean' || candidate.cleanliness === 'Inspected') &&
-      !except.includes(candidate.roomId),
-  );
-  if (!room) {
-    throw new Error('No quiet room left in the template hotel; reset the database (docker compose down -v).');
-  }
-  return room;
 }
 
 /** Books one room of the room's type for `[arrival, arrival + nights)` through the API (BAR, 1 adult). */
@@ -140,45 +117,126 @@ export async function assignRoom(
     .toBe(200);
 }
 
+/** The template hotel of the dev seed (scripts/seed/dev-seed.sql), where the API sessions above work. */
+export const DEMO_PROPERTY = '0193c000-0000-7000-8000-000000000011';
+
 /**
- * Books `[arrival, arrival + nights)` in a room type that still has availability (the demo hotel is busy; earlier runs
- * and blocks use some up) and assigns a room of that type that is free on those nights and not blocked.
+ * An API session of the owner on the template hotel: the only seeded role with property.setup.manage (and rates.manage),
+ * used to give a test rooms of its own.
  */
-export async function bookQuietRoom(
-  api: APIRequestContext,
-  arrival: string,
-  nights: number,
-  lastName: string,
-): Promise<{ room: BoardRoom; booking: { reservationId: string; lineId: string } }> {
-  const rooms = (await boardRooms(api)).filter(
-    (room) => room.operational === 'InService' && !room.flags.includes('Conflict'),
+export async function setupSession(baseURL: string): Promise<APIRequestContext> {
+  const anonymous = await playwrightRequest.newContext({ baseURL });
+  const login = await anonymous.post('/api/sessions', { data: users.owner });
+  expect(login.ok()).toBeTruthy();
+  const signedIn = (await login.json()) as {
+    accessToken: string;
+    tenants: { id: string; properties: { id: string }[] }[];
+  };
+  const tenant = signedIn.tenants.find((candidate) =>
+    candidate.properties.some((property) => property.id === DEMO_PROPERTY),
   );
-  for (const typeId of new Set(rooms.map((room) => room.roomTypeId))) {
-    const response = await api.post('/api/reservations', {
-      headers: idempotencyHeaders(),
+  const selected = await anonymous.post('/api/sessions/current/select-property', {
+    headers: { Authorization: `Bearer ${signedIn.accessToken}` },
+    data: { tenantId: tenant?.id, propertyId: DEMO_PROPERTY },
+  });
+  expect(selected.status(), await selected.text()).toBe(200);
+  const { accessToken } = (await selected.json()) as { accessToken: string };
+  await anonymous.dispose();
+  return playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` } });
+}
+
+/** Rooms that belong to one test: a room type of its own (BAR priced) with `count` new rooms, vacant and clean. */
+export interface OwnRooms {
+  roomTypeId: string;
+  /** The room type's code, as the availability search and the board show it. */
+  code: string;
+  rooms: BoardRoom[];
+  /** The room at `index` (0-based) of `rooms`. */
+  room(index: number): BoardRoom;
+}
+
+/** Nights ahead of the business date that the own room type has a BAR price for. */
+const OWN_ROOMS_PRICED_DAYS = 60;
+
+/**
+ * Gives the calling test rooms nobody else books or uses (the template hotel is shared by the whole suite and busy, so
+ * "a free room" would depend on what ran before): a new room type with its own BAR prices and `count` new rooms on the
+ * first floor. New rooms start Clean (owner, 2026-12-13). Returns once the board and the availability search know them.
+ * `releaseOwnRooms` deactivates the rooms again (rooms are never deleted), so the board keeps its size.
+ */
+export async function createOwnRooms(baseURL: string, count: number): Promise<OwnRooms> {
+  const setup = await setupSession(baseURL);
+  try {
+    const tag = randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase();
+    const code = `E${tag}`;
+    const type = await setup.post('/api/room-types', {
+      data: { code, name: `E2E ${tag}`, baseOccupancy: 1, maxOccupancy: 2, description: null, amenities: [] },
+    });
+    expect(type.status(), await type.text()).toBe(201);
+    const roomTypeId = ((await type.json()) as { id: string }).id;
+
+    const today = await businessDate(setup);
+    const prices = await setup.put(`/api/rate-plans/${BAR_RATE_PLAN}/daily-rates`, {
       data: {
-        arrival,
-        departure: addDays(arrival, nights),
-        source: 'Phone',
-        booker: { firstName: 'E2E', lastName, language: 'en', vipLevel: 0 },
-        lines: [{ roomTypeId: typeId, ratePlanId: BAR_RATE_PLAN, adults: 1, children: 0 }],
+        roomTypeIds: [roomTypeId],
+        from: today,
+        to: addDays(today, OWN_ROOMS_PRICED_DAYS),
+        daysOfWeek: null,
+        amount: { amount: '120.00', currency: 'EUR' },
       },
     });
-    if (response.status() !== 201) {
-      continue; // sold out for these nights: try another type
-    }
-    const body = (await response.json()) as { id: string; lines: { id: string }[] };
-    const booking = { reservationId: body.id, lineId: body.lines[0]?.id ?? '' };
-    for (const room of rooms.filter((candidate) => candidate.roomTypeId === typeId)) {
-      const assigned = await api.put(`/api/reservations/${booking.reservationId}/lines/${booking.lineId}/room`, {
-        data: { roomId: room.roomId, allowTypeChange: false },
+    expect(prices.status(), await prices.text()).toBe(200);
+
+    const floors = (await (await setup.get('/api/floors')).json()) as { id: string; number: number }[];
+    const floor = [...floors].sort((a, b) => a.number - b.number)[0];
+    const ids: string[] = [];
+    for (let index = 1; index <= count; index++) {
+      const room = await setup.post('/api/rooms', {
+        data: { number: `${tag}-${index}`, floorId: floor?.id, roomTypeId, features: [] },
       });
-      if (assigned.status() === 200) {
-        return { room, booking };
-      }
+      expect(room.status(), await room.text()).toBe(201);
+      ids.push(((await room.json()) as { id: string }).id);
     }
+
+    // The board (Insights), cleanliness (Housekeeping) and inventory (Reservations) follow through the outbox.
+    let rooms: BoardRoom[] = [];
+    await expect
+      .poll(
+        async () => {
+          rooms = (await boardRooms(setup)).filter((room) => ids.includes(room.roomId));
+          return rooms.filter((room) => room.cleanliness === 'Clean' && room.occupancy === 'Vacant').length;
+        },
+        { timeout: 30_000, message: 'the own rooms appear clean and vacant on the board' },
+      )
+      .toBe(count);
+    await expect
+      .poll(
+        async () => {
+          const search = await setup.get(`/api/availability?arrival=${today}&departure=${addDays(today, 1)}&adults=1`);
+          const types = ((await search.json()) as { roomTypes: { code: string; available: number }[] }).roomTypes;
+          return types.find((candidate) => candidate.code === code)?.available ?? 0;
+        },
+        { timeout: 30_000, message: 'the own room type is bookable' },
+      )
+      .toBe(count);
+    const room = (index: number): BoardRoom => {
+      const found = rooms[index];
+      if (!found) {
+        throw new Error(`Only ${rooms.length} own rooms.`);
+      }
+      return found;
+    };
+    return { roomTypeId, code, rooms, room };
+  } finally {
+    await setup.dispose();
   }
-  throw new Error(
-    'No room type with availability left in the template hotel; reset the database (docker compose down -v).',
-  );
+}
+
+/** Deactivates a test's own rooms (their type stays: a room type with rooms is never deleted). */
+export async function releaseOwnRooms(baseURL: string, own: OwnRooms): Promise<void> {
+  const setup = await setupSession(baseURL);
+  for (const room of own.rooms) {
+    await setup.delete(`/api/rooms/${room.roomId}`);
+  }
+  await setup.dispose();
 }
