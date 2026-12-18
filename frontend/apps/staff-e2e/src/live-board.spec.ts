@@ -26,8 +26,9 @@ async function walkIn(baseURL: string, room: BoardRoom): Promise<string> {
     },
   });
   expect(response.status(), await response.text()).toBe(201);
+  const stayId = ((await response.json()) as { id: string }).id;
   await api.dispose();
-  return ((await response.json()) as { id: string }).id;
+  return stayId;
 }
 
 async function signIn(page: Page, path: string): Promise<void> {
