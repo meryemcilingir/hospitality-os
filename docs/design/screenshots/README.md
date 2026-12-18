@@ -1,6 +1,6 @@
 # Screenshots
 
-## Polish pass (task 2.12, 2026-12-16; product name changed since, ADR-0019; retaken after the rename)
+## Polish pass (task 2.12, 2026-12-16; retaken 2026-12-18 after the rename to Tonoz, ADR-0019)
 
 Every file here was retaken by the **Screenshots** workflow (`.github/workflows/screenshots.yml`, started by hand): the
 Docker Compose stack with today's demo seed, then `frontend/tools/screenshots/take-screenshots.mjs` (Playwright,
