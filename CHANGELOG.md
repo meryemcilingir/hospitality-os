@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The product name has one source per layer (`PRODUCT_NAME` in the frontend, `Product:Name` in the API); a lint check and an architecture test fail when it is hard-coded anywhere else, so the coming rename is a one-line change per layer.
 
 ### Fixed
+- Notification bell: with more than nine unread notifications the bell shows "9+" and now also says "9+ unread" to screen readers (its accessible name contained a different number than the visible text, WCAG 2.5.3; found by the shuffled E2E run, where notifications pile up).
 - Staff E2E: tests no longer share the template hotel's free rooms, so the result no longer depends on the order they run in ("No quiet room left"). Tests that need rooms create their own room type and rooms through the API (fixture `ownRooms`, deactivated afterwards); the night audit runs in a demo sandbox of its own. New workflow "E2E shuffled": the suite in five random orders, without retries.
 - Room Board: board consumers of one property running in parallel (e.g. a cleanliness change and a check-out of the same room) could deadlock (`40P01`) and, on a property's first events, insert its business date twice (`23505`). Every board consumer now takes the property's board-sequence row lock as its first database operation ("Lock ordering", messaging-and-consistency.md); regression test `BoardLockOrderTests`.
 

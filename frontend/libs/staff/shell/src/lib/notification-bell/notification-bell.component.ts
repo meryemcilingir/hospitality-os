@@ -8,7 +8,7 @@ import { NOTIFICATION_ICON, NOTIFICATION_TONE, NotificationsStore } from '@hos/s
 import { BusinessDayStore } from '@hos/staff/data-access-operations';
 
 /**
- * The bell and its panel (task 2.7): unread count on the bell (also in its accessible name), the latest notifications
+ * The bell and its panel (task 2.7): unread count on the bell (the same text in its accessible name), the latest notifications
  * newest first with an icon and a coloured tone only for warnings and critical ones; each is a menu item — selecting
  * one marks it read, closes the panel and opens its page. New notifications are announced politely to screen readers.
  */
@@ -24,7 +24,7 @@ import { BusinessDayStore } from '@hos/staff/data-access-operations';
       data-testid="notification-bell"
       [attr.aria-label]="
         store.unread()
-          ? ('notifications.bellUnread' | transloco: { count: store.unread() })
+          ? ('notifications.bellUnread' | transloco: { count: badge() })
           : ('notifications.bell' | transloco)
       "
       [matMenuTriggerFor]="panel"
@@ -35,7 +35,7 @@ import { BusinessDayStore } from '@hos/staff/data-access-operations';
           aria-hidden="true"
           data-testid="notification-count"
           class="data-text absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-hos-pill bg-hos-danger px-1 text-hos-xs leading-4 font-semibold text-hos-on-danger"
-          >{{ store.unread() > 9 ? '9+' : store.unread() }}</span
+          >{{ badge() }}</span
         >
       }
     </button>
@@ -97,6 +97,11 @@ import { BusinessDayStore } from '@hos/staff/data-access-operations';
 })
 export class NotificationBellComponent {
   protected readonly store = inject(NotificationsStore);
+  /**
+   * The count on the bell, at most "9+". The accessible name says the same ("Notifications, 9+ unread"): a name that
+   * does not contain the visible text fails WCAG 2.5.3 (axe: label-content-name-mismatch).
+   */
+  protected readonly badge = computed(() => (this.store.unread() > 9 ? '9+' : String(this.store.unread())));
   private readonly router = inject(Router);
   private readonly languages = inject(LanguageService);
   private readonly businessDay = inject(BusinessDayStore);
