@@ -1,16 +1,16 @@
-import { APIRequestContext, expect, Page, test } from '@playwright/test';
-import { addDays, apiSession, signIn, uniqueName, users } from './support/staff';
+import { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
+import { addDays, apiSession, idempotencyHeaders, signIn, uniqueName, users } from './support/staff';
 
 /**
  * F-1 Booking to check-in (apps-pages-and-flows.md §4): the receptionist searches availability, books BAR for two
  * nights from today, assigns a room, checks the guest in; the folio is opened (event) and the board shows the room
- * occupied. The QR code of the flow belongs to guest access (task 3.1) and is not part of v0.1's front desk yet.
+ * occupied. The QR code of the flow belongs to guest access (task 3.1) and is not part of v0.1's front desk yet. The
+ * guest books a room type of the test's own (ownRooms) and leaves again at the end.
  */
-test('F-1 a receptionist books, assigns a room and checks the guest in', async ({ page, baseURL }) => {
+test('F-1 a receptionist books, assigns a room and checks the guest in', async ({ page, baseURL, ownRooms }) => {
   const lastName = uniqueName('Flow');
-  const api = await apiSession(baseURL ?? '');
-  const types = await typesWithARoomReady(api);
-  await api.dispose();
+  const own = await ownRooms(1);
   await signIn(page, users.receptionist);
 
   // Search availability: today (the business date) for two nights.
@@ -21,12 +21,9 @@ test('F-1 a receptionist books, assigns a room and checks the guest in', async (
   await page.getByLabel('Departure', { exact: true }).fill(addDays(arrival, 2));
   await page.getByRole('button', { name: 'Search availability' }).click();
 
-  // A room type that still has rooms and a clean vacant room right now, at the best available rate.
-  const bookable = page
-    .locator(types.map((type) => `fieldset[data-room-type="${type}"]`).join(', '))
-    .filter({ hasText: 'left' })
-    .first();
-  await expect(bookable).toBeVisible();
+  // The room type with a clean vacant room right now, at the best available rate.
+  const bookable = page.locator(`fieldset[data-room-type="${own.code}"]`);
+  await expect(bookable).toContainText('left');
   await bookable.getByRole('button', { name: /^BAR/ }).click();
 
   await page.getByLabel('First name').fill('Fiona');
@@ -43,7 +40,8 @@ test('F-1 a receptionist books, assigns a room and checks the guest in', async (
   await page.getByRole('button', { name: 'Assign room' }).click();
   // Today's arrival: rooms the guest can enter now are listed first.
   const suggestion = page.locator('button[data-room][data-vacant="true"]').first();
-  const room = (await suggestion.getAttribute('data-room')) as string;
+  const room = own.room(0).number;
+  await expect(suggestion).toHaveAttribute('data-room', room);
   await suggestion.click();
   await expect(page.getByTestId('line-room')).toContainText(`Room ${room}`);
 
@@ -58,11 +56,18 @@ test('F-1 a receptionist books, assigns a room and checks the guest in', async (
   // The stay has a folio (opened by Billing from the check-in event) and the board shows the room occupied.
   await page.getByRole('link', { name: 'Open stay' }).click();
   await expect(page.getByTestId('stay-status')).toHaveText('In house');
+  const stayId = new URL(page.url()).pathname.replace('/stays/', '');
   await expect(page.getByText('No entries yet. Room charges are posted by the night audit.')).toBeVisible({
     timeout: 10_000,
   });
   await page.getByRole('navigation').getByRole('link', { name: 'Room Board' }).click();
   await expect(page.locator(`hos-room-cell button[data-room="${room}"]`)).toHaveAttribute('data-occupancy', 'Occupied');
+
+  // The guest leaves again, so the stay list does not grow with every run.
+  const api = await apiSession(baseURL ?? '');
+  const checkOut = await api.post(`/api/stays/${stayId}/check-out`, { headers: idempotencyHeaders() });
+  expect(checkOut.ok(), await checkOut.text()).toBeTruthy();
+  await api.dispose();
 });
 
 /** The suggested room may still be waiting for housekeeping: then the dialog asks for a reason (audited override). */
@@ -79,30 +84,4 @@ async function confirmOverrideIfAsked(page: Page): Promise<void> {
     await reason.fill('Guest agreed to wait for the final touch-up');
     await page.getByRole('dialog').getByRole('button', { name: 'Check in anyway' }).click();
   }
-}
-
-/** Room types with a vacant, clean, in-service room that no arrival is waiting for (the board). */
-async function typesWithARoomReady(api: APIRequestContext): Promise<string[]> {
-  const board = (await (await api.get('/api/insights/room-board')).json()) as {
-    rooms: {
-      roomTypeCode: string;
-      occupancy: string;
-      cleanliness: string;
-      operational: string;
-      arrivalToday: boolean;
-    }[];
-  };
-  const types = board.rooms
-    .filter(
-      (room) =>
-        room.occupancy === 'Vacant' &&
-        room.operational === 'InService' &&
-        !room.arrivalToday &&
-        (room.cleanliness === 'Clean' || room.cleanliness === 'Inspected'),
-    )
-    .map((room) => room.roomTypeCode);
-  if (types.length === 0) {
-    throw new Error('No clean vacant room in the demo hotel; reset the database (docker compose down -v).');
-  }
-  return [...new Set(types)];
 }

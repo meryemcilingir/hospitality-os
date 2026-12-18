@@ -1,25 +1,36 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
+import { APIRequestContext } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 import { outboxDrain, outboxMark, outboxPending, psql } from './support/outbox';
-import { addDays, apiSession, businessDate, calendarDate, signIn, users } from './support/staff';
+import { sandboxSession, signInToSandbox } from './support/sandbox';
+import { addDays, businessDate } from './support/staff';
 
 interface Folio {
   entries: { category: string | null; businessDate: string; type: string }[];
 }
 
 /**
- * F-5 Night audit (apps-pages-and-flows.md §4): the front office manager runs the night audit — no-shows marked, room
+ * F-5 Night audit (apps-pages-and-flows.md §4): the general manager runs the night audit — no-shows marked, room
  * charges posted, figures recorded, business date advanced — and running it again the same night changes nothing.
- * Runs after F-1 and F-4 (file order): from here on the hotel is on tomorrow's business date.
+ * The audit moves the whole hotel to the next business date, so it runs in a hotel of its own: a demo sandbox, a fresh
+ * copy of the template hotel on today's date (the design brief's picture), deleted afterwards. The suite's shared
+ * template hotel stays on today, and the test can run any number of times a day.
  */
-test('F-5 the night audit closes the day, posts room charges once and cannot run twice', async ({ page, baseURL }) => {
-  const api = await apiSession(baseURL ?? '', users.frontOffice);
-  const audited = await auditableBusinessDate(api);
+test('F-5 the night audit closes the day, posts room charges once and cannot run twice', async ({
+  page,
+  baseURL,
+  sandbox,
+}) => {
+  test.setTimeout(120_000);
+  const manager = await sandboxSession(baseURL ?? '', sandbox, 'Manager');
+  const { api } = manager;
+  const property = String(manager.session.propertyId);
+  const audited = await businessDate(api);
   const guest = await stayingTonight(api, audited);
 
-  await signIn(page, users.frontOffice);
+  await signInToSandbox(page, manager);
   await page.getByRole('navigation').getByRole('link', { name: 'Night Audit' }).click();
   await expect(page.getByRole('heading', { name: 'Night Audit', level: 1 })).toBeVisible();
-  const before = stayovers(audited);
+  const before = stayovers(property, audited);
   const mark = outboxMark();
   await page.getByRole('button', { name: 'Run night audit' }).click();
 
@@ -42,7 +53,7 @@ test('F-5 the night audit closes the day, posts room charges once and cannot run
 
   // H6 on the demo hotel: stayovers of the audited day that never started expired; started ones (the design brief's
   // 103, 207, 301) are kept, their rooms stay Cleaning and get no stayover for the new date; departures do not expire.
-  const after = stayovers(audited);
+  const after = stayovers(property, audited);
   expect(before.notStarted.length).toBeGreaterThan(0);
   expect(before.inProgress.length).toBeGreaterThan(0);
   for (const task of before.notStarted) {
@@ -72,9 +83,6 @@ test('F-5 the night audit closes the day, posts room charges once and cannot run
   await api.dispose();
 });
 
-/** Aurora Boutique Hotel, the property the demo template plays (scripts/seed/dev-seed.sql). */
-const DEMO_PROPERTY = '0193c000-0000-7000-8000-000000000011';
-
 interface TaskRow {
   id: string;
   room: string;
@@ -82,11 +90,11 @@ interface TaskRow {
   status: string;
 }
 
-/** The demo hotel's cleaning tasks of `date` (and the stayovers of the day after), read from the database. */
-function stayovers(date: string) {
+/** The property's cleaning tasks of `date` (and the stayovers of the day after), read from the database. */
+function stayovers(property: string, date: string) {
   const tasks: TaskRow[] = psql(
     `SELECT t.id, r.number, t.type, t.status FROM housekeeping.cleaning_tasks t JOIN property.rooms r ON r.id = t.room_id
-     WHERE t.property_id = '${DEMO_PROPERTY}' AND t.business_date = '${date}' AND t.type IN ('Stayover', 'Departure')`,
+     WHERE t.property_id = '${property}' AND t.business_date = '${date}' AND t.type IN ('Stayover', 'Departure')`,
   ).map((line) => {
     const [id, room, type, status] = line.split('|');
     return { id, room, type, status };
@@ -99,25 +107,14 @@ function stayovers(date: string) {
     status: new Map(tasks.map((task) => [task.id, task.status])),
     cleanliness: new Map(
       psql(
-        `SELECT r.number, c.state FROM housekeeping.room_cleanliness c JOIN property.rooms r ON r.id = c.room_id WHERE c.property_id = '${DEMO_PROPERTY}'`,
+        `SELECT r.number, c.state FROM housekeeping.room_cleanliness c JOIN property.rooms r ON r.id = c.room_id WHERE c.property_id = '${property}'`,
       ).map((line) => line.split('|') as [string, string]),
     ),
     newDayRooms: psql(
       `SELECT r.number FROM housekeeping.cleaning_tasks t JOIN property.rooms r ON r.id = t.room_id
-       WHERE t.property_id = '${DEMO_PROPERTY}' AND t.type = 'Stayover' AND t.business_date = '${date}'::date + 1`,
+       WHERE t.property_id = '${property}' AND t.type = 'Stayover' AND t.business_date = '${date}'::date + 1`,
     ),
   };
-}
-
-/** The business date must not be ahead of the calendar (it is after a night audit already ran today). */
-async function auditableBusinessDate(api: APIRequestContext): Promise<string> {
-  const date = await businessDate(api);
-  if (date > calendarDate()) {
-    throw new Error(
-      `The business date ${date} was already audited today; F-5 needs a fresh demo hotel (docker compose down -v).`,
-    );
-  }
-  return date;
 }
 
 /** An in-house stay with a night on `date` (a guest leaving that day has no room charge for it). */

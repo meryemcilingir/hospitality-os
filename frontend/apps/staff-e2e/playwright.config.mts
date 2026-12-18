@@ -17,6 +17,9 @@ export default defineConfig({
   globalSetup: './src/global-setup.ts',
   // One stack, shared users: run the flows one after another.
   workers: 1,
+  // No retries, also in CI (the Nx preset would add two): a test that fails once is a failure. Tests own their data
+  // (support/fixtures.ts), so the order they run in does not matter; e2e-shuffled.yml checks that.
+  retries: 0,
   fullyParallel: false,
   use: {
     baseURL,
