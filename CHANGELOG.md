@@ -12,13 +12,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - `deploy/compose.production.yml` (+ `deploy/.env.production.example`): the published images, secrets only from `.env`, no build sections, no demo endpoints, no virtual clock; `ProductionComposeTests` keeps it that way.
 
 ### Changed
+- The product is named **Tonoz** (toh-NOZ, Turkish for vault; ADR-0019, Q1), domain tonoz.app: wordmark, page titles, head meta, the OpenAPI title and the documentation. The earlier candidate names were dropped because they conflict with existing software brands. Internal identifiers (`HospitalityOS.*`, `hos`, the `hos-api` / `hos-web` images) are unchanged.
 - The product name has one source per layer (`PRODUCT_NAME` in the frontend, `Product:Name` in the API); a lint check and an architecture test fail when it is hard-coded anywhere else, so the coming rename is a one-line change per layer.
 
 ### Fixed
 - Room Board: board consumers of one property running in parallel (e.g. a cleanliness change and a check-out of the same room) could deadlock (`40P01`) and, on a property's first events, insert its business date twice (`23505`). Every board consumer now takes the property's board-sequence row lock as its first database operation ("Lock ordering", messaging-and-consistency.md); regression test `BoardLockOrderTests`.
 
 ### Changed
-- The product is named **Cortile** (Q1, ADR-0019): wordmark, page titles, demo copy, the OpenAPI title and the documentation. The internal code name HospitalityOS / `hos` stays in namespaces, migrations, database roles, CSS prefixes and configuration.
+- The product got its own name (Q1, ADR-0019): wordmark, page titles, demo copy, the OpenAPI title and the documentation. The internal code name HospitalityOS / `hos` stays in namespaces, migrations, database roles, CSS prefixes and configuration.
 
 ### Changed
 - Polish pass (task 2.12): every page that cannot load says so with a retry (`hos-load-error`) instead of loading forever or looking empty — the front desk pages, availability, reservations and the night audit no longer wait endlessly when the business date cannot be loaded (it is retried every 15 s); a reservation, stay or work order that cannot be loaded is no longer reported as "not found" (only a 404 is). Housekeeping and maintenance lists got a retry button.

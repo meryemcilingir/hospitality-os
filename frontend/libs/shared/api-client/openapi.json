@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Cortile API",
-    "description": "Staff API of Cortile. Errors are RFC 9457 ProblemDetails with a stable `code`.",
+    "title": "Tonoz API",
+    "description": "Staff API of Tonoz. Errors are RFC 9457 ProblemDetails with a stable `code`.",
     "version": "v1"
   },
   "paths": {

@@ -1,6 +1,6 @@
 # shared-design-tokens
 
-Design tokens of Cortile (task 0.12b). Source of truth: `docs/design/design-tokens.md`.
+Design tokens of Tonoz (task 0.12b). Source of truth: `docs/design/design-tokens.md`.
 
 - `src/styles/design-tokens.css` — CSS variables, light (`:root`) and dark (`[data-theme="dark"]`); the tenant accent
   reads the runtime `--tenant-*` properties with the neutral defaults as fallback.

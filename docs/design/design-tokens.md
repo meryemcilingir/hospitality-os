@@ -1,4 +1,4 @@
-# Cortile v0.1 — Design System
+# Tonoz v0.1 — Design System
 
 **Theme:** Warm Neutral / Operational  
 **Stack:** Angular + Angular Material 3 + Tailwind CSS v4  

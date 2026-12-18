@@ -2,7 +2,8 @@
 // This check reads the current name from there and fails when the literal appears in any other file under apps/ or
 // libs/, so a rename is a one-line change. Runs with `nx lint shared-util` (and therefore in CI's `run-many -t lint`).
 // Not checked: Markdown (docs keep the name, see the PR that added this check) and the generated OpenAPI contract
-// (libs/shared/api-client/openapi.json, whose title comes from the backend's single source, Product:Name).
+// (libs/shared/api-client/openapi.json, whose title comes from the backend's single source, Product:Name), and the
+// staff E2E brand test (apps/staff-e2e/src/sign-in-flow.spec.ts), which pins the chosen name on purpose.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,11 @@ const skippedDirectories = new Set([
   'test-results',
   'playwright-report',
 ]);
-const skippedFiles = new Set([singleSource, join('libs', 'shared', 'api-client', 'openapi.json')]);
+const skippedFiles = new Set([
+  singleSource,
+  join('libs', 'shared', 'api-client', 'openapi.json'),
+  join('apps', 'staff-e2e', 'src', 'sign-in-flow.spec.ts'),
+]);
 const binaryExtensions = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|eot|pdf|zip)$/i;
 
 const match = /export const PRODUCT_NAME = '([^']+)';/.exec(readFileSync(join(workspace, singleSource), 'utf8'));
