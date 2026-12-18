@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { workspaceRoot } from '@nx/devkit';
 import { expect, test } from '@playwright/test';
 import { PRODUCT_NAME } from '@hos/shared/util';
 
@@ -107,28 +110,56 @@ test('theme switches to dark at runtime and is remembered after a reload', async
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
 });
 
-test('every public and signed-in page carries the product name, never the internal code name', async ({ page }) => {
-  // ADR-0019: the product name (PRODUCT_NAME, its single source) is what users see; HospitalityOS stays internal.
-  const checkBrand = async (wordmark: string) => {
+test('every public and signed-in page carries the product name Tonoz, never a retired or internal name', async ({
+  page,
+}) => {
+  // ADR-0019: Tonoz (PRODUCT_NAME, its single source) is what users see. HospitalityOS stays internal, and the names
+  // dropped earlier (bold in the ADR's History section, read from there) must not come back.
+  expect(PRODUCT_NAME).toBe('Tonoz');
+  const forbidden = [/Hospitality ?OS/i, ...retiredProductNames().map((name) => new RegExp(name, 'i'))];
+  expect(forbidden.length).toBeGreaterThanOrEqual(3);
+  const checkBrand = async () => {
     await expect(page).toHaveTitle(new RegExp(PRODUCT_NAME));
-    await expect(page.getByText(wordmark, { exact: true }).first()).toBeVisible();
-    expect(await page.locator('body').innerText()).not.toMatch(/Hospitality ?OS/i);
-    expect(await page.title()).not.toMatch(/Hospitality ?OS/i);
+    await expect(page.getByText(PRODUCT_NAME, { exact: true }).first()).toBeVisible();
+    const text = await page.locator('body').innerText();
+    const title = await page.title();
+    for (const name of forbidden) {
+      expect(text).not.toMatch(name);
+      expect(title).not.toMatch(name);
+    }
   };
 
+  // As the hosted demo answers (environment Demo), so the permanent demo notice is on every page and checked too.
+  await page.route('**/api/deployment', (route) => route.fulfill({ json: { demo: true } }));
+
   await page.goto('/login');
-  await checkBrand(PRODUCT_NAME);
+  await expect(page.getByTestId('demo-notice')).toBeVisible();
+  await checkBrand();
   await page.goto('/demo');
-  await checkBrand(PRODUCT_NAME);
+  await expect(page.getByTestId('demo-notice')).toBeVisible();
+  await checkBrand();
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(receptionist.email);
   await page.getByLabel('Password').fill(receptionist.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Command Center', level: 1 })).toBeVisible();
-  await checkBrand(PRODUCT_NAME);
+  await expect(page.getByTestId('demo-notice')).toBeVisible();
+  await checkBrand();
   // An unknown address inside the app (the "error page") leads back to a branded page.
   await page.goto('/no-such-page');
   await expect(page.getByRole('heading', { name: 'Command Center', level: 1 })).toBeVisible();
-  await checkBrand(PRODUCT_NAME);
+  await checkBrand();
 });
+
+/** The product names dropped earlier: the bold names in the History section of ADR-0019 (their only mention). */
+function retiredProductNames(): string[] {
+  const adr = readFileSync(
+    join(workspaceRoot, '..', 'docs', 'adr', '0019-product-name-vs-internal-code-name.md'),
+    'utf8',
+  );
+  const history = adr.slice(adr.indexOf('## History'));
+  const names = [...new Set([...history.matchAll(/\*\*([^*]+)\*\*/g)].map((match) => match[1]))];
+  expect(names.length, 'ADR-0019 History lists the retired names in bold').toBeGreaterThanOrEqual(2);
+  return names;
+}

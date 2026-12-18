@@ -1,6 +1,8 @@
-# Cortile
+# Tonoz
 
-Cortile (kor-TEE-leh) — Italian for courtyard: the open space where everyone meets and everything is visible.
+Tonoz (toh-NOZ): Turkish for vault, the arched structure that carries the whole building.
+
+**Live demo:** https://tonoz.app (coming soon: the hosted demo is not live yet).
 
 > A multi-tenant, event-driven hotel operations platform for independent and boutique hotels: front desk,
 > housekeeping, maintenance, F&B, guests and management working from **one live state**.
@@ -25,7 +27,7 @@ housekeeping and the other departments later. Everything below is marked **✅ b
 ## Why this project
 
 Small hotels coordinate departments through WhatsApp, paper and a legacy PMS. A guest checks out, but housekeeping
-hears about it an hour later; a room goes out of order, but the front desk has already sold it. Cortile gives
+hears about it an hour later; a room goes out of order, but the front desk has already sold it. Tonoz gives
 every department the same real-time picture, makes the hard invariants (never double-sell a room, never lose money,
 never leak data between hotels) provable by tests, and later adds a secure AI concierge and safe automation.
 

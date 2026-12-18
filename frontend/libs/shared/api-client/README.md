@@ -1,6 +1,6 @@
 # shared-api-client
 
-Typed client for the Cortile API, **generated** — never edited by hand.
+Typed client for the Tonoz API, **generated** — never edited by hand.
 
 | File                  | Role                                                                                                                                                           |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
